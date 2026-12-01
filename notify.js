@@ -60,7 +60,7 @@
   const bellCss = document.createElement('style');
   bellCss.textContent = `
   .bell-btn { position: relative; }
-  .ver-row { position: fixed; left: 1.2rem; bottom: .35rem; z-index: 21; display: flex; align-items: center; gap: .55rem; }
+  .ver-row { position: fixed; left: 1.2rem; bottom: .35rem; z-index: 21; display: flex; align-items: center; gap: .55rem; min-height: 32px; }
   .ver-row .ver-corner { position: static; margin-right: .3rem; }
   /* one button size; each icon centred in it. The picture is scaled as a whole (its shape stays 60% of the circle) */
   .ver-row .icon-btn { width: 32px; height: 32px; padding: 0; }
@@ -68,7 +68,8 @@
   .ver-row #gear > svg { width: 21px !important; height: 21px !important; }
   .ver-row .me-btn .hn-av.me-pic { width: 22px; height: 22px; }
   .ver-row .me-btn .hn-av.me-pic svg { width: 60% !important; height: 60% !important; }
-  @media (min-width: 761px) { body.os.rail-mini .ver-row { left: 0; width: 64px; flex-direction: column-reverse; gap: .45rem; } body.os.rail-mini .ver-row .ver-corner { margin: .2rem 0 0; } }
+  /* folded sidebar: only the version stays, in the same place */
+  @media (min-width: 761px) { body.os.rail-mini .ver-row > :not(.ver-corner) { display: none; } }
   @media (max-width: 760px) { body:not(.on-home) .ver-row { display: none; } }
   .bell-btn svg, .me-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .bell-count { position: absolute; top: -4px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; box-shadow: 0 0 0 2px var(--rail, #080808); background: var(--accent, #f2f2f2); color: var(--card, #111);
