@@ -939,6 +939,7 @@ begin
   if auth.uid() is null or is_banned() then return; end if;
   insert into chat_online (user_id, seen_at) values (auth.uid(), now()) on conflict (user_id) do update set seen_at = now();
   delete from chat_online where seen_at < now() - interval '1 day';
+  update profiles set last_active = now() where id = auth.uid() and (last_active is null or last_active < now() - interval '5 minutes');
 end; $$;
 
 create or replace function public.online_ids()
@@ -2009,40 +2010,6 @@ alter table public.online_now drop constraint if exists online_now_item_check;
 alter table public.online_now add constraint online_now_item_check check (item is null or item ~ '^LESSONS/[A-Za-z0-9._-]+/[A-Za-z0-9._/-]{1,100}$');
 
 -- shortcut: browser ids aren't checked, so a script could pad the counts; add a per-network cap if that happens
-create or replace function public.here_now(p_device uuid, p_doing text default null, p_item text default null)
-returns void language plpgsql security definer set search_path = public, extensions as $$
-declare v_doing text := case when p_doing in ('play', 'listen') then p_doing end;
-        v_item text;
-        me profiles;
-begin
-  if p_device is null then return; end if;
-  if auth.uid() is not null then
-    select * into me from profiles where id = auth.uid();
-    if (v_doing = 'play' and me.share_play is false) or (v_doing = 'listen' and me.share_listen is false) then v_doing := null; end if;   -- never chose (null) counts as on
-  end if;
-  v_item := case when v_doing = 'play' and is_activity_path(p_item) then p_item end;
-  insert into online_now (device, seen_at, doing, item, user_id) values (p_device, now(), v_doing, v_item, auth.uid())
-  on conflict (device) do update set seen_at = now(), doing = excluded.doing, item = excluded.item, user_id = excluded.user_id;
-  delete from online_now where seen_at < now() - interval '1 hour';
-end; $$;
-
-create or replace function public.online_stats()
-returns table (online int, playing int, listening int, top jsonb)
-language sql stable security definer set search_path = public, extensions as $$
-  with people as (
-    select distinct on (coalesce(user_id::text, device::text)) doing, item
-      from online_now where seen_at > now() - interval '90 seconds'
-     order by coalesce(user_id::text, device::text), (doing is not null) desc, seen_at desc
-  )
-  select (select count(*)::int from people),
-         (select count(*)::int from people where doing = 'play'),
-         (select count(*)::int from people where doing = 'listen'),
-         coalesce((select jsonb_agg(jsonb_build_object('item', item, 'n', n) order by n desc, item)
-                     from (select item, count(*)::int n from people where doing = 'play' and item is not null
-                            group by item order by count(*) desc, item limit 5) t), '[]'::jsonb);
-$$;
-
-grant execute on function public.here_now(uuid, text, text), public.online_stats() to anon, authenticated;
 
 -- ================================================================ Global is a normal class (2026-11-20)
 -- Everyone posts and reacts in Global's open channels; #announcements and #polls stay mods-only.
@@ -2139,20 +2106,6 @@ grant execute on function public.friends_now() to authenticated;
 -- Anyone who said no (false) stays off.
 
 -- Anyone's profile line: online or not, and what they play or listen to (if they share it)
-create or replace function public.person_now(p_user uuid)
-returns table (online boolean, doing text, item text)
-language sql stable security definer set search_path = public, extensions as $$
-  select p.share_online and (coalesce(s.seen, false) or exists (select 1 from chat_online c where c.user_id = p.id and c.seen_at > now() - interval '90 seconds')),
-         case when p.share_online then s.doing end, case when p.share_online then s.item end
-    from profiles p
-    left join lateral (select o.doing, o.item, true as seen from online_now o
-                        where o.user_id = p.id and o.seen_at > now() - interval '90 seconds'
-                        order by o.seen_at desc limit 1) s on true
-   where auth.uid() is not null and p.id = p_user and (not p.banned or is_site_mod());
-$$;
-
-revoke execute on function public.person_now(uuid) from public, anon;
-grant execute on function public.person_now(uuid) to authenticated;
 
 -- ================================================================ Online counts per person, and every game path (2026-11-22)
 -- Counts: a signed-in person counts once however many devices they use; signed out,
@@ -2211,6 +2164,94 @@ revoke all on public.relay_logins from anon, authenticated;
 revoke execute on function public.take_relay_login() from public, anon;
 grant execute on function public.take_relay_login() to authenticated;
 
+-- ================================================================ Last active, and watching and listening on Home (2026-12-01)
+-- Profiles keep when their owner was last around (updated at most every 5 minutes
+-- by the check-ins), shown as "Last active 3 days ago" unless they hide when they're online.
+-- Home's check-in can also say what's on in Chalk TV (watch, 'tv:'/'movie:' keys) or
+-- Chalk Music (listen, 'song:' keys) with its title, for "Most watched" and "Most listened to".
+-- Watching follows the "What I'm playing" switch; songs follow "What I'm listening to".
+
+alter table public.profiles add column if not exists last_active timestamptz;
+alter table public.online_now add column if not exists title text check (title is null or char_length(title) <= 80);
+alter table public.online_now drop constraint if exists online_now_item_check;
+alter table public.online_now add constraint online_now_item_check
+  check (item is null or public.is_activity_path(item) or item ~ '^(tv|movie|song):[A-Za-z0-9._:-]{1,80}$');
+alter table public.online_now drop constraint if exists online_now_doing_check;
+alter table public.online_now add constraint online_now_doing_check check (doing is null or doing in ('play', 'listen', 'watch'));
+
+
+drop function if exists public.here_now(uuid, text, text);
+create or replace function public.here_now(p_device uuid, p_doing text default null, p_item text default null, p_title text default null)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare v_doing text := case when p_doing in ('play', 'listen', 'watch') then p_doing end;
+        v_item text;
+        v_title text := nullif(left(btrim(coalesce(p_title, '')), 80), '');
+        me profiles;
+begin
+  if p_device is null then return; end if;
+  if auth.uid() is not null then
+    select * into me from profiles where id = auth.uid();
+    if (v_doing in ('play', 'watch') and me.share_play is false) or (v_doing = 'listen' and me.share_listen is false) then v_doing := null; end if;   -- never chose (null) counts as on
+    if me.id is not null and (me.last_active is null or me.last_active < now() - interval '5 minutes') then
+      update profiles set last_active = now() where id = me.id;
+    end if;
+  end if;
+  v_item := case
+    when v_doing = 'play' and is_activity_path(p_item) then p_item
+    when v_doing = 'watch' and p_item ~ '^(tv|movie):[A-Za-z0-9._:-]{1,80}$' then p_item
+    when v_doing = 'listen' and p_item ~ '^song:[A-Za-z0-9._:-]{1,80}$' then p_item end;
+  -- titles show to everyone on Home: only with a matching item, and never with a blocked word or link
+  if v_item is null or v_doing = 'play' or v_title is null or has_blocked_word(v_title) or has_link(v_title) then v_title := null; end if;
+  insert into online_now (device, seen_at, doing, item, user_id, title) values (p_device, now(), v_doing, v_item, auth.uid(), v_title)
+  on conflict (device) do update set seen_at = now(), doing = excluded.doing, item = excluded.item, user_id = excluded.user_id, title = excluded.title;
+  delete from online_now where seen_at < now() - interval '1 hour';
+end; $$;
+
+drop function if exists public.online_stats();
+create or replace function public.online_stats()
+returns table (online int, playing int, listening int, top jsonb, watching int, top_watch jsonb, top_listen jsonb)
+language sql stable security definer set search_path = public, extensions as $$
+  with people as (
+    select distinct on (coalesce(user_id::text, device::text)) doing, item, title
+      from online_now where seen_at > now() - interval '90 seconds'
+     order by coalesce(user_id::text, device::text), (doing is not null) desc, seen_at desc
+  ), tops as (
+    select doing, item, max(title) as title, count(*)::int as n
+      from people where doing is not null and item is not null and (doing = 'play' or title is not null)
+     group by doing, item
+  )
+  select (select count(*)::int from people),
+         (select count(*)::int from people where doing = 'play'),
+         (select count(*)::int from people where doing = 'listen'),
+         coalesce((select jsonb_agg(jsonb_build_object('item', item, 'n', n) order by n desc, item)
+                     from (select * from tops where doing = 'play' order by n desc, item limit 5) t), '[]'::jsonb),
+         (select count(*)::int from people where doing = 'watch'),
+         coalesce((select jsonb_agg(jsonb_build_object('item', item, 'title', title, 'n', n) order by n desc, item)
+                     from (select * from tops where doing = 'watch' order by n desc, item limit 5) t), '[]'::jsonb),
+         coalesce((select jsonb_agg(jsonb_build_object('item', item, 'title', title, 'n', n) order by n desc, item)
+                     from (select * from tops where doing = 'listen' order by n desc, item limit 5) t), '[]'::jsonb);
+$$;
+
+-- anyone's profile line, now with when they were last around (hidden with their online status)
+drop function if exists public.person_now(uuid);
+create or replace function public.person_now(p_user uuid)
+returns table (online boolean, doing text, item text, last_active timestamptz)
+language sql stable security definer set search_path = public, extensions as $$
+  select p.share_online and (coalesce(s.seen, false) or exists (select 1 from chat_online c where c.user_id = p.id and c.seen_at > now() - interval '90 seconds')),
+         case when p.share_online then s.doing end, case when p.share_online then s.item end,
+         case when p.share_online then p.last_active end
+    from profiles p
+    left join lateral (select o.doing, o.item, true as seen from online_now o
+                        where o.user_id = p.id and o.seen_at > now() - interval '90 seconds'
+                        order by o.seen_at desc limit 1) s on true
+   where auth.uid() is not null and p.id = p_user and (not p.banned or is_site_mod());
+$$;
+
+revoke execute on function public.person_now(uuid) from public, anon;
+grant execute on function public.person_now(uuid) to authenticated;
+revoke execute on function public.here_now(uuid, text, text, text), public.online_stats() from public;
+grant execute on function public.here_now(uuid, text, text, text), public.online_stats() to anon, authenticated;
+
 -- ================================================================ Last step
 -- Keep this at the very end. Signed-out visitors can only reach the vote on
 -- Home (latest_poll), the old Requests poll, the online count and Home's
@@ -2218,4 +2259,4 @@ grant execute on function public.take_relay_login() to authenticated;
 revoke execute on all functions in schema public from public, anon;
 grant execute on function public.my_votes(uuid), public.vote_for(bigint, uuid),
   public.i_am_here(uuid), public.online_count(), public.latest_poll(),
-  public.here_now(uuid, text, text), public.online_stats(), public.leave_now(uuid) to anon, authenticated;
+  public.here_now(uuid, text, text, text), public.online_stats(), public.leave_now(uuid) to anon, authenticated;
