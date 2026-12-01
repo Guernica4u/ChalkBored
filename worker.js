@@ -19,7 +19,7 @@ async function hall(name, request, env) {
 // The relay key lives in this worker's secrets (TURN_KEY_ID, TURN_KEY_TOKEN), never in a page.
 const SUPABASE_URL = 'https://thrwgeuljtqjfcohzfdt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_0NGQlBRZ08bdTFpT4aRw6Q_T_DBsAby';   // the public key the pages use too
-const ORIGINS = /^https:\/\/((?:[a-z0-9-]+\.)?chalkbored\.win|chalkbored-for-students\.vercel\.app)$/;
+const ORIGINS = /^https:\/\/((?:[a-z0-9-]+\.)?chalkbored\.win|chalkbored(-for-students|forall)\.vercel\.app|chalkbored\.guernica4u\.workers\.dev)$/;
 const STUN = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 async function voiceIce(request, env) {
   const origin = request.headers.get('Origin') || '';
