@@ -529,9 +529,6 @@
   .ver-corner b { font-weight: 700; color: var(--ink); }
   .ver-corner:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .rail-foot { padding-bottom: 2.1rem; }
-  @media (min-width: 761px) {
-    body.os.rail-mini .ver-corner { left: 0; width: 64px; text-align: center; }
-  }
   @media (max-width: 760px) { body:not(.on-home) .ver-corner { display: none; } }
   .tip {
     margin: 0 0 0 auto;
@@ -599,11 +596,18 @@
 
   /* things opened in this tab instead of a new one */
   .viewer { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--paper); }
-  .viewer-bar {
-    display: flex; align-items: center; gap: 0.8rem; padding: 0.45rem 0.8rem;
-    background: var(--rail); border-bottom: 1px solid var(--edge); font-size: 0.9rem;
+  /* beside the sidebar, not over it */
+  @media (min-width: 761px) {
+    body.os .viewer { left: 220px; }
+    body.os.rail-mini .viewer { left: 64px; }
   }
-  .viewer-bar b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .viewer:fullscreen { left: 0; }
+  .viewer-bar {
+    display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.6rem;
+    background: var(--rail); border-bottom: 1px solid var(--edge); font-family: var(--body); color: var(--ink);
+  }
+  .viewer-bar b { flex: 1; min-width: 0; padding-left: 0.3rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.9rem; font-weight: 700; }
+  .viewer-bar .icon-btn svg { width: 18px; height: 18px; }
   .viewer iframe { flex: 1; width: 100%; border: 0; background: #fff; }
   .viewer:not([hidden]) { animation: rise 0.22s ease-out; }
 
@@ -955,10 +959,10 @@
   <!-- things opened here instead of in a new tab -->
   <div class="viewer" id="viewer" hidden>
     <div class="viewer-bar">
-      <button class="btn" id="viewer-back" type="button" hidden>&lsaquo; Back</button>
+      <button class="icon-btn" id="viewer-back" type="button" hidden aria-label="Back" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <b id="viewer-title"></b>
-      <button class="btn" id="viewer-full" type="button">Fullscreen</button>
-      <button class="btn" id="viewer-close" type="button">Close</button>
+      <button class="icon-btn" id="viewer-full" type="button" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="icon-btn" id="viewer-close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
   </div>
 
@@ -1651,6 +1655,7 @@
 
     let panelStarted = false;
     function showPanel(name) {
+      closeHere();
       closeAllMenus();
       closeResults();
       // the startup call doesn't count, or it would wipe the page a cloaked copy should reopen
@@ -1716,7 +1721,11 @@
     });
     document.addEventListener('fullscreenchange', () => {
       const btn = $('viewer-full');
-      if (btn) btn.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+      if (!btn) return;
+      const label = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+      btn.innerHTML = document.fullscreenElement ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
     });
 
 
