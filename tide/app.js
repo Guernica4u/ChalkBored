@@ -248,7 +248,7 @@ function closeTab(t) {
   else renderTabs();
   saveTabs();
   // the closed tab stays in its old place just long enough to shrink away
-  if (el && !calm.matches) {
+  if (el && !still()) {
     const box = $('tabs');
     box.insertBefore(el, after && after.parentNode === box ? after : null);
     el.classList.add('closing');
@@ -257,7 +257,12 @@ function closeTab(t) {
   }
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const LIVE_TABS = 3;
+// ChalkBored's fast mode (vault-settings.fast): no animations, one tab fewer kept loaded
+const readFast = () => { try { document.documentElement.classList.toggle('fast', !!JSON.parse(localStorage.getItem('vault-settings') || '{}').fast); } catch (e) {} };
+readFast();
+addEventListener('storage', e => { if (e.key === 'vault-settings') readFast(); });
+const fast = () => document.documentElement.classList.contains('fast');
+const still = () => calm.matches || fast();
 function showTab(t) {
   if (active && active !== t && active.frame) {
     active.frame.element.classList.remove('shown');
@@ -266,8 +271,8 @@ function showTab(t) {
   active = t;
   t.used = Date.now();
   if (t.waiting) { t.waiting = false; open(t, t.url); }
-  // only the 3 most recently used tabs keep their site running; older ones load again when opened
-  tabs.filter(o => o.frame && o !== t).sort((a, b) => b.used - a.used).slice(LIVE_TABS - 1).forEach(o => {
+  // only the 3 (2 in fast mode) most recently used tabs keep their site running; older ones load again when opened
+  tabs.filter(o => o.frame && o !== t).sort((a, b) => b.used - a.used).slice(fast() ? 1 : 2).forEach(o => {
     o.frame.element.remove();
     Object.assign(o, { frame: null, loading: false, painted: false, waiting: !!o.url });
   });

@@ -165,6 +165,7 @@ html.tv #tabbar, html.tv #navbar, html.tv #home { display: none !important; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #view > iframe.shown, #home, #loader { animation: none !important; } }
+.fast .tab.new, .fast .tab.closing, .fast #view > iframe.shown, .fast #home, .fast #loader, .fast #loader svg { animation: none !important; }   /* ChalkBored fast mode */
 @media (max-width: 520px) { #forward { display: none; } .tab { min-width: 56px; } }
 </style>
 </head>
