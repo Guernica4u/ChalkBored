@@ -25,6 +25,16 @@
     void target.offsetWidth;
     target.classList.add('hn-in');
   }
+  const TV_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 20h8"/></svg>';
+  const NOTE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>';
+  const icon = (svg, cls) => { const t = el('span', cls); t.innerHTML = svg; return t; };
+  function ago(when) {
+    const m = Math.max(1, Math.round((Date.now() - new Date(when)) / 60000));
+    const say = (n, unit) => n + ' ' + unit + (n === 1 ? '' : 's') + ' ago';
+    return m < 60 ? say(m, 'minute') : m < 60 * 24 ? say(Math.round(m / 60), 'hour') : m < 60 * 24 * 45 ? say(Math.round(m / 1440), 'day') : 'over a month ago';
+  }
+  const fast = () => document.documentElement.classList.contains('fast');
+  const halved = () => { let flip = false; return () => !fast() || (flip = !flip); };   // in fast mode, true every other call
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const read = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v === null ? fallback : v; } catch (e) { return fallback; } };
   const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} };
@@ -56,11 +66,12 @@
   }
 
   // ---- settings: new people get the new Home; anyone can switch in Settings or setup ----
-  const SECTIONS = { featured: 'Featured', recent: 'Activity list', music: 'Chalk Music', vote: 'Vote', chat: 'Chat preview', friends: 'Friends', notes: 'Notes and to do' };
+  const SECTIONS = { featured: 'Featured', recent: 'Activity list', music: 'Chalk Music', tv: 'Chalk TV', vote: 'Vote', chat: 'Chat preview', friends: 'Friends', notes: 'Notes and to do' };
   if (settings.homeLook !== 'new' && settings.homeLook !== 'classic') settings.homeLook = 'new';
-  if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'music', 'vote', 'chat', 'friends'];
+  if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'music', 'tv', 'vote', 'chat', 'friends'];
   // people who set up Home before these existed get them once (they can remove them)
   if (!settings.homeOnlineAdded) { settings.homeOnlineAdded = true; ['online', 'chat'].forEach((k) => { if (!settings.homeOrder.includes(k)) settings.homeOrder.push(k); }); }
+  if (!settings.homeTvAdded) { settings.homeTvAdded = true; if (!settings.homeOrder.includes('tv')) settings.homeOrder.push('tv'); }
   if (!settings.homeFriendsAdded) { settings.homeFriendsAdded = true; if (!settings.homeOrder.includes('friends')) settings.homeOrder.push('friends'); }
   settings.homeOrder = settings.homeOrder.filter((k, i, a) => SECTIONS[k] && a.indexOf(k) === i);
   saveSettings();
@@ -92,7 +103,7 @@
   .hn-sec > .hn-panel { flex: 1; }
   .hn-sec[data-key="featured"] { grid-column: span 4; }
   .hn-sec[data-key="recent"] { grid-column: span 2; }
-  .hn-sec[data-key="music"], .hn-sec[data-key="vote"], .hn-sec[data-key="friends"] { grid-column: span 3; }
+  .hn-sec[data-key="music"], .hn-sec[data-key="tv"], .hn-sec[data-key="vote"], .hn-sec[data-key="friends"] { grid-column: span 3; }
   .hn-sec[data-key="chat"] { grid-column: span 3; }
   .hn-sec[data-key="notes"] { grid-column: 1 / -1; }
   .hn-panel { min-width: 0; padding: 1.05rem 1.15rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); }
@@ -102,11 +113,9 @@
   .hn-btn:hover { border-color: var(--ink); }
   .hn-btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 700; }
   .hn-initials { display: grid; place-items: center; width: 100%; height: 100%; font-weight: 700; color: var(--pencil); }
-  .hn-feature { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); padding: 0; overflow: hidden; }
-  .hn-feature-art { display: block; aspect-ratio: 16 / 10; background: var(--paper-2); border-right: 1px solid var(--edge); overflow: hidden; }
-  .hn-cover { display: block; width: 100%; height: 100%; }
-  .hn-feature-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .hn-feature-text { display: flex; flex-direction: column; gap: .5rem; min-width: 0; padding: 1.1rem; }
+  .hn-feature { display: flex; align-items: stretch; gap: 1.2rem; }
+  .hn-feature-art { flex: none; display: grid; place-items: center; width: 96px; height: 96px; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); color: var(--pencil); font-size: 1.6rem; font-weight: 700; letter-spacing: .04em; }
+  .hn-feature-text { flex: 1; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
   .hn-feature-name { min-height: 1.6em; font-size: 1.45rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
   .hn-feature-actions { display: flex; align-items: center; gap: .45rem; margin-top: auto; }
   .hn-pager { display: flex; align-items: center; gap: .3rem; margin-left: auto; }
@@ -140,7 +149,8 @@
   .hn-veil { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .55); }
   .hn-prof { position: relative; width: min(640px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; background: var(--card); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   .hn-prof.editing { width: min(820px, 100%); }
-  html.lowend .hn-prof { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.lowend .hn-prof, html.fast .hn-prof { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.fast [class^="hn-"], html.fast [class*=" hn-"], html.fast [class^="hn-"] * { animation: none !important; transition: none !important; }
   @media (prefers-reduced-motion: no-preference) {
     @keyframes hn-in { from { opacity: 0; transform: translateY(4px); } }
     @keyframes hn-fade { from { opacity: 0; } }
@@ -203,6 +213,21 @@
   .hn-prof .hn-btn.ghost { background: transparent; color: var(--ink); border-color: var(--edge); }
   .hn-prof .hn-btn.ghost:hover, .hn-prof .hn-btn.ghost:focus-visible { border-color: var(--pencil); }
   .hn-prof-go { margin: 0 24px 24px; }
+  .hn-prof-people { padding: 0 24px 24px; }
+  .hn-prof-plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .75rem; max-height: 260px; overflow-y: auto; }
+  .hn-prof-person { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .35rem; background: none; border: 0; border-radius: var(--r); color: var(--ink); font: inherit; font-size: .88rem; text-align: left; cursor: pointer; }
+  .hn-prof-person:hover, .hn-prof-person:focus-visible { background: var(--paper-2); outline: none; }
+  .hn-prof-person .hn-av i { background: #6b6b6b; }
+  .hn-prof-person.on .hn-av i { background: #4cc57e; }
+  .hn-prof-person .hn-prof-line { font-size: .8rem; }
+  .hn-row-icon { display: grid; place-items: center; color: var(--pencil); }
+  .hn-row-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .hn-tv-row .hn-row-name { display: grid; gap: .15rem; }
+  .hn-sec[data-key="tv"] .hn-tiny { align-self: flex-start; margin-top: .7rem; }
+  .hn-tv-row small { color: var(--pencil); font-size: .78rem; font-weight: 400; }
+  .hn-tv-bar { width: 64px; height: 4px; background: var(--paper-2); border-radius: 2px; overflow: hidden; }
+  .hn-tv-bar i { display: block; height: 100%; background: var(--pencil); }
+  @media (max-width: 700px) { .hn-prof-plist { grid-template-columns: 1fr; } }
   @media (max-width: 700px) { .hn-prof-main, .hn-prof-cols { grid-template-columns: 1fr; } }
   .me-btn .hn-av.me-pic { width: 24px; height: 24px; }
   .me-btn .hn-av.me-pic svg { width: 60%; height: 60%; }
@@ -319,7 +344,7 @@
   const FEATURED = ['LESSONS/Story-Yellow/index.html', 'LESSONS/Ragdoll-Sandbox/index.html', 'LESSONS/Class-Day-1/index.html'].map(byPath).filter(Boolean);
   {
     const panel = el('article', 'hn-panel hn-feature');
-    const art = el('span', 'hn-feature-art');
+    const art = el('span', 'hn-feature-art');   // the activity's initials in a plain tile, not its cover
     const text = el('div', 'hn-feature-text');
     const name = el('div', 'hn-feature-name');
     const play = el('button', 'hn-btn primary', 'Open');
@@ -342,13 +367,13 @@
     const paint = (dir) => {
       const item = FEATURED[at];
       if (!item) return;
-      art.replaceChildren(cover(item, 'hn-cover'));
+      art.textContent = initials(shown(item));
       name.replaceChildren(nameOf(item, 1.25));
       count.textContent = (at + 1) + ' of ' + FEATURED.length;
-      if (!dir || still.matches || !art.animate) return;
-      const slide = [{ opacity: 0, transform: 'translateX(' + dir * 14 + 'px)' }, { opacity: 1, transform: 'none' }];
-      art.firstChild.animate(slide, { duration: 240, easing: 'ease-out' });
-      name.animate(slide, { duration: 240, easing: 'ease-out' });
+      if (!dir || still.matches || !name.animate || document.documentElement.classList.contains('fast')) return;
+      const fade = [{ opacity: 0 }, { opacity: 1 }];
+      art.animate(fade, { duration: 140, easing: 'ease-out' });
+      name.animate(fade, { duration: 140, easing: 'ease-out' });
     };
     prev.addEventListener('click', () => { at = (at + FEATURED.length - 1) % FEATURED.length; paint(-1); });
     next.addEventListener('click', () => { at = (at + 1) % FEATURED.length; paint(1); });
@@ -362,9 +387,9 @@
   // ---- the opened list: what's played most right now, by friends, your favorites, or what you opened ----
   const RECENT = 'cb-recent';
   const LIST_MODE = 'cb-list-mode';   // most | friends | favs | recent
-  const MODES = [['most', 'Most played'], ['friends', 'Most played by friends'], ['favs', 'Favorites'], ['recent', 'Recently opened']];
+  const MODES = [['most', 'Most played'], ['watched', 'Most watched'], ['listened', 'Most listened to'], ['friends', 'Most played by friends'], ['favs', 'Favorites'], ['recent', 'Recently opened']];
   const recentPanel = el('section', 'hn-panel');
-  let mostPlayed = null, friendsPlayed = null;   // filled from the online numbers and the friends list
+  let mostPlayed = null, friendsPlayed = null, mostWatched = null, mostListened = null;   // from the online numbers and the friends list
   function paintRecent() {
     const mode = MODES.some(([k]) => k === read(LIST_MODE, 'most')) ? read(LIST_MODE, 'most') : 'most';
     const pick = el('span', 'hn-pick');
@@ -376,6 +401,26 @@
     pick.append(sel);
     const head = el('p', 'hn-label');
     head.append(pick);
+    // shows and songs: their title drawn as a picture, and a click opens Chalk TV or Chalk Music
+    if (mode === 'watched' || mode === 'listened') {
+      const tops = mode === 'watched' ? mostWatched : mostListened;
+      const box = el('div', 'hn-rows');
+      (tops || []).slice(0, 5).forEach((t) => {
+        const b = el('button', 'hn-row');
+        b.type = 'button';
+        const n = el('span', 'hn-row-name');
+        n.append(words(t.title, 1.1));
+        b.append(icon(mode === 'watched' ? TV_ICON : NOTE_ICON, 'hn-row-art hn-row-icon'), n, el('span', 'hn-row-n', String(t.n)));
+        b.title = t.n + (mode === 'watched' ? ' watching now' : ' listening now');
+        b.setAttribute('aria-label', t.title + ', ' + b.title);
+        b.addEventListener('click', () => showPanel(mode === 'watched' ? 'tv' : 'music'));
+        box.append(b);
+      });
+      const none = tops === null ? 'Loading…' : mode === 'watched' ? 'Nobody is watching anything right now.' : 'Nobody is listening to anything right now.';
+      recentPanel.replaceChildren(head, box.children.length ? box : el('p', 'hn-muted', none));
+      fadeIf(recentPanel, mode + '|' + (tops || []).map((t) => t.item).join(','), box);
+      return;
+    }
     const counted = mode === 'most' ? mostPlayed : mode === 'friends' ? friendsPlayed : null;
     const list = (mode === 'recent' ? read(RECENT, []) : mode === 'favs' ? favs : (counted || []).map(([path]) => path)).map(byPath).filter(Boolean);
     const rows = el('div', 'hn-rows');
@@ -414,9 +459,11 @@
     const mode = read(LIST_MODE, 'most');
     try {
       const db = await loadOnline();
-      if (mode === 'most') {
+      if (mode === 'most' || mode === 'watched' || mode === 'listened') {
         const st = await onlineStats();
         mostPlayed = ((st && st.top) || []).map((t) => [t.item, t.n]);
+        mostWatched = (st && st.top_watch) || [];
+        mostListened = (st && st.top_listen) || [];
       } else if (mode === 'friends') {
         const user = await signedIn(db);
         if (!user) { friendsPlayed = null; paintRecent(); return; }
@@ -427,11 +474,14 @@
       } else return;
     } catch (e) {
       if (mode === 'most') mostPlayed = [];
+      if (mode === 'watched') mostWatched = [];
+      if (mode === 'listened') mostListened = [];
     }
     paintRecent();
   }
   window.addEventListener('chalk-home', (e) => { if (e.detail) refreshLists(); });
-  setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home')) refreshLists(); }, 30000);
+  const listsDue = halved();
+  setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home') && listsDue()) refreshLists(); }, 30000);
   // every way of opening an activity goes through launch()
   const openActivity = launch;
   window.launch = function (item, mode) {
@@ -443,6 +493,50 @@
   paintRecent();
   refreshLists();
   section('recent', recentPanel);
+
+  // ---- Chalk TV: continue watching, from what Chalk TV saves in this browser ----
+  {
+    const panel = el('section', 'hn-panel');
+    const openTv = (spot) => {
+      showPanel('tv');
+      if (!spot) return;
+      let tries = 0;
+      const go = () => {
+        const f = document.querySelector('#panel-tv iframe');
+        const w = f && f.contentWindow;
+        if (w && typeof w.play === 'function' && w.document.readyState === 'complete') { try { w.play(spot, 0, { season: spot.season, episode: spot.episode }); } catch (e) {} }
+        else if (++tries < 50) setTimeout(go, 200);
+      };
+      go();
+    };
+    function paintTv() {
+      const spots = read('chalk-tv.continue', []).filter((x) => x && x.key && x.title).slice(0, 3);
+      const rows = el('div', 'hn-rows');
+      spots.forEach((x) => {
+        const b = el('button', 'hn-row hn-tv-row');
+        b.type = 'button';
+        const n = el('span', 'hn-row-name');
+        const left = x.d ? Math.max(1, Math.round((x.d - x.t) / 60)) + ' min left' : 'Resume';
+        n.append(words(x.title, 1.05), el('small', '', (x.type === 'tv' ? 'S' + (x.season || 1) + ' E' + (x.episode || 1) + ' · ' : '') + left));
+        const bar = el('span', 'hn-tv-bar');
+        const fill = el('i');
+        fill.style.width = (x.d ? Math.round(100 * x.t / x.d) : 0) + '%';
+        bar.append(fill);
+        b.append(icon(TV_ICON, 'hn-row-art hn-row-icon'), n, bar);
+        b.setAttribute('aria-label', 'Continue ' + x.title + ', ' + left);
+        b.addEventListener('click', () => openTv(x));
+        rows.append(b);
+      });
+      const open = el('button', 'hn-tiny ghost', 'Open Chalk TV');
+      open.type = 'button';
+      open.addEventListener('click', () => openTv(null));
+      panel.replaceChildren(el('p', 'hn-label', 'Continue watching'), spots.length ? rows : el('p', 'hn-muted', 'Nothing to continue yet. What you watch in Chalk TV shows up here.'), open);
+      fadeIf(panel, spots.map((x) => x.key + x.t).join(','), rows);
+    }
+    paintTv();
+    window.addEventListener('chalk-home', (e) => { if (e.detail) paintTv(); });
+    section('tv', panel);
+  }
 
   // ---- Chalk Music: works the player that lives in the Music tab ----
   {
@@ -539,7 +633,8 @@
     play.addEventListener('click', async () => { const d = await ensurePlayer(); if (d) d.getElementById('play').click(); setTimeout(paint, 300); });
     next.addEventListener('click', async () => { const d = await ensurePlayer(); if (d) d.getElementById('next').click(); setTimeout(paint, 300); });
     open.addEventListener('click', () => showPanel('music'));
-    setInterval(() => { if (document.body.classList.contains('on-home') && document.body.classList.contains('home-new') && !document.hidden) paint(); }, 1000);
+    let tick = 0;
+    setInterval(() => { if (document.body.classList.contains('on-home') && document.body.classList.contains('home-new') && !document.hidden && (!fast() || ++tick % 3 === 0)) paint(); }, 1000);
     paint();
     section('music', panel);
   }
@@ -674,11 +769,24 @@
     const viewer = document.getElementById('viewer');
     // shortcut: a game opened in its own tab counts as played for 20 minutes, since this page can't see that tab
     if (sharing('play') && lastLaunch && ((viewer && !viewer.hidden) || Date.now() - lastLaunch.at < 20 * 60 * 1000)) return ['play', lastLaunch.path];
+    // watching follows the "What I'm playing" switch; the show is the newest spot Chalk TV saved
+    if (sharing('play')) try {
+      const tv = document.querySelector('#panel-tv iframe');
+      if (tv && tv.contentDocument && tv.contentDocument.body.classList.contains('playing')) {
+        const spot = read('chalk-tv.continue', [])[0];
+        return ['watch', spot && spot.key ? String(spot.key) : null, spot && spot.title ? String(spot.title) : null];
+      }
+    } catch (e) {}
     if (sharing('listen')) try {
       const music = document.querySelector('#panel-music iframe');
-      if (music && music.contentDocument && music.contentDocument.body.classList.contains('playing')) return ['listen', null];
+      if (music && music.contentDocument && music.contentDocument.body.classList.contains('playing')) {
+        const saved = read('listening.v1', {});
+        const id = saved && saved.now && saved.now.id;
+        const song = id && saved.songs && saved.songs[id];
+        return ['listen', id ? 'song:' + id : null, song && song.title ? String(song.title) : null];
+      }
     } catch (e) {}
-    return [null, null];
+    return [null, null, null];
   }
   let onlineDb = null;   // kept so closing the page can say goodbye without waiting
   async function checkIn() {
@@ -689,8 +797,8 @@
       const db = await loadOnline();
       onlineDb = db;
       await loadMe();
-      const [doing, item] = doingNow();
-      await db.rpc('here_now', { p_device: device, p_doing: doing, p_item: item });
+      const [doing, item, title] = doingNow();
+      await db.rpc('here_now', { p_device: device, p_doing: doing, p_item: item, p_title: title });
     } catch (e) {}
   }
   checkIn();
@@ -729,7 +837,7 @@
     async function load() {
       try {
         const st = await onlineStats();
-        const text = st.playing + ' playing · ' + st.listening + ' listening';
+        const text = st.playing + ' playing · ' + (st.watching || 0) + ' watching · ' + st.listening + ' listening';
         if (nums.textContent !== text) { nums.textContent = text; fadeIf(nums, text); }
       } catch (e) {
         nums.textContent = '';
@@ -740,7 +848,7 @@
     window.addEventListener('chalk-share', () => { paintAsk(); checkIn(); });
     window.addEventListener('chalk-home', (e) => { if (e.detail) loadMe(true).then(paintAsk); });
     let timer = null;
-    startOnline = () => { if (timer) return; load(); timer = setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home')) load(); }, 30000); };
+    startOnline = () => { if (timer) return; load(); const due = halved(); timer = setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home') && due()) load(); }, 30000); };
     window.addEventListener('chalk-home', (e) => { if (e.detail && settings.homeLook === 'new') startOnline(); });
   }
 
@@ -773,7 +881,8 @@
     const line = el('p', 'hn-prof-line');
     const item = f.doing === 'play' && f.item ? byPath(f.item) : null;
     if (item) { line.append('Playing '); line.append(nameOf(item, 0.95)); }
-    else line.textContent = f.doing === 'play' ? 'Playing a game' : f.doing === 'listen' ? 'Listening to Chalk Music' : f.online ? 'Online' : 'Offline';
+    else line.textContent = f.doing === 'play' ? 'Playing a game' : f.doing === 'watch' ? 'Watching Chalk TV' : f.doing === 'listen' ? 'Listening to Chalk Music'
+      : f.online ? 'Online' : f.last_active ? 'Last active ' + ago(f.last_active) : 'Offline';
     return line;
   }
   // id: someone else's profile (live: their friends_now row); no id: yours
@@ -799,7 +908,11 @@
       if (own) p = me.profile;
       else ({ data: p } = await db.from('profiles').select(PROFILE_COLS).eq('id', id).maybeSingle());
       // what they're doing is public (unless they turned it off), so it shows for anyone
-      if (p && !live) { const { data } = await db.rpc('person_now', { p_user: p.id }); live = data && data[0]; }
+      if (p) {
+        const { data } = await db.rpc('person_now', { p_user: p.id });
+        const now = data && data[0];
+        live = live ? { ...live, last_active: now && now.last_active } : now;
+      }
     } catch (e) {}
     if (veil !== profVeil) return;
     if (!p) {
@@ -876,7 +989,32 @@
     } else side.append(el('p', 'hn-muted', 'None picked.'));
     main.append(about, side);
     card.replaceChildren(banner, closeButton(), head, main);
+    if (own) card.append(peopleList());
     card.querySelector('.hn-prof-x').focus();
+  }
+  // on your own profile: everyone on your list, who's around first; a click opens theirs
+  function peopleList() {
+    const wrap = el('div', 'hn-prof-people');
+    const title = el('p', 'hn-prof-sec', 'Friends');
+    const list = el('div', 'hn-prof-plist');
+    list.append(el('p', 'hn-muted', 'Loading…'));
+    wrap.append(title, list);
+    loadOnline().then((db) => db.rpc('friends_now')).then(({ data }) => {
+      const all = (data || []).slice().sort((a, b) => (b.online - a.online) || a.username.localeCompare(b.username));
+      title.textContent = all.length ? 'Friends (' + all.length + ')' : 'Friends';
+      if (!all.length) { list.replaceChildren(el('p', 'hn-muted', 'Nobody yet. Add people in Chalk Chat.')); return; }
+      list.replaceChildren(...all.map((f) => {
+        const b = el('button', 'hn-prof-person' + (f.online ? ' on' : ''));
+        b.type = 'button';
+        const pic = friendPic(f.user_id, f.avatar);
+        const txt = el('span', 'hn-friend-txt');
+        txt.append(el('span', 'hn-friend-name', f.username), friendLine(f));
+        b.append(pic, txt);
+        b.addEventListener('click', () => openProfileCard(f.user_id, f));
+        return b;
+      }));
+    }).catch(() => list.replaceChildren(el('p', 'hn-muted', 'Couldn’t load the list.')));
+    return wrap;
   }
   // every field is optional: Save works with nothing filled in
   function paintEdit(card, p) {
@@ -1058,7 +1196,7 @@
       }
     }
     let timer = null;
-    const start = () => { if (timer) return; load(); timer = setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home')) load(); }, 30000); };
+    const start = () => { if (timer) return; load(); const due = halved(); timer = setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home') && due()) load(); }, 30000); };
     window.addEventListener('chalk-home', (e) => { if (e.detail && settings.homeLook === 'new') start(); });
     section('friends', panel);
     secs.friends.load = start;

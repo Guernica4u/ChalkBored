@@ -1096,7 +1096,8 @@
     button, .channel, .server, .pick-row, .person, .cp-nav button, .vc-tile { transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease, opacity 0.12s ease; }
     button:active:not(:disabled), .channel:active, .pick-row:active, .person:active, .vc-tile:active:not(:disabled) { transform: scale(0.98); }
   }
-  html.lowend * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }   /* blur is the costly part on Chromebooks; short fades stay */
+  html.lowend *, html.fast * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html.fast *, html.fast *::before, html.fast *::after { animation: none !important; transition: none !important; }   /* fast mode: nothing moves */   /* blur is the costly part on Chromebooks; short fades stay */
   @media (prefers-reduced-motion: reduce) {
     .dot { animation: none; }
     .app, .people-fold, .people-inner { transition: none; }
@@ -1442,6 +1443,11 @@ const state = {
 
 // the profile columns that actually exist
 if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) document.documentElement.classList.add('lowend');
+// fast mode is a site setting (vault-settings.fast); this page runs in its own frame, so it reads it too
+function readFast() { let on = false; try { on = !!JSON.parse(localStorage.getItem('vault-settings') || '{}').fast; } catch (e) {} document.documentElement.classList.toggle('fast', on); return on; }
+readFast();
+window.addEventListener('storage', (e) => { if (e.key === 'vault-settings') readFast(); });
+const isFast = () => document.documentElement.classList.contains('fast');
 
 function profileCols(extra) {
   return 'username, is_mod, avatar, bio, banner' + (extra ? ', ' + extra : '');
@@ -2303,7 +2309,7 @@ function paintChannels() {
           btn.appendChild(dot);
         }
       }
-      if (!isVoice) btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') prefetchChannel(ch); });
+      if (!isVoice) btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !isFast()) prefetchChannel(ch); });
       btn.onclick = () => {
         // the channel already on screen: nothing to load again
         const showing = state.channel && state.channel.id === ch.id && !state.homeOn && $('vc-stage').hidden && $('class-page').hidden;
@@ -4869,7 +4875,8 @@ window.addEventListener('pagehide', () => { if (voice.key) leaveVoice(); });
 
 const ringing = new Set();   // calls ringing for you right now
 function watchVoice() {
-  setInterval(() => { if (!document.hidden) loadVoicePeople(); }, 15000);
+  let voiceTick = 0;
+  setInterval(() => { if (!document.hidden && (!isFast() || ++voiceTick % 2 === 0)) loadVoicePeople(); }, 15000);
   db.channel('voice:' + state.me.id)
     .on('postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'voice_signals', filter: 'to_id=eq.' + state.me.id },
@@ -5009,6 +5016,11 @@ async function openPersonCard(p) {
   paintPersonActions(p);
 }
 
+function agoText(when) {
+  const m = Math.max(1, Math.round((Date.now() - new Date(when)) / 60000));
+  const say = (n, unit) => n + ' ' + unit + (n === 1 ? '' : 's') + ' ago';
+  return m < 60 ? say(m, 'minute') : m < 1440 ? say(Math.round(m / 60), 'hour') : m < 1440 * 45 ? say(Math.round(m / 1440), 'day') : 'over a month ago';
+}
 // what they're doing is public unless they turned it off; game folders are code names, not real titles
 async function loadPersonNow(p) {
   const line = $('pf-now');
@@ -5016,10 +5028,11 @@ async function loadPersonNow(p) {
   const { data } = await db.rpc('person_now', { p_user: p.id });
   if (state.pfWho !== p) return;
   const now = data && data[0];
-  const game = now && now.item ? now.item.split('/')[1].replace(/-/g, ' ') : '';
+  const game = now && now.doing === 'play' && now.item ? (now.item.split('/')[1] || '').replace(/-/g, ' ').replace(/\.html$/, '') : '';
   const parts = [];
   if (p.status) parts.push(p.status);
-  if (now) parts.push(now.doing === 'play' ? 'Playing ' + (game || 'a game') : now.doing === 'listen' ? 'Listening to Chalk Music' : now.online ? 'Online' : 'Offline');
+  if (now) parts.push(now.doing === 'play' ? 'Playing ' + (game || 'a game') : now.doing === 'watch' ? 'Watching Chalk TV' : now.doing === 'listen' ? 'Listening to Chalk Music'
+    : now.online ? 'Online' : now.last_active ? 'Last active ' + agoText(now.last_active) : 'Offline');
   line.textContent = parts.join(' · ');
   line.hidden = !parts.length;
 }
