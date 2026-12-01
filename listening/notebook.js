@@ -17,6 +17,7 @@
   .cm-mini .cm-b { flex: none; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
   .cm-mini .cm-b:hover { background: var(--paper-2, #222); }
   .cm-mini svg { width: 14px; height: 14px; fill: currentColor; }
+  html.fast #panel-music.active, html.fast .cm-mini, html.fast .cm-mini.cm-off { animation: none; transition: none; }   /* fast mode */
   @media (prefers-reduced-motion: reduce) { #panel-music.active { animation: none; } .cm-mini, .cm-mini.cm-off { transition: none; } }`;
   document.head.appendChild(css);
 

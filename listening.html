@@ -317,6 +317,43 @@
     body.siding #side-btn svg { transform: none; }
     body.siding #side { transform: none; visibility: visible; transition: transform 0.28s ease; }
   }
+
+  /* ---- the same parts as Chalk Browser: its font, 8px corners, plain icon buttons,
+     a rounded search bar, quiet section names; the theme still sets the colours ---- */
+  body { font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; }
+  #title { font-size: 1.35rem; font-weight: 600; }
+  .tool { height: 32px; min-width: 32px; padding: 0 9px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--pencil); font-size: 13px; }
+  .tool:hover { border-color: transparent; background: var(--card); color: var(--ink); }
+  #add-btn, #opts { width: 32px; height: 32px; border-radius: 8px; font-size: 1.2rem; }
+  #sidefoot #watch { width: auto; border: 1px solid var(--edge); background: var(--card); color: var(--ink); }
+  #search label { height: 30px; padding: 0 10px; border-radius: 15px; }
+  #search label:focus-within { border-color: var(--ink); }
+  .sec { padding: 10px 14px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .sets .lab { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .sec button { font-size: 12px; font-weight: 600; color: var(--pencil); }
+  .sec button:hover { color: var(--ink); }
+  .pl, .row { border-radius: 8px; border: 1px solid transparent; }
+  .pl.on, .row.on { background: var(--card); border-color: var(--edge); }
+  .pl .ic { border-radius: 4px; }
+  .row .pic { border-radius: 4px; }
+  .mini { border-radius: 6px; }
+  .mini:hover { border-color: transparent; background: var(--card); }
+  .row .mini.src { border-radius: 4px; }
+  #controls { gap: 8px; }
+  #controls button { width: 36px; height: 36px; border-radius: 8px; border: 0; background: transparent; color: var(--pencil); }
+  #controls button:hover { background: var(--card); color: var(--ink); }
+  #controls button.on { color: var(--ink); background: var(--card); }
+  #controls #play { width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+  #controls #play:hover { background: var(--accent); opacity: 0.9; }
+  .box, #menu { border-radius: 10px; }
+  .btn { border-radius: 7px; }
+  /* the turning cover keeps its round edge as its own layer */
+  #disc { clip-path: circle(50%); }
+  body.square #disc { clip-path: inset(0 round var(--radius)); }
+
+  /* ---- fast mode (Settings in Notebook): no motion, no ring ---- */
+  html.fast *, html.fast *::before { animation: none !important; transition: none !important; }
+  html.fast #vis { display: none; }
 </style>
 </head>
 <body data-theme="basic" data-basic="mono">
@@ -412,6 +449,7 @@ function applyLook() {
   let basic = BASIC_COLORS[nb.basic] ? nb.basic : "mono";   // Mono is the default look
   if (nb.plain || theme === "night" || theme === "terminal") { theme = "basic"; basic = "night"; }   // Night is a Basic color now; Terminal is retired
   if (!THEME_NAMES[theme]) theme = "basic";
+  document.documentElement.classList.toggle("fast", !!nb.fast);
   document.body.dataset.theme = theme;
   if (theme === "basic") document.body.dataset.basic = basic;
   else delete document.body.dataset.basic;
@@ -1068,6 +1106,8 @@ function stepIndex(dir) {
 const song = i => S.songs[tracks[i]];
 const listName = id => (id === "all" ? "All songs" : (listById(id) || {}).name || "All songs");
 
+/* YouTube's video pictures are 4:3 with black bars above and below the 16:9 picture */
+const barred = u => /ytimg\.com\/vi\//.test(String(u || ""));
 /* a song's picture at row size (about a sixth of the bytes) */
 const smallPic = u => String(u || "").replace(/\/(hq|sd|maxres)default\.jpg/, "/default.jpg").replace("480x480", "150x150")
   .replace("-t300x300.", "-large.").replace(/=w\d+-h\d+/, "=w120-h120");
@@ -1095,7 +1135,7 @@ function songRow(s, opts) {
   if (opts.num != null) pick.appendChild(el("span", "g", opts.on && !engine.paused() ? "▶" : String(opts.num)));
   const pic = el("span", "pic");
   if (!s.thumb) { pic.classList.add("letter"); pic.textContent = (s.title || "?").trim().charAt(0).toUpperCase(); }
-  else pic.style.backgroundImage = 'url("' + smallPic(s.thumb).replace(/"/g, "%22") + '")';
+  else { pic.style.backgroundImage = 'url("' + smallPic(s.thumb).replace(/"/g, "%22") + '")'; if (barred(s.thumb)) pic.style.backgroundSize = "auto 134%"; }
   const n = el("span", "n", s.title);
   n.appendChild(el("small", null, s.author || (s.kind === "file" ? "a link" : "")));
   pick.append(pic, n, el("span", "d", s.secs ? fmt(s.secs) : ""));
@@ -1294,7 +1334,7 @@ function addToMenu(anchor, s) {
 /* ---- the sliding change of song (CHALK OS) ---- */
 function slide(dir, fill) {
   const card = $("card");
-  if (!card.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return fill();
+  if (!card.animate || matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("fast")) return fill();
   const tok = ++slideTok;
   const out = card.animate(
     [{ transform: "none", opacity: 1 }, { transform: "translateX(" + (-dir * 70) + "px)", opacity: 0 }],
@@ -1318,6 +1358,7 @@ function setArt(url, title) {
     art.classList.remove("letter");
     art.textContent = "";
     art.style.backgroundImage = 'url("' + String(url).replace(/"/g, "%22") + '")';
+    art.style.backgroundSize = barred(url) ? "auto 134%" : "";
   } else {
     art.classList.add("letter");
     art.style.backgroundImage = "";
@@ -1882,7 +1923,7 @@ const vis = (() => {
     }
     g.globalAlpha = 1;
   }
-  return { follow() { if (!raf) raf = requestAnimationFrame(frame); } };
+  return { follow() { if (!raf && !document.documentElement.classList.contains("fast")) raf = requestAnimationFrame(frame); } };
 })();
 audio.addEventListener("play", () => vis.follow());
 
