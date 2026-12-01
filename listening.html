@@ -396,6 +396,7 @@ const PUBLIC_WISP = [
 ];
 /* the services' names as they show on the page: school filters block pages that name them */
 const NAME = { yt: "y0utub3", au: "audiu5", sc: "s0undcl0ud", sp: "sp0tify" };
+NAME.ytt = NAME.yt + " (tide)";
 const AUDIO_EXT = /\.(mp3|m4a|ogg|oga|opus|wav|aac|flac|weba)$/i;
 const LIBRARY_MAX = 2000;
 
@@ -909,12 +910,20 @@ function playThroughTide(s) {
   $("tidebox").insertBefore(tideFrame, $("tidebox").firstChild);
 }
 function stopTide() { const v = tideVideo(); if (v) v.pause(); showTide(false); }
+/* the song is playing: the source that worked is kept for it */
+function worked() {
+  const s = song(at);
+  if (!s) return;
+  delete triedSources[s.id];
+  if ("was" in s) { delete s.was; save(); drawPlaylists(); markNow(); }
+}
 function showTide(on) { $("tidebox").classList.toggle("show", !!on); }
 /* called with the clock: keeps up with the page's own <video> */
 function tideTick() {
   const v = tideVideo();
   const going = v && !v.paused && v.currentTime > 0;
   if (going) {
+    worked();
     showTide(false);
     if (v.muted) v.muted = false;
     if (Math.abs(v.volume - S.vol / 100) > 0.01) v.volume = S.vol / 100;
@@ -949,12 +958,30 @@ const ytPaused = () => !yt || !yt.getPlayerState || yt.getPlayerState() !== 1;
 function ytState(s) {
   if (using !== "yt") return;
   if (s === 0) return ended();
-  if (s === 1) fails = 0;
+  if (s === 1) { fails = 0; worked(); }
   playingChanged();
 }
 let skipTimer = 0, fails = 0;
+const TRY_ORDER = ["yt", "sc", "au", "ytt"];
+const triedSources = {};   // song id -> sources tried since it last played
 function skipSoon(why) {
   clearTimeout(skipTimer);
+  const s = song(at);
+  if (s && nativeSource(s) !== "file") {
+    const tried = triedSources[s.id] = triedSources[s.id] || [sourceOf(s)];
+    const next = TRY_ORDER.find(x => !tried.includes(x));
+    if (next) {
+      tried.push(next);
+      if (!("was" in s)) s.was = s.pref || null;   // what to go back to if none of them play
+      if (next === nativeSource(s)) delete s.pref; else s.pref = next;
+      $("sub").textContent = why + " Trying " + NAME[next] + "…";
+      skipTimer = setTimeout(() => { if (song(at) === s) play(at, 0); }, 900);
+      return;
+    }
+    /* none of them played: back as it was */
+    delete triedSources[s.id];
+    if ("was" in s) { if (s.was) s.pref = s.was; else delete s.pref; delete s.was; save(); }
+  }
   const last = ++fails >= tracks.length;
   /* after the song's card has slid in, or it would cover this */
   setTimeout(() => { $("sub").textContent = why + (last ? " Nothing else in this list would play either." : " Skipping…"); }, 300);
@@ -1333,18 +1360,20 @@ async function play(i, dir) {
 /* a song moved to another source: the same song there, found once and kept */
 async function playPicked(s) {
   const to = s.pref;
+  if (to === "ytt" && s.kind === "yt") { dressUp(s); return playThroughTide(s); }
   s.alts = s.alts || {};
-  let alt = s.alts[to];
+  let alt = s.alts[to === "ytt" ? "yt" : to];
   if (!alt) {
     $("sub").textContent = "Finding this on " + NAME[to] + "…";
-    try { alt = await findOn(to, asTrack(s)); } catch (e) { alt = null; }
+    try { alt = await findOn(to === "ytt" ? "yt" : to, asTrack(s)); } catch (e) { alt = null; }
     if (song(at) !== s) return;
     if (!alt) return skipSoon("This one isn't on " + NAME[to] + ".");
-    s.alts[to] = alt;
+    s.alts[to === "ytt" ? "yt" : to] = alt;
     save();
   }
   dressUp(s);
   $("sub").textContent = (s.author ? s.author + " · " : "") + "from " + NAME[to];
+  if (to === "ytt") return playThroughTide(alt);
   if (alt.kind === "yt") return playYouTubeSong(alt);
   if (alt.kind === "sc") return playSc(alt, s);
   using = "file";
@@ -1987,7 +2016,7 @@ const muteToggle = () => { if (S.vol) { unmuted = S.vol; setVol(0); } else setVo
 $("mute").onclick = muteToggle;
 $("watch").onclick = () => { const s = song(at); if (s) watchVideo(s, () => play(at)); };
 audio.onplay = audio.onpause = playingChanged;
-audio.onplaying = () => { fails = 0; };   /* "play" comes even when the link then fails */
+audio.onplaying = () => { fails = 0; worked(); };   /* "play" comes even when the link then fails */
 audio.onended = () => { if (using === "file") ended(); };
 let relayBlob = "";
 audio.onerror = async () => {
