@@ -8,6 +8,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>try { if (JSON.parse(localStorage.getItem('vault-settings') || '{}').fast) document.documentElement.classList.add('fast'); } catch (e) {}</script>
 <title>Study Hall</title>
 <link rel="icon" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -725,6 +726,10 @@
     .milestone-msg, .milestone-hint { opacity: 1; transform: none; }
     .curtain { display: none; }
   }
+  /* Fast mode (Settings): no motion or blur, for slower computers */
+  html.fast *, html.fast *::before, html.fast *::after { animation: none !important; transition: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html.fast .milestone-msg, html.fast .milestone-hint { opacity: 1; transform: none; }
+  html.fast .curtain { display: none; }
 </style>
 </head>
 <body>
@@ -848,21 +853,25 @@
                 <div class="choice" id="disguise-choice"></div>
               </div>
               <div class="setting">
-                <div><h3>Ask to cloak</h3><p>Pick a cloak each time you open an activity card.</p></div>
-                <button class="switch" id="ask-cloak" type="button" role="switch" aria-checked="true" aria-label="Ask to cloak"></button>
-              </div>
-              <div class="setting">
                 <div><h3>Cloak this page</h3><p>Open ChalkBored in a blank tab wearing the cloak right now.</p></div>
                 <button class="btn" id="cloak-now" type="button">Cloak this page</button>
               </div>
             </div>
 
             <div class="group">
-              <h2>Advanced &amp; experimental</h2>
-              <p>How things opened from here behave.</p>
+              <h2>Opening activities</h2>
+              <p>What happens when you pick a card.</p>
               <div class="setting">
-                <div><h3>No New Tabs</h3><p>Pages open on top of this page instead of a new tab.</p></div>
-                <button class="switch" id="exp-no-tabs" type="button" role="switch" aria-checked="false" aria-label="No New Tabs"></button>
+                <div><h3>Open in</h3><p id="open-way-note"></p></div>
+                <div class="choice" id="open-way"></div>
+              </div>
+            </div>
+
+            <div class="group">
+              <h2>Speed</h2>
+              <div class="setting">
+                <div><h3>Fast mode</h3><p>For slower computers: no animations, blur or wallpaper picture, and less loaded ahead.</p></div>
+                <button class="switch" id="fast-mode" type="button" role="switch" aria-checked="false" aria-label="Fast mode"></button>
               </div>
             </div>
 
@@ -997,6 +1006,7 @@
       cloakDefaults: false,    // one-time migration for the restored cloak settings
       cloakAsked: false,       // the first-load cloak question has been shown
       gamesSetup: false,       // the one-time question on the Games page has been shown
+      fast: false,             // Fast mode: html.fast, no motion, blur or wallpaper, less loaded ahead
     };
     let settings = Object.assign({}, DEFAULT_SETTINGS);
     let savedSettings = null;
@@ -1747,8 +1757,9 @@
         if (fromHero && !folded) playMove(nav, { opacity: 0.35, transform: 'translateY(-42px)' }, 280, ease);
       } else if (fromRail && !folded) playMove(nav, { opacity: 0.35, transform: 'translateY(42px)' }, 380, ease);
     }
+    function calm() { return document.documentElement.classList.contains('fast') || matchMedia('(prefers-reduced-motion: reduce)').matches; }
     function playMove(el, from, ms, easing) {
-      if (!el || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!el || !el.animate || calm()) return;
       el.animate([from, { opacity: 1, transform: 'none' }], { duration: ms, easing });
     }
 
@@ -1773,7 +1784,7 @@
     let bgShownFor = null;
     let bgUrl = '';
     async function showBackground() {
-      const os = settings.shell === 'os';
+      const os = settings.shell === 'os' && !settings.fast;   // Fast mode: no picture
       const blob = os && settings.wallpaper === 'own' ? await bgStore('readonly', (s) => s.get('background')) : null;
       if (bgUrl) URL.revokeObjectURL(bgUrl);
       bgUrl = blob ? URL.createObjectURL(blob) : '';
@@ -1857,14 +1868,15 @@
       if (settings.theme === 'basic') document.body.dataset.basic = settings.basic;
       else delete document.body.dataset.basic;
 
-      [['ask-cloak', 'askCloak'], ['exp-no-tabs', 'noNewTabs']]
-        .forEach(([id, key]) => $(id).setAttribute('aria-checked', String(!!settings[key])));
+      document.documentElement.classList.toggle('fast', !!settings.fast);
+      $('fast-mode').setAttribute('aria-checked', String(!!settings.fast));
+      showOpenWays();
       document.querySelectorAll('#disguise-choice button').forEach((b) => b.classList.toggle('on', b.dataset.disguise === settings.disguise));
       applyDisguise();
       document.body.classList.toggle('os', settings.shell === 'os');
       document.body.classList.toggle('rail-mini', settings.shell === 'os' && !!settings.railMini);
       placeSearch();
-      if (bgShownFor !== settings.shell + settings.wallpaper) { bgShownFor = settings.shell + settings.wallpaper; showBackground(); }
+      if (bgShownFor !== settings.shell + settings.wallpaper + settings.fast) { bgShownFor = settings.shell + settings.wallpaper + settings.fast; showBackground(); }
       $('wall-pick').replaceChildren(makeWallpapers());
     }
 
@@ -1874,8 +1886,7 @@
       applySettings();
     }
 
-    $('ask-cloak').addEventListener('click', () => change('askCloak', !settings.askCloak));
-    $('exp-no-tabs').addEventListener('click', () => change('noNewTabs', !settings.noNewTabs));
+    $('fast-mode').addEventListener('click', () => change('fast', !settings.fast));
     $('cloak-now').addEventListener('click', () => {
       const url = new URL(location.href);
       url.searchParams.set('blank', '1');
@@ -1979,7 +1990,7 @@
       $('setup-back').textContent = setupStep === 0 ? 'Skip' : 'Back';
       setupEl.querySelector('.modal-box').scrollTop = 0;
       $('setup-next').textContent = st.next || 'Next';
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (calm()) return;
       ['setup-title', 'setup-text', 'setup-body'].forEach((id) => { const el = $(id); if (el.animate) el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' }); });
     }
 
@@ -2021,7 +2032,7 @@
     function showMilestone() {
       const box = $('milestone');
       const msg = $('milestone-msg');
-      const quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const quiet = calm();
       box.hidden = false;
       msg.classList.remove('on');
       let done = false;
@@ -2087,8 +2098,23 @@
       return [
         ['ask', 'Ask each time', 'Choose how it opens when you pick a card.'],
         ['tab', 'Cloaked tab', 'Opens right away in a tab that looks like ' + look.label + '.'],
-        ['here', 'On this page', 'Opens on top of ChalkBored, with no new tab.'],
+        ['here', 'On this page', 'Opens right here, with no new tab.'],
       ];
+    }
+    // Settings: the same three ways
+    function showOpenWays() {
+      const now = settings.noNewTabs ? 'here' : settings.askCloak ? 'ask' : 'tab';
+      const ways = gamesWays();
+      $('open-way').replaceChildren(...ways.map(([way, title]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = title;
+        b.classList.toggle('on', way === now);
+        b.setAttribute('aria-pressed', String(way === now));
+        b.addEventListener('click', () => setGamesWay(way));
+        return b;
+      }));
+      $('open-way-note').textContent = ways.find(([way]) => way === now)[2];
     }
     function setGamesWay(way) {
       settings.noNewTabs = way === 'here';
@@ -2225,7 +2251,7 @@
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 600));
         idle(() => {
           ensureLessons();
-          if (nameWatch) [...document.querySelectorAll('#games .thumb img:not([src])')].slice(0, 15).forEach((img) => {
+          if (nameWatch && !settings.fast) [...document.querySelectorAll('#games .thumb img:not([src])')].slice(0, 15).forEach((img) => {
             nameWatch.unobserve(img);
             namesToDraw.get(img)();
           });
