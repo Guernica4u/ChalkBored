@@ -986,10 +986,10 @@
       shell: 'os',             // layout: 'os' (sidebar desktop over a picture, the default) or 'classic'
       railMini: false,         // OS look: sidebar folded down to icons
       wallpaper: 'hands',      // OS look background: one of WALLPAPERS, 'own' (your picture) or 'none'
-      noNewTabs: true,         // cards open here, beside the sidebar (false: in a new tab)
+      noNewTabs: false,        // true: everything opens here, beside the sidebar
       gameArt: true,           // cards with their own art show it
       disguise: 'classroom',   // what this tab pretends to be
-      askCloak: false,         // gone: cards no longer open cloaked
+      askCloak: true,          // ask how to open a game when its card is picked
       cloakMode: 'classroom',  // the cloak picked last
       cloakDefaults: false,    // one-time migration for the restored cloak settings
       cloakAsked: false,       // the first-load cloak question has been shown
@@ -1046,9 +1046,11 @@
       settings.cloakDefaults = true;
     }
     delete settings.skipMenu;
-    // cards open here or in a plain new tab now; anyone who opened them cloaked (or was asked) opens here
-    if (!settings.openTwoWays) { settings.noNewTabs = true; settings.openTwoWays = true; }
-    settings.askCloak = false;
+    // asking is back: saves that were moved to Open here (openTwoWays) are asked again, once
+    if (!settings.askAgain) {
+      if (settings.openTwoWays && settings.noNewTabs) { settings.noNewTabs = false; settings.askCloak = true; }
+      settings.askAgain = true;
+    }
     delete settings.openMode;
     settings.shell = 'os';
     // saves from before wallpapers keep what they had: their own picture, or plain dark without one
@@ -1277,7 +1279,7 @@
       const fullUrl = new URL(url, window.location.href).href;
       const blockTabs = !!settings.blockPopups && !(opts && opts.allowTabs);
 
-      if (settings.noNewTabs) {
+      if (settings.noNewTabs || (opts && opts.cloak === 'here')) {
         openHere(fullUrl, opts && opts.title, blockTabs);
         return;
       }
@@ -1420,6 +1422,11 @@
         });
         menu.appendChild(b);
       });
+      const here = document.createElement('button');
+      here.type = 'button';
+      here.textContent = 'Open here';
+      here.addEventListener('click', () => { closeAllMenus(); launch(item, 'here'); });
+      menu.appendChild(here);
       return menu;
     }
 
@@ -2075,13 +2082,14 @@
     // ---- first visit to Games: how activities open (shown once) ----
     function gamesWays() {
       return [
+        ['ask', 'Ask each time', 'Choose how it opens when you pick a card.'],
         ['here', 'Open here', 'Opens right here, next to the sidebar.'],
         ['tab', 'Open in a new tab', 'Opens in a new tab that wears your tab cloak.'],
       ];
     }
     // Settings: the same three ways
     function showOpenWays() {
-      const now = settings.noNewTabs ? 'here' : 'tab';
+      const now = settings.noNewTabs ? 'here' : settings.askCloak ? 'ask' : 'tab';
       const ways = gamesWays();
       $('open-way').replaceChildren(...ways.map(([way, title]) => {
         const b = document.createElement('button');
@@ -2096,6 +2104,7 @@
     }
     function setGamesWay(way) {
       settings.noNewTabs = way === 'here';
+      if (way !== 'here') settings.askCloak = way === 'ask';
       if (way === 'tab') settings.cloakMode = DISGUISES[settings.disguise] ? settings.disguise : 'classroom';
       saveSettings();
       applySettings();
@@ -2104,7 +2113,7 @@
       if (settings.gamesSetup) return;
       if (!$('setup').hidden || !$('milestone').hidden || !$('notes').hidden) return;
       const box = $('games-setup-pick');
-      const now = settings.noNewTabs ? 'here' : 'tab';
+      const now = settings.noNewTabs ? 'here' : settings.askCloak ? 'ask' : 'tab';
       box.replaceChildren(...gamesWays().map(([way, title, note]) => {
         const b = document.createElement('button');
         b.type = 'button';
