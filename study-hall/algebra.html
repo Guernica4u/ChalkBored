@@ -633,6 +633,7 @@
   }
   /* lighten: no part of the picture is darker than the plain page */
   body.os.has-bg { background: var(--paper) var(--os-bg) center / cover no-repeat; background-blend-mode: lighten; }
+  body.os.has-bg .rail { background: rgba(10, 12, 16, 0.82); }   /* only the sidebar lets the picture through */
   /* the few words that sit straight on the wallpaper stay readable on light pictures too */
   body.os.has-bg :is(.lead, .sort-by, .home-title, .hello-meta, .hn-online) { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }
   body.os .main, body.os footer { background: transparent; }
