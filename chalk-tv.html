@@ -10,7 +10,7 @@
   /* Chalk TV: films and series for class and curiosity. Built like Chalk Browser:
      near-black, rounded corners, pill buttons and fields. */
   :root {
-    --paper: #0a0a0a; --paper-2: #161616; --card: #1b1b1b; --ink: #f2f2f2; --pencil: #a3a3a3;
+    --paper: #121212; --paper-2: #1e1e1e; --card: #191919; --ink: #f2f2f2; --pencil: #a3a3a3;
     --edge: #2e2e2e; --edge-2: #474747; --accent: #f2f2f2; --accent-ink: #0a0a0a; --highlight: #2e2e2e;
     --r: 16px; --r-sm: 12px; --r-btn: 8px;   /* buttons and fields like Chalk Browser; pictures rounder */
     --pbar: 44px;
@@ -21,7 +21,7 @@
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; overflow: hidden; }
   body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
-  html.in-notebook body { background: rgba(0, 0, 0, .88); }
+  html.in-notebook body { background: rgba(18, 18, 18, .88); }
   button, input, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -44,7 +44,7 @@
   .label { margin: 0; color: var(--pencil); font-size: .78rem; font-weight: 600; }
 
   /* ---- top bar, like Chalk Browser's ---- */
-  #top { position: fixed; inset: 0 0 auto; z-index: 8; height: 58px; display: flex; align-items: center; gap: .8rem; padding: 0 1.5rem; background: rgba(10, 10, 10, .92); border-bottom: 1px solid var(--edge); }
+  #top { position: fixed; inset: 0 0 auto; z-index: 8; height: 58px; display: flex; align-items: center; gap: .8rem; padding: 0 1.5rem; background: rgba(18, 18, 18, .92); border-bottom: 1px solid var(--edge); }
   #brand { display: inline-flex; align-items: center; gap: .5rem; border: 0; background: none; padding: 0 .4rem 0 0; font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
   #brand svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .nav { display: flex; gap: .3rem; }
@@ -149,9 +149,9 @@
 
   /* ---- details ---- */
   #details { position: fixed; inset: 0; z-index: 12; display: grid; place-items: center; padding: 1.5rem; background: rgba(0, 0, 0, .7); animation: veil .2s ease backwards; }
-  #details .box { position: relative; width: min(820px, 100%); max-height: 90vh; overflow: hidden auto; background: #141414; border: 1px solid var(--edge); border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); animation: rise .3s ease backwards; scrollbar-width: thin; }
+  #details .box { position: relative; width: min(820px, 100%); max-height: 90vh; overflow: hidden auto; background: #191919; border: 1px solid var(--edge); border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); animation: rise .3s ease backwards; scrollbar-width: thin; }
   #details .cover { position: relative; aspect-ratio: 16 / 7; background: var(--paper-2) center 22% / cover no-repeat; }
-  #details .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #141414 0%, transparent 55%); }
+  #details .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #191919 0%, transparent 55%); }
   #details .body { position: relative; display: grid; grid-template-columns: 130px 1fr; gap: 1.4rem; margin-top: -60px; padding: 0 1.8rem 1.6rem; }
   #details .poster { width: 130px; aspect-ratio: 2 / 3; background: var(--paper-2) center / cover no-repeat; border: 1px solid var(--edge); border-radius: var(--r-sm); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
   #details h3 { margin: 0 0 .5rem; font-size: 1.9rem; line-height: 1.15; }
@@ -195,7 +195,7 @@
 
   /* ---- player: the viewing pane fills this area ---- */
   #player { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: #000; animation: veil .2s ease backwards; }
-  #p-bar { display: flex; align-items: center; gap: .8rem; flex: none; height: var(--pbar); padding: 0 .7rem; background: #0a0a0a; border-bottom: 1px solid var(--edge); font-size: .9rem; }
+  #p-bar { display: flex; align-items: center; gap: .8rem; flex: none; height: var(--pbar); padding: 0 .7rem; background: #121212; border-bottom: 1px solid var(--edge); font-size: .9rem; }
   #p-back { height: 30px; padding: 0 .9rem; background: var(--highlight); border: 1px solid var(--edge-2); border-radius: var(--r-btn); font-size: .84rem; }
   #p-back:hover { background: #3a3a3a; }
   #p-title { min-width: 0; overflow: hidden; white-space: nowrap; font-weight: 700; }
