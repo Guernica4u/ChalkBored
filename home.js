@@ -113,9 +113,11 @@
   .hn-btn:hover { border-color: var(--ink); }
   .hn-btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 700; }
   .hn-initials { display: grid; place-items: center; width: 100%; height: 100%; font-weight: 700; color: var(--pencil); }
-  .hn-feature { display: flex; align-items: stretch; gap: 1.2rem; }
-  .hn-feature-art { flex: none; display: grid; place-items: center; width: 96px; height: 96px; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); color: var(--pencil); font-size: 1.6rem; font-weight: 700; letter-spacing: .04em; }
-  .hn-feature-text { flex: 1; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+  .hn-feature { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); padding: 0; overflow: hidden; }
+  .hn-feature-art { display: block; aspect-ratio: 16 / 10; background: var(--paper-2); border-right: 1px solid var(--edge); overflow: hidden; }
+  .hn-cover { display: block; width: 100%; height: 100%; }
+  .hn-feature-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .hn-feature-text { display: flex; flex-direction: column; gap: .5rem; min-width: 0; padding: 1.1rem; }
   .hn-feature-name { min-height: 1.6em; font-size: 1.45rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
   .hn-feature-actions { display: flex; align-items: center; gap: .45rem; margin-top: auto; }
   .hn-pager { display: flex; align-items: center; gap: .3rem; margin-left: auto; }
@@ -223,6 +225,13 @@
   .hn-row-icon { display: grid; place-items: center; color: var(--pencil); }
   .hn-row-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .hn-tv-row .hn-row-name { display: grid; gap: .15rem; }
+  .hn-tv-item { display: flex; align-items: center; gap: .25rem; }
+  .hn-tv-item .hn-row { flex: 1; min-width: 0; grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .hn-tv-poster { display: grid; place-items: center; width: 40px; height: 60px; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); color: var(--pencil); overflow: hidden; }
+  .hn-tv-poster svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .hn-tv-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .hn-tv-x { flex: none; width: 28px; height: 28px; padding: 0; background: none; border: 1px solid transparent; border-radius: var(--r); color: var(--pencil); font: inherit; font-size: 1.05rem; line-height: 1; cursor: pointer; }
+  .hn-tv-x:hover, .hn-tv-x:focus-visible { border-color: var(--edge); color: var(--ink); outline: none; }
   .hn-sec[data-key="tv"] .hn-tiny { align-self: flex-start; margin-top: .7rem; }
   .hn-tv-row small { color: var(--pencil); font-size: .78rem; font-weight: 400; }
   .hn-tv-bar { width: 64px; height: 4px; background: var(--paper-2); border-radius: 2px; overflow: hidden; }
@@ -344,7 +353,7 @@
   const FEATURED = ['LESSONS/Story-Yellow/index.html', 'LESSONS/Ragdoll-Sandbox/index.html', 'LESSONS/Class-Day-1/index.html'].map(byPath).filter(Boolean);
   {
     const panel = el('article', 'hn-panel hn-feature');
-    const art = el('span', 'hn-feature-art');   // the activity's initials in a plain tile, not its cover
+    const art = el('span', 'hn-feature-art');
     const text = el('div', 'hn-feature-text');
     const name = el('div', 'hn-feature-name');
     const play = el('button', 'hn-btn primary', 'Open');
@@ -367,7 +376,7 @@
     const paint = (dir) => {
       const item = FEATURED[at];
       if (!item) return;
-      art.textContent = initials(shown(item));
+      art.replaceChildren(cover(item, 'hn-cover'));
       name.replaceChildren(nameOf(item, 1.25));
       count.textContent = (at + 1) + ' of ' + FEATURED.length;
       if (!dir || still.matches || !name.animate || document.documentElement.classList.contains('fast')) return;
@@ -509,10 +518,27 @@
       };
       go();
     };
+    // the same list Chalk TV keeps, so removing one here removes it there too
+    const forget = (key) => write('chalk-tv.continue', read('chalk-tv.continue', []).filter((x) => !(x && x.key === key)));
+    // the poster Chalk TV saved; if a network blocks the picture, the TV icon stays
+    function poster(x) {
+      const box = icon(TV_ICON, 'hn-tv-poster');
+      const url = x.poster || x.art;
+      if (url && /^https:\/\//.test(url)) {
+        const img = new Image();
+        img.alt = '';
+        img.decoding = 'async';   // not lazy: it isn't on the page until it has loaded
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('load', () => box.replaceChildren(img));
+        img.src = url;
+      }
+      return box;
+    }
     function paintTv() {
       const spots = read('chalk-tv.continue', []).filter((x) => x && x.key && x.title).slice(0, 3);
       const rows = el('div', 'hn-rows');
       spots.forEach((x) => {
+        const item = el('div', 'hn-tv-item');
         const b = el('button', 'hn-row hn-tv-row');
         b.type = 'button';
         const n = el('span', 'hn-row-name');
@@ -522,10 +548,16 @@
         const fill = el('i');
         fill.style.width = (x.d ? Math.round(100 * x.t / x.d) : 0) + '%';
         bar.append(fill);
-        b.append(icon(TV_ICON, 'hn-row-art hn-row-icon'), n, bar);
+        b.append(poster(x), n, bar);
         b.setAttribute('aria-label', 'Continue ' + x.title + ', ' + left);
         b.addEventListener('click', () => openTv(x));
-        rows.append(b);
+        const rm = el('button', 'hn-tv-x', '×');
+        rm.type = 'button';
+        rm.title = 'Remove from Continue watching';
+        rm.setAttribute('aria-label', 'Remove ' + x.title + ' from Continue watching');
+        rm.addEventListener('click', () => { forget(x.key); paintTv(); });
+        item.append(b, rm);
+        rows.append(item);
       });
       const open = el('button', 'hn-tiny ghost', 'Open Chalk TV');
       open.type = 'button';
