@@ -18,7 +18,7 @@
   /* ---------------- colors ----------------
      One look: plain black and white (Mono), under the OS layout further down. */
   body {
-    --paper: #0b0b0b; --paper-2: #171717; --card: #121212; --ink: #f2f2f2; --pencil: #9a9a9a;
+    --paper: #121212; --paper-2: #1e1e1e; --card: #191919; --ink: #f2f2f2; --pencil: #9a9a9a;
     --rule-line: transparent; --edge: #2e2e2e; --accent: #f2f2f2; --highlight: #3a3a3a; --highlight-ink: #f2f2f2;
     --danger: #e6e6e6; --shadow: none; --rail: #080808;
     --rule: 28px;
@@ -631,7 +631,8 @@
     --edge: rgba(255, 255, 255, 0.1); --rule-line: rgba(255, 255, 255, 0.06); --highlight: rgba(255, 255, 255, 0.12);
     background: var(--paper);
   }
-  body.os.has-bg { background: var(--paper) var(--os-bg) center / cover no-repeat; }
+  /* lighten: no part of the picture is darker than the plain page */
+  body.os.has-bg { background: var(--paper) var(--os-bg) center / cover no-repeat; background-blend-mode: lighten; }
   /* the few words that sit straight on the wallpaper stay readable on light pictures too */
   body.os.has-bg :is(.lead, .sort-by, .home-title, .hello-meta, .hn-online) { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }
   body.os .main, body.os footer { background: transparent; }
