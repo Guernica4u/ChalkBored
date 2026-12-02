@@ -626,11 +626,14 @@
   .os-only { display: none; }
   body.os {
     --r: 0px; --shadow: none;
-    --card: rgba(14, 16, 21, 0.74); --paper-2: rgba(255, 255, 255, 0.06); --rail: rgba(10, 12, 16, 0.82);
+    /* panels, cards and the sidebar keep Mono's solid colors, so they look the same on any wallpaper */
+    --paper-2: rgba(255, 255, 255, 0.06);
     --edge: rgba(255, 255, 255, 0.1); --rule-line: rgba(255, 255, 255, 0.06); --highlight: rgba(255, 255, 255, 0.12);
-    background: #0e1014;
+    background: var(--paper);
   }
-  body.os.has-bg { background: #0e1014 var(--os-bg) center / cover no-repeat; }
+  body.os.has-bg { background: var(--paper) var(--os-bg) center / cover no-repeat; }
+  /* the few words that sit straight on the wallpaper stay readable on light pictures too */
+  body.os.has-bg :is(.lead, .sort-by, .home-title, .hello-meta, .hn-online) { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }
   body.os .main, body.os footer { background: transparent; }
   body.os footer, body.os .topbar h1 { display: none; }
   body.os .topbar { position: fixed; top: 0.8rem; right: 1rem; z-index: 25; padding: 0; }
