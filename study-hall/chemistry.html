@@ -588,8 +588,6 @@
   .way[aria-pressed="true"] { border-color: var(--accent); background: var(--highlight); }
   .way[aria-pressed="true"] span { color: inherit; }
   /* first-load cloak ask */
-  .cloak-ask-choice { justify-content: flex-start; margin-bottom: 0.6rem; }
-  .cloak-ask-hint { margin-bottom: 0.8rem; font-size: 0.82rem; }
   .modal-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .modal-actions { display: flex; gap: 0.5rem; align-items: center; }
   body.os .modal-box { background: #14161b; }
@@ -909,21 +907,6 @@
     </div>
   </div>
 
-  <!-- first load: how pages should open -->
-  <div class="modal" id="cloak-ask" hidden role="dialog" aria-modal="true" aria-labelledby="cloak-ask-title">
-    <div class="modal-box">
-      <p class="modal-step">Opening pages</p>
-      <h2 id="cloak-ask-title">Open pages cloaked?</h2>
-      <p>Pick a cloak and pages open in a tab that looks like it. If your browser asks to allow pop-ups, allow them for ChalkBored &mdash; otherwise the cloaked tab can&rsquo;t open.</p>
-      <div class="choice cloak-ask-choice" id="cloak-ask-choice"></div>
-      <p class="cloak-ask-hint">You can change this any time in Settings.</p>
-      <div class="modal-actions">
-        <span class="spacer"></span>
-        <button class="btn" id="cloak-ask-later" type="button">Not now</button>
-      </div>
-    </div>
-  </div>
-
   <!-- first visit to Games: how activities open -->
   <div class="modal" id="games-setup" hidden role="dialog" aria-modal="true" aria-labelledby="games-setup-title">
     <div class="modal-box">
@@ -998,10 +981,10 @@
       shell: 'os',             // layout: 'os' (sidebar desktop over a picture, the default) or 'classic'
       railMini: false,         // OS look: sidebar folded down to icons
       wallpaper: 'hands',      // OS look background: one of WALLPAPERS, 'own' (your picture) or 'none'
-      noNewTabs: false,        // experimental: open things on top of this page instead of a new tab
+      noNewTabs: true,         // cards open here, beside the sidebar (false: in a new tab)
       gameArt: true,           // cards with their own art show it
       disguise: 'classroom',   // what this tab pretends to be
-      askCloak: true,          // ask which cloak to use before opening a game
+      askCloak: false,         // gone: cards no longer open cloaked
       cloakMode: 'classroom',  // the cloak picked last
       cloakDefaults: false,    // one-time migration for the restored cloak settings
       cloakAsked: false,       // the first-load cloak question has been shown
@@ -1058,6 +1041,9 @@
       settings.cloakDefaults = true;
     }
     delete settings.skipMenu;
+    // cards open here or in a plain new tab now; anyone who opened them cloaked (or was asked) opens here
+    if (!settings.openTwoWays) { settings.noNewTabs = true; settings.openTwoWays = true; }
+    settings.askCloak = false;
     delete settings.openMode;
     settings.shell = 'os';
     // saves from before wallpapers keep what they had: their own picture, or plain dark without one
@@ -1303,7 +1289,7 @@
     // opening ChalkBored in a cloaked tab is a switch on the homepage's page picker now
 
     function launch(item, mode) {
-      openTab(item.path.startsWith('LESSONS/') ? LESSON_HOST + item.path : item.path, { title: coded(item) ? '' : item.name, cloak: mode || settings.cloakMode || 'classroom' });
+      openTab(item.path.startsWith('LESSONS/') ? LESSON_HOST + item.path : item.path, { title: coded(item) ? '' : item.name });
     }
 
     // ---- building the lists ----
@@ -1944,6 +1930,21 @@
       return wrap;
     }
 
+    function makeFastSetup() {
+      const box = document.createElement('div');
+      box.className = 'choice';
+      [[false, 'Normal'], [true, 'Fast mode']].forEach(([on, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.classList.toggle('on', !!settings.fast === on);
+        b.setAttribute('aria-pressed', String(!!settings.fast === on));
+        b.addEventListener('click', () => { change('fast', on); renderSetup(); });
+        box.appendChild(b);
+      });
+      return box;
+    }
+
     const SETUP_STEPS = [
       {
         step: 'First-time setup',
@@ -1969,9 +1970,15 @@
         body: () => makeCloakSetup(),
       },
       {
+        step: 'Speed',
+        title: 'Fast mode',
+        text: 'Fewer animations, less memory. Good for slower computers.',
+        body: () => makeFastSetup(),
+      },
+      {
         step: 'First-time setup',
         title: 'You\u2019re all set',
-        text: 'Change these any time with the gear at the top right. The version in the bottom left shows what\u2019s new.',
+        text: 'Change these any time in Settings, in the bottom left. The version next to it shows what\u2019s new.',
         body: () => null,
         next: 'Done',
       },
@@ -2026,7 +2033,7 @@
     $('hello-updated').addEventListener('click', () => { notesEl.hidden = false; });
     $('updated-ver').textContent = 'v' + VERSION;
     $('ver').addEventListener('click', () => { notesEl.hidden = false; });
-    $('notes-close').addEventListener('click', () => { notesEl.hidden = true; setTimeout(maybeAskCloak, 300); });
+    $('notes-close').addEventListener('click', () => { notesEl.hidden = true; });
 
     // the first time someone sees a new version: the quiet reveal, a note, then what's new
     function showMilestone() {
@@ -2060,50 +2067,16 @@
       showMilestone();
     }
 
-    // ---- first load: ask how games should open ----
-    function buildCloakAsk() {
-      const box = $('cloak-ask-choice');
-      if (!box || box.childElementCount) return;
-      OPEN_MODES.forEach(([mode, label]) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.addEventListener('click', () => {
-          settings.cloakMode = mode;
-          settings.disguise = mode;
-          settings.cloakAsked = true;
-          saveSettings();
-          applySettings();
-          $('cloak-ask').hidden = true;
-        });
-        box.appendChild(b);
-      });
-    }
-    function maybeAskCloak() {
-      if (settings.cloakAsked || settings.noNewTabs || !settings.setupDone) return;
-      if (!$('setup').hidden || !$('milestone').hidden || !$('notes').hidden || !$('cloak-ask').hidden || !$('games-setup').hidden) return;
-      buildCloakAsk();
-      $('cloak-ask').hidden = false;
-      $('cloak-ask-later').focus();
-    }
-    $('cloak-ask-later').addEventListener('click', () => {
-      settings.cloakAsked = true;
-      saveSettings();
-      $('cloak-ask').hidden = true;
-    });
-
     // ---- first visit to Games: how activities open (shown once) ----
     function gamesWays() {
-      const look = DISGUISES[settings.disguise] || DISGUISES.classroom;
       return [
-        ['ask', 'Ask each time', 'Choose how it opens when you pick a card.'],
-        ['tab', 'Cloaked tab', 'Opens right away in a tab that looks like ' + look.label + '.'],
-        ['here', 'On this page', 'Opens right here, with no new tab.'],
+        ['here', 'Open here', 'Opens right here, next to the sidebar.'],
+        ['tab', 'Open in a new tab', 'Opens in a new browser tab.'],
       ];
     }
     // Settings: the same three ways
     function showOpenWays() {
-      const now = settings.noNewTabs ? 'here' : settings.askCloak ? 'ask' : 'tab';
+      const now = settings.noNewTabs ? 'here' : 'tab';
       const ways = gamesWays();
       $('open-way').replaceChildren(...ways.map(([way, title]) => {
         const b = document.createElement('button');
@@ -2118,16 +2091,14 @@
     }
     function setGamesWay(way) {
       settings.noNewTabs = way === 'here';
-      if (way !== 'here') settings.askCloak = way === 'ask';
-      if (way === 'tab') settings.cloakMode = DISGUISES[settings.disguise] ? settings.disguise : 'classroom';
       saveSettings();
       applySettings();
     }
     function maybeGamesSetup() {
       if (settings.gamesSetup) return;
-      if (!$('setup').hidden || !$('milestone').hidden || !$('notes').hidden || !$('cloak-ask').hidden) return;
+      if (!$('setup').hidden || !$('milestone').hidden || !$('notes').hidden) return;
       const box = $('games-setup-pick');
-      const now = settings.noNewTabs ? 'here' : settings.askCloak ? 'ask' : 'tab';
+      const now = settings.noNewTabs ? 'here' : 'tab';
       box.replaceChildren(...gamesWays().map(([way, title, note]) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -2234,7 +2205,6 @@
       openSetup();
     }
     else if (seenVersion !== VERSION && returningVisitor) showNewNotes();
-    else setTimeout(maybeAskCloak, 1200);
 
     // the first screen fades in once its wallpaper, fonts and pictures are in (1.5s at most),
     // then the first Games covers load in the background so that tab opens fully drawn
