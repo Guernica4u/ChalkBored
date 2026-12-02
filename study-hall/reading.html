@@ -1294,7 +1294,7 @@
     // opening ChalkBored in a cloaked tab is a switch on the homepage's page picker now
 
     function launch(item, mode) {
-      openTab(item.path.startsWith('LESSONS/') ? LESSON_HOST + item.path : item.path, { title: coded(item) ? '' : item.name });
+      openTab(item.path.startsWith('LESSONS/') ? LESSON_HOST + item.path : item.path, { title: coded(item) ? '' : item.name, cloak: mode || settings.cloakMode || 'classroom' });
     }
 
     // ---- building the lists ----
@@ -2076,7 +2076,7 @@
     function gamesWays() {
       return [
         ['here', 'Open here', 'Opens right here, next to the sidebar.'],
-        ['tab', 'Open in a new tab', 'Opens in a new browser tab.'],
+        ['tab', 'Open in a new tab', 'Opens in a new tab that wears your tab cloak.'],
       ];
     }
     // Settings: the same three ways
@@ -2096,6 +2096,7 @@
     }
     function setGamesWay(way) {
       settings.noNewTabs = way === 'here';
+      if (way === 'tab') settings.cloakMode = DISGUISES[settings.disguise] ? settings.disguise : 'classroom';
       saveSettings();
       applySettings();
     }
