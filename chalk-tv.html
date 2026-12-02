@@ -107,6 +107,11 @@
   .card .rank { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; background: rgba(0, 0, 0, .6); border-radius: var(--r-btn); font-size: .74rem; font-weight: 700; }
   .card .prog { position: absolute; left: .8rem; right: .8rem; bottom: .45rem; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .25); overflow: hidden; }
   .card .prog i { display: block; height: 100%; background: #fff; }
+  .spot { position: relative; flex: none; }
+  .forget { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: rgba(0, 0, 0, .65); border: 1px solid rgba(255, 255, 255, .2); border-radius: var(--r-btn); color: #fff; font-size: .8rem; opacity: 0; transition: opacity .15s ease, background-color .15s ease; }
+  .spot:hover .forget, .spot:focus-within .forget, .forget:focus-visible { opacity: 1; }
+  .forget:hover { background: rgba(0, 0, 0, .85); }
+  @media (hover: none) { .forget { opacity: 1; } }
   .msg { margin: 1.2rem 1.5rem; color: var(--pencil); }
   .result-count { margin: 0 1.5rem .8rem; color: var(--pencil); font-size: .85rem; }
   .result-count b { color: var(--ink); }
@@ -471,6 +476,9 @@ function row(name, items, opt = {}) {
 /* ---- continue watching ---- */
 const allContinue = () => { try { const v = JSON.parse(localStorage.getItem(CONTINUE)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 const loadContinue = () => allContinue().filter(s => s && s.key && s.title && s.url && String(s.url).startsWith(SITE + "/"));
+function forgetSpot(key) {
+  try { localStorage.setItem(CONTINUE, JSON.stringify(allContinue().filter(s => !(s && s.key === key)))); } catch (e) {}
+}
 function saveSpot(spot) {
   const list = allContinue().filter(s => !(s && s.key === spot.key));
   if (!(spot.d && spot.t > spot.d - 90)) list.unshift(spot);
@@ -540,6 +548,33 @@ function showContinue(box) {
     c.querySelector(".s").textContent = s.d ? Math.max(1, Math.round((s.d - s.t) / 60)) + " min left" : "Resume";
     c.querySelector(".prog i").style.width = pct + "%";
     c.onclick = () => play(s, s.t, { season: s.season, episode: s.episode });
+    // older saves can lack a picture: take the title's own from the library
+    if (!s.art && !s.poster) {
+      const [type, id] = String(s.key).split(":");
+      if (/^(movie|tv)$/.test(type) && id) getJson(LIBRARY + "/" + type + "/" + encodeURIComponent(id))
+        .then(j => setImage(c.querySelector(".art"), imageUrl(j.backdrop_path || j.poster_path), true)).catch(() => {});
+    }
+    // a remove button beside the card (a button can't sit inside another), and the Delete key
+    const wrap = document.createElement("div");
+    wrap.className = "spot";
+    c.replaceWith(wrap);
+    wrap.appendChild(c);
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "forget";
+    x.setAttribute("aria-label", "Remove from Continue watching");
+    x.title = "Remove";
+    x.innerHTML = "&#10005;";
+    wrap.appendChild(x);
+    const remove = () => {
+      forgetSpot(s.key);
+      const next = wrap.nextElementSibling || wrap.previousElementSibling;
+      wrap.remove();
+      if (!sec.querySelector(".spot")) sec.remove();
+      else if (next) next.querySelector(".card").focus();
+    };
+    x.onclick = remove;
+    c.addEventListener("keydown", e => { if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(); } });
   });
   box.appendChild(sec);
 }
