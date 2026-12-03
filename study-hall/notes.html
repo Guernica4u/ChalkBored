@@ -1577,10 +1577,26 @@
 
     function closeResults() { results.hidden = true; results.innerHTML = ''; }
 
+    // words that find a game by its TAGS letters (subjects.js)
+    const TAG_WORDS = {
+      S: ['sports', 'sport'], R: ['racing', 'driving', 'cars', 'car', 'race'], I: ['idle', 'clicker', 'incremental'],
+      P: ['puzzle', 'puzzles', 'logic'], L: ['platformer', 'platformers', 'parkour', 'jumping'], A: ['action', 'fighting'],
+      H: ['horror', 'scary'], M: ['2 player', '2-player', 'two player', 'multiplayer', '2p'], G: ['strategy', 'tower defense', 'management'],
+      W: ['web ports', 'web port', 'webports', 'webport', 'ports', 'port', 'pc', 'console'], F: ['flash'],
+      C: ['chalkbored', 'made by chalkbored', 'ours'],
+    };
+    function tagHit(item, q) {
+      q = q.replace(/\s*\bgames?\b\s*/g, ' ').trim();
+      if (q.length < 2 || typeof TAGS === 'undefined') return false;
+      return [...(TAGS[item.path] || '')].some((t) => (TAG_WORDS[t] || []).some((w) => w === q || (q.length >= 3 && w.startsWith(q))));
+    }
+
     function runSearch() {
       const q = search.value.trim().toLowerCase();
       if (!q) return closeResults();
-      const hits = searchRows().filter((r) => shown(r.item).toLowerCase().includes(q));
+      const rows = searchRows();
+      const named = rows.filter((r) => shown(r.item).toLowerCase().includes(q));
+      const hits = named.concat(rows.filter((r) => !named.includes(r) && tagHit(r.item, q)));
       results.innerHTML = '';
 
       if (!hits.length) {
