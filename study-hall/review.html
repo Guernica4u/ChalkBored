@@ -257,7 +257,7 @@
 
   /* ---------------- index cards (brain exercises) ---------------- */
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.2rem; }
-  .games-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem 1.2rem; margin-bottom: 0.8rem; }
+  .games-tools { display: flex; justify-content: flex-end; margin-bottom: 0.8rem; }
   .sort-by { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--pencil); }
   .sort-by select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: var(--r, 3px); padding: 0.3rem 0.5rem; cursor: pointer; }
   .sort-by select:hover, .sort-by select:focus-visible { border-color: var(--accent); outline: none; }
@@ -813,23 +813,6 @@
         <!-- brain exercises: short practice activities for study breaks -->
         <section class="panel" id="panel-games">
           <div class="games-tools">
-            <label class="sort-by">Show
-              <select id="games-filter">
-                <option value="">All games</option>
-                <option value="S">Sports</option>
-                <option value="R">Racing</option>
-                <option value="I">Idle and clicker</option>
-                <option value="P">Puzzle</option>
-                <option value="L">Platformer</option>
-                <option value="A">Action</option>
-                <option value="H">Horror</option>
-                <option value="M">2 player</option>
-                <option value="G">Strategy</option>
-                <option value="W">Web ports</option>
-                <option value="F">Flash</option>
-                <option value="C">Made by ChalkBored</option>
-              </select>
-            </label>
             <label class="sort-by">Sort by
               <select id="games-sort">
                 <option value="handpicked">Handpicked</option>
@@ -1550,19 +1533,12 @@
     if (sortPick.selectedIndex < 0) sortPick.value = 'handpicked';
     function sortedLessons() {
       const byName = (a, b) => shown(a).localeCompare(shown(b), undefined, { numeric: true, sensitivity: 'base' });
-      const tag = filterPick.value;
-      const list = LIST.lessons.filter((g) => !tag || (typeof TAGS !== 'undefined' && (TAGS[g.path] || '').includes(tag)));
+      const list = [...LIST.lessons];
       if (sortPick.value === 'az') return list.sort(byName);
       if (sortPick.value === 'za') return list.sort((a, b) => byName(b, a));
       if (sortPick.value === 'favs') return list.sort((a, b) => isFav(b) - isFav(a));
       return list;
     }
-    const filterPick = $('games-filter');
-    filterPick.addEventListener('change', () => {
-      $('games').classList.add('settled');
-      lessonsBuilt = true;
-      buildLessons();
-    });
     sortPick.addEventListener('change', () => {
       try { localStorage.setItem(SORT_STORE, sortPick.value); } catch (e) {}
       $('games').classList.add('settled');   // the cards already came in once; don't play that again
@@ -1601,26 +1577,10 @@
 
     function closeResults() { results.hidden = true; results.innerHTML = ''; }
 
-    // words that find a game by its TAGS letters (subjects.js)
-    const TAG_WORDS = {
-      S: ['sports', 'sport'], R: ['racing', 'driving', 'cars', 'car', 'race'], I: ['idle', 'clicker', 'incremental'],
-      P: ['puzzle', 'puzzles', 'logic'], L: ['platformer', 'platformers', 'parkour', 'jumping'], A: ['action', 'fighting'],
-      H: ['horror', 'scary'], M: ['2 player', '2-player', 'two player', 'multiplayer', '2p'], G: ['strategy', 'tower defense', 'management'],
-      W: ['web ports', 'web port', 'webports', 'webport', 'ports', 'port', 'pc', 'console'], F: ['flash'],
-      C: ['chalkbored', 'made by chalkbored', 'ours'],
-    };
-    function tagHit(item, q) {
-      q = q.replace(/\s*\bgames?\b\s*/g, ' ').trim();
-      if (q.length < 2 || typeof TAGS === 'undefined') return false;
-      return [...(TAGS[item.path] || '')].some((t) => (TAG_WORDS[t] || []).some((w) => w === q || (q.length >= 3 && w.startsWith(q))));
-    }
-
     function runSearch() {
       const q = search.value.trim().toLowerCase();
       if (!q) return closeResults();
-      const rows = searchRows();
-      const named = rows.filter((r) => shown(r.item).toLowerCase().includes(q));
-      const hits = named.concat(rows.filter((r) => !named.includes(r) && tagHit(r.item, q)));
+      const hits = searchRows().filter((r) => shown(r.item).toLowerCase().includes(q));
       results.innerHTML = '';
 
       if (!hits.length) {
