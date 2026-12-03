@@ -58,14 +58,14 @@
   #q:focus { width: 320px; border-color: var(--edge-2); }
 
   /* ---- browsing ---- */
-  #browse { position: absolute; inset: 58px 0 0; overflow-y: auto; overflow-x: hidden; padding: 1.2rem 0 3rem; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+  #browse { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: calc(58px + 1.2rem) 0 3rem; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 
-  /* featured: the picture fills a big rounded panel, the words sit bottom left */
-  #hero { position: relative; display: flex; align-items: flex-end; min-height: min(46vh, 430px); margin: 0 1.5rem 1.8rem; border-radius: 20px; overflow: hidden; isolation: isolate; background: var(--paper-2); }
+  /* featured: the picture is the page background at the top and fades into the rows */
+  #hero { position: relative; display: flex; align-items: flex-end; min-height: min(80vh, 760px); margin: calc(-58px - 1.2rem) 0 .6rem; overflow: hidden; isolation: isolate; background: var(--paper); }
   #hero .art { position: absolute; inset: 0; z-index: -2; background: center 20% / cover no-repeat; animation: veil .6s ease backwards; }
   /* a dark shade behind the words, so they stay readable on any picture */
-  #hero .shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 0, 0, .82) 0%, rgba(0, 0, 0, .45) 38%, transparent 68%), linear-gradient(0deg, rgba(0, 0, 0, .7) 0%, transparent 45%); }
-  #hero .copy { width: min(560px, 100%); padding: 2.2rem 2.6rem; animation: rise .45s cubic-bezier(.2, .7, .2, 1) backwards; }
+  #hero .shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--paper) 0%, rgba(18, 18, 18, .6) 18%, transparent 42%), linear-gradient(90deg, rgba(0, 0, 0, .78) 0%, rgba(0, 0, 0, .4) 36%, transparent 62%); }
+  #hero .copy { width: min(600px, 100%); padding: 0 1.5rem 3.2rem; animation: rise .45s cubic-bezier(.2, .7, .2, 1) backwards; }
   #hero h1 { margin: 0 0 .7rem; font-size: clamp(2rem, 4.4vw, 3.4rem); line-height: 1.05; font-weight: 800; }
   #hero .meta { margin-bottom: .7rem; color: var(--ink); font-weight: 600; }
   #hero .about { margin: 0 0 1.3rem; font-size: 1.05rem; line-height: 1.5; color: #e8e8e8; }
@@ -73,14 +73,14 @@
   .meta > span + span::before { content: "\00B7"; margin-right: .55rem; color: var(--pencil); }
   .meta .score { color: var(--ink); }
   .actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-  .steps { position: absolute; top: 1rem; right: 1rem; display: flex; align-items: center; gap: .35rem; padding: .45rem .55rem .45rem .8rem; background: rgba(0, 0, 0, .5); border-radius: var(--r-btn); }
+  .steps { position: absolute; top: calc(58px + 1rem); right: 1.5rem; display: flex; align-items: center; gap: .35rem; padding: .45rem .55rem .45rem .8rem; background: rgba(0, 0, 0, .5); border-radius: var(--r-btn); }
   .steps .bar { position: relative; width: 22px; height: 3px; padding: 0; border: 0; border-radius: 2px; background: rgba(255, 255, 255, .3); overflow: hidden; }
   .steps .bar.done { background: rgba(255, 255, 255, .85); }
   .steps .bar.on i { position: absolute; inset: 0 auto 0 0; background: #fff; animation: fill var(--wait, 9s) linear forwards; }
   .steps.paused .bar.on i { animation-play-state: paused; }
   .steps .hold { display: grid; place-items: center; width: 24px; height: 24px; margin-left: .2rem; padding: 0; background: none; border: 0; color: #fff; }
   .steps .hold svg { width: 12px; height: 12px; fill: currentColor; }
-  .badge { position: absolute; right: 1.2rem; bottom: 1.4rem; display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem .35rem .4rem; background: rgba(0, 0, 0, .5); border-radius: var(--r-btn); font-size: .85rem; font-weight: 700; }
+  .badge { position: absolute; right: 1.5rem; bottom: 3.2rem; display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem .35rem .4rem; background: rgba(0, 0, 0, .5); border-radius: var(--r-btn); font-size: .85rem; font-weight: 700; }
   .badge b { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; background: #fff; color: #000; border-radius: 6px; font-size: .72rem; }
 
   /* rows of cards: picture on top, name and details below */
@@ -180,8 +180,9 @@
     #search { flex: 1; min-width: 0; }
     #q, #q:focus { width: 100%; padding-right: .4rem; }
     .nav button { padding: 0 .6rem; }
-    #hero { margin: 0 .8rem 1.4rem; min-height: 56vh; }
-    #hero .copy { padding: 1.4rem; }
+    #hero { min-height: 68vh; }
+    #hero .copy { padding: 0 .8rem 2rem; }
+    .steps { right: .8rem; }
     #hero .about { display: none; }
     .badge { display: none; }
     .row-head, .strip, .grid { padding-left: .8rem; padding-right: .8rem; }
@@ -281,13 +282,18 @@ pane.title = "Film player";
 pane.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture";
 pane.allowFullscreen = true;
 document.body.appendChild(pane);
-let ready, readyNow, paneReady = false, relayAt = 0;
+let ready, readyNow, readyFail, paneReady = false, relayAt = 0;
 function startPane() {
   paneReady = false;
-  ready = new Promise(ok => { readyNow = ok; });
+  ready = new Promise((ok, no) => { readyNow = ok; readyFail = no; });
+  ready.catch(() => {});
   pane.src = PANE_PAGE + "#" + HASH + "=" + encodeURIComponent(JSON.stringify({ ui: "tv", fresh: true, relayB64: encode(RELAYS[relayAt]) }));
   const at = relayAt;
-  setTimeout(() => { if (!paneReady && relayAt === at && nextRelay()) home(); }, 15000);
+  setTimeout(() => {
+    if (paneReady || relayAt !== at) return;
+    if (nextRelay()) home();
+    else readyFail(new Error("no server answered"));
+  }, 15000);
 }
 // move to the next server when this one can't start or can't reach the library
 function nextRelay() {
@@ -415,7 +421,7 @@ function clean(r, forced) {
   return {
     key: type + ":" + r.id, id: r.id, type, title,
     url: SITE + "/" + type + "/" + r.id,
-    art: imageUrl(back), poster: imageUrl(front, "w342"),
+    art: imageUrl(back), big: imageUrl(back, "w1280"), poster: imageUrl(front, "w342"),
     text: r.overview || "",
     year: date.slice(0, 4) || "",
     rating: Math.round((Number(r.vote_average) || 0) * 10) / 10,
@@ -542,7 +548,7 @@ function hero(item) {
   h.innerHTML = '<div class="art"></div><div class="shade"></div><div class="copy"><h1></h1><div class="meta"></div><div class="about"></div>' +
     '<div class="actions"><button class="btn main" type="button">' + PLAY_ICON + 'Play</button><button class="btn more" type="button">More info</button></div></div>' +
     '<div class="steps"></div>' + (heroRanked ? '<div class="badge"><b>TOP</b>#' + (at + 1) + ' this week</div>' : "");
-  setImage(h.querySelector(".art"), item.art || item.poster, true);
+  setImage(h.querySelector(".art"), item.big || item.art || item.poster, true);
   textPic(h.querySelector("h1"), item.title, { lines: 2, wide: 11, weight: 800 });
   h.querySelector(".meta").innerHTML = metaHTML(item);
   textPic(h.querySelector(".about"), item.text, { lines: 3, wide: 26, weight: 400 });
