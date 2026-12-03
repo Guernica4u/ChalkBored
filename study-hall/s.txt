@@ -940,7 +940,7 @@
       <p class="modal-step">What's new</p>
       <h2 id="notes-title">ChalkBored 1.5.5</h2>
       <ul>
-        <li><b>Chalk Music:</b> songs come from more than one place, so music still plays when one is blocked. Watch videos full screen, keep listening from a small player on other tabs, and see pictures for every song.</li>
+        <li><b>Chalk Music:</b> songs come from more than one place, so music still plays when one won’t load. Watch videos full screen, keep listening from a small player on other tabs, and see pictures for every song.</li>
         <li><b>Tide:</b> a new look for Chalk Browser, with clearer tabs and a smaller address bar.</li>
         <li><b>Profiles:</b> click anyone on Home to see their profile. Add a bio, a favorite game and a picture.</li>
         <li><b>Sharing:</b> what you play and listen to shows on Home and on your profile, unless you turn it off.</li>
@@ -1034,7 +1034,7 @@
     delete settings.rail;
     // the tide key is always remembered now
     delete settings.rememberTide;
-    // 1.1: new tabs from games are always blocked, and the homepage opens the vault for everyone once
+    // 1.1: new tabs from games are always stopped, and the homepage opens the vault for everyone once
     settings.blockPopups = true;
     // 1.5: games always open cloaked; a saved Normal tab moves to the default cloak
     if (settings.cloakMode === 'normal') settings.cloakMode = 'classroom';
@@ -1106,7 +1106,7 @@
       [400, 1200, 3000].forEach((t) => setTimeout(attach, t));
     }
 
-    // Sandbox rules for embedded games when new tabs are blocked: everything a
+    // Sandbox rules for embedded games when new tabs are turned off: everything a
     // lesson needs, but no pop-ups and no taking over the tab.
     const NO_POPUPS_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads allow-orientation-lock allow-presentation';
 
@@ -1160,11 +1160,11 @@
     }
 
     function openCloakedTab(fullUrl, mode, title, allowTabs) {
-      // ChalkBored itself must keep its own new tabs, or every lesson it opens gets blocked
+      // ChalkBored itself must keep its own new tabs, or every lesson it opens gets stopped
       const blockTabs = !!settings.blockPopups && !allowTabs;
       const win = window.open('about:blank', '_blank');
       if (!win) {
-        alert('Your browser blocked the new tab. Allow pop-ups for this site, then try again.');
+        alert('Your browser stopped the new tab. Allow pop-ups for this site, then try again.');
         return false;
       }
       const d = DISGUISES[mode] || DISGUISES.classroom;

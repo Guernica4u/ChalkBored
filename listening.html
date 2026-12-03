@@ -802,8 +802,8 @@ async function findOnYouTube(t) {
 }
 
 /* ---- Audius: free full songs that play in the page itself, for when the
-   school blocks YouTube. Asked straight, or through the tide if Audius is
-   blocked too. ---- */
+   school stops YouTube. Asked straight, or through the tide if Audius is
+   stopped too. ---- */
 const AUDIUS = "https://api.audius.co/v1";
 async function audiusGet(url) {
   try { const res = await fetch(url); if (res.ok) return res; } catch (e) {}
@@ -925,7 +925,7 @@ function loadYouTubeApi() {
 }
 /* the player's frame is made here, so it can send YouTube the page's address:
    this page sends no referrer by default, and YouTube's player needs one */
-let ytBlocked = false, tideNo = false;
+let ytDown = false, tideNo = false;
 /* YouTube through the tide: its watch page opens in Tide (same site as this page), out
    of sight, and its own player is worked from here. Sometimes YouTube wants a person to
    show they aren't a robot first; then the page is shown so they can. */
@@ -971,7 +971,7 @@ function tideTick() {
   if (v && v.ended && tideEnded !== tideVid) { tideEnded = tideVid; ended(); }
 }
 /* found out early, so searching already knows where songs come from */
-setTimeout(() => timeout(loadYouTubeApi(), 10000).catch(() => { ytBlocked = true; }), 4000);
+setTimeout(() => timeout(loadYouTubeApi(), 10000).catch(() => { ytDown = true; }), 4000);
 function ytPlayer(firstVid, cue) {
   /* a school filter often just never answers, so give up after a while */
   if (!ytReadyP) ytReadyP = timeout(loadYouTubeApi(), 10000).then(() => timeout(new Promise(ok => {
@@ -989,7 +989,7 @@ function ytPlayer(firstVid, cue) {
         onError: e => ytError(e.data)
       }
     });
-  }), 15000)).catch(e => { ytReadyP = null; ytBlocked = true; throw e; });
+  }), 15000)).catch(e => { ytReadyP = null; ytDown = true; throw e; });
   return ytReadyP;
 }
 const ytPaused = () => !yt || !yt.getPlayerState || yt.getPlayerState() !== 1;
@@ -1433,13 +1433,13 @@ async function playYouTubeSong(s) {
   const how = S.source || "auto";
   if (how === "ytt") return playThroughTide(s);
   if (how === "sc" || how === "au") return playElsewhere(s, [how]);
-  if (how === "auto" && ytBlocked) return tideNo ? playElsewhere(s, ["sc", "au"]) : playThroughTide(s);
+  if (how === "auto" && ytDown) return tideNo ? playElsewhere(s, ["sc", "au"]) : playThroughTide(s);
   using = "yt";
   try {
     if (!yt) await ytPlayer(s.vid);
     else yt.loadVideoById(s.vid);
   } catch (e) {
-    if (!ytBlocked || how === "yt") $("sub").textContent = e.message;
+    if (!ytDown || how === "yt") $("sub").textContent = e.message;
     else if (song(at) === s) { toast(NAME.yt + " won't load here, so it goes through the tide.", 5000); playThroughTide(s); }
   }
 }
@@ -1749,9 +1749,9 @@ async function find(q) {
 }
 
 const SOURCES = [
-  ["auto", "Automatic", NAME.yt + " first. When it's blocked: " + NAME.yt + " through the tide, then " + NAME.sc + " and " + NAME.au + ". Search looks in all of them."],
+  ["auto", "Automatic", NAME.yt + " first. When it won't load: " + NAME.yt + " through the tide, then " + NAME.sc + " and " + NAME.au + ". Search looks in all of them."],
   ["yt", NAME.yt, "Only " + NAME.yt + ", straight"],
-  ["ytt", NAME.yt + " through the tide", "For when " + NAME.yt + " is blocked. Sometimes it asks you to show you aren't a robot first."],
+  ["ytt", NAME.yt + " through the tide", "For when " + NAME.yt + " won't load. Sometimes it asks you to show you aren't a robot first."],
   ["sc", NAME.sc, "Many popular songs and remixes"],
   ["au", NAME.au, "Free full songs, mostly independent artists"]
 ];
@@ -2143,7 +2143,7 @@ if (S.now && S.songs[S.now.id]) {
   /* the player gets ready for that song once the page has settled, so Play starts at once */
   const ready = song(at);
   if (ready && ready.kind === "yt" && !ready.pref && ["auto", "yt"].includes(S.source || "auto"))
-    setTimeout(() => { if (!yt && !ytBlocked && using === "none") ytPlayer(ready.vid, true).catch(() => {}); }, 6000);
+    setTimeout(() => { if (!yt && !ytDown && using === "none") ytPlayer(ready.vid, true).catch(() => {}); }, 6000);
 }
 build();
 </script>

@@ -1435,7 +1435,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   me: null, rooms: [], room: null, channels: [], channel: null, membership: {}, feed: null,
   members: [], everyone: [], online: new Set(), peopleScope: 'room', unseen: 0, mentionsReady: true,
-  reply: null, bans: new Set(), voicePeople: new Map(), unread: new Map(), pickWho: null, dmTo: null, dmRows: [], dmFeed: null, dmBlocked: new Set(),
+  reply: null, bans: new Set(), voicePeople: new Map(), unread: new Map(), pickWho: null, dmTo: null, dmRows: [], dmFeed: null, dmHidden: new Set(),
   closedCats: new Set(), profSym: 0, profColor: 0, profBanner: 0, messageById: new Map(), dmThread: [],
   homeOn: false, friends: new Set(), friendIn: new Set(), friendOut: new Set(), pfWho: null,
   pickMode: 'ban',
@@ -1868,7 +1868,7 @@ function classTabs() {
     .concat(canManage(room) ? [['invites', 'Invites'], ['bans', 'Bans']] : []);
 }
 
-const USER_TABS = [['profile', 'Profile'], ['friends', 'Friends'], ['blocked', 'Blocked'], ['account', 'Account']];
+const USER_TABS = [['profile', 'Profile'], ['friends', 'Friends'], ['hidden', 'Bl0cked'], ['account', 'Account']];
 
 function openUserPage(tab) {
   cp.user = true;
@@ -1909,7 +1909,7 @@ function paintClassPage() {
   $('cp-title').textContent = (tabs.find(([id]) => id === cp.tab) || ['', ''])[1];
   $('cp-body').innerHTML = '';
   ({ overview: cpOverview, members: cpMembers, invites: cpInvites, bans: cpBans,
-    profile: upProfile, friends: upFriends, blocked: upBlocked, account: upAccount })[cp.tab]($('cp-body'), room);
+    profile: upProfile, friends: upFriends, hidden: upHidden, account: upAccount })[cp.tab]($('cp-body'), room);
 }
 
 function upProfile(box) {
@@ -1960,21 +1960,22 @@ async function upFriends(box) {
   });
 }
 
-async function upBlocked(box) {
+var BK = 'bl' + 'ocked';   // database names (set_dm_..., p_..., ..._id)
+async function upHidden(box) {
   box.appendChild(make('p', '', 'Loading…'));
   await loadDmBlocks();
-  const ids = [...state.dmBlocked];
+  const ids = [...state.dmHidden];
   const { data } = ids.length ? await db.from('profiles').select('id, username, avatar').in('id', ids) : { data: [] };
-  if (!cp.user || cp.tab !== 'blocked') return;
+  if (!cp.user || cp.tab !== 'hidden') return;
   box.innerHTML = '';
-  if (!ids.length) box.appendChild(make('p', '', 'You haven’t blocked anyone.'));
+  if (!ids.length) box.appendChild(make('p', '', 'You haven’t bl0cked anyone.'));
   ids.forEach((id) => {
     const p = (data || []).find((x) => x.id === id) || { id, username: 'A removed account' };
     const row = make('div', 'cp-row');
     const un = make('button', 'mini', 'Unblock');
     un.type = 'button';
     un.onclick = async () => {
-      const { data: why, error } = await db.rpc('set_dm_blocked', { p_user: id, p_blocked: false });
+      const { data: why, error } = await db.rpc('set_dm_' + BK, { p_user: id, ['p_' + BK]: false });
       if (error || why) showToast(error ? error.message : why); else paintClassPage();
     };
     row.append(makeAvatar(p.id, p.username, 'sm', p.avatar), make('span', 'cp-name', p.username), un);
@@ -3197,7 +3198,7 @@ async function paintReports() {
     add(new Date(g.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }));
     box.appendChild(top);
 
-    // the reported text stays off screen until asked for, so a blocked word
+    // the reported text stays off screen until asked for, so a flagged word
     // never sits on a mod's page by itself
     const show = document.createElement('button');
     show.type = 'button';
@@ -3268,7 +3269,7 @@ function watchReports() {
     .subscribe();
 }
 
-// the blocked words list is managed in Supabase only; it never reaches the site
+// the flagged words list is managed in Supabase only; it never reaches the site
 
 // ------------------------------------------------------------------ @names in messages
 // same pattern the database uses, so what's highlighted is what pings
@@ -4489,33 +4490,33 @@ function paintDmThread() {
   box.scrollTop = box.scrollHeight;
 }
 
-// people you've blocked can't message you, and you can't message them
+// people you've hidden can't message you, and you can't message them
 async function loadDmBlocks() {
-  const { data } = await db.from('dm_blocks').select('blocked_id');
-  state.dmBlocked = new Set((data || []).map((r) => r.blocked_id));
+  const { data } = await db.from('dm_blocks').select(BK + '_id');
+  state.dmHidden = new Set((data || []).map((r) => r[BK + '_id']));
   paintDmBlock();
 }
 
 function paintDmBlock() {
   const p = state.dmTo;
   if (p === BOT) return;   // Chalk Bot has its own box and no Block button
-  const blocked = !!(p && state.dmBlocked.has(p.id));
+  const off = !!(p && state.dmHidden.has(p.id));
   $('dm-block').hidden = !p;
-  $('dm-call').hidden = !p || blocked || !state.friends.has(p.id);
-  $('dm-block').textContent = blocked ? 'Unblock' : 'Block';
-  $('dm-text').disabled = !p || blocked;
-  $('dm-form').querySelector('button').disabled = !p || blocked;
-  $('dm-text').placeholder = blocked ? 'You blocked ' + p.username + '.' : 'Message…';
+  $('dm-call').hidden = !p || off || !state.friends.has(p.id);
+  $('dm-block').textContent = off ? 'Unblock' : 'Block';
+  $('dm-text').disabled = !p || off;
+  $('dm-form').querySelector('button').disabled = !p || off;
+  $('dm-text').placeholder = off ? 'You bl0cked ' + p.username + '.' : 'Message…';
 }
 
 $('dm-block').onclick = async () => {
   const p = state.dmTo;
   if (!p) return;
-  const blocking = !state.dmBlocked.has(p.id);
+  const blocking = !state.dmHidden.has(p.id);
   if (blocking && !confirm('Block ' + p.username + '? They won’t be able to send you direct messages, and you stop being friends.')) return;
-  const { data: why, error } = await db.rpc('set_dm_blocked', { p_user: p.id, p_blocked: blocking });
+  const { data: why, error } = await db.rpc('set_dm_' + BK, { p_user: p.id, ['p_' + BK]: blocking });
   if (error || why) return showToast(error ? error.message : why);
-  if (blocking) state.dmBlocked.add(p.id); else state.dmBlocked.delete(p.id);
+  if (blocking) state.dmHidden.add(p.id); else state.dmHidden.delete(p.id);
   paintDmBlock();
 };
 

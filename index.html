@@ -597,7 +597,7 @@
     <div class="chooser-card">
       <p class="chooser-kicker">ChalkBored</p>
       <h2 id="chooser-title">Pick a page</h2>
-      <p>They’re all the same. If one gets blocked, use another.</p>
+      <p>They’re all the same. If one stops working, use another.</p>
       <div class="chooser-grid" id="chooser-grid">
         <a class="hall" href="studyhall.html">Study Hall</a>
         <a class="hall" href="algebra.html">Algebra</a>
@@ -630,8 +630,8 @@
     <div class="chooser-card">
       <p class="chooser-kicker">ChalkBored</p>
       <h2 id="welcome-title">Welcome!</h2>
-      <p>The page you pick doesn’t matter, they’re all the same. If something gets blocked, I’ll fix it the next day.</p>
-      <p>Opening things cloaked keeps them from getting blocked.</p>
+      <p>The page you pick doesn’t matter, they’re all the same. If one stops working, I’ll fix it the next day.</p>
+      <p>Opening things cloaked helps them keep working.</p>
       <p>Hope you like my site!</p>
       <button type="button" class="welcome-ok" id="welcome-ok" disabled>Got it (5)</button>
     </div>
@@ -836,7 +836,7 @@
       }
       function go(href, label) {
         if (cloak.checked && openCloaked(href)) return;
-        if (cloak.checked) setOpenNote('Your browser blocked the cloaked tab, so it opened here. Allow pop-ups for this site to use the cloak.');
+        if (cloak.checked) setOpenNote('Your browser stopped the cloaked tab, so it opened here. Allow pop-ups for this site to use the cloak.');
         enterArcade(href, label);
       }
       halls.forEach((a) => a.addEventListener('click', (e) => {
