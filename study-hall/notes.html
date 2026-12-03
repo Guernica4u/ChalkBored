@@ -1006,7 +1006,7 @@
       noNewTabs: false,        // true: everything opens here, beside the sidebar
       gameArt: true,           // cards with their own art show it
       disguise: 'classroom',   // what this tab pretends to be
-      askCloak: true,          // ask how to open a game when its card is picked
+      askCloak: true,          // always: a new tab asks which cloak when a card is picked
       cloakMode: 'classroom',  // the cloak picked last
       cloakDefaults: false,    // one-time migration for the restored cloak settings
       cloakAsked: false,       // the first-load cloak question has been shown
@@ -1068,6 +1068,8 @@
       if (settings.openTwoWays && settings.noNewTabs) { settings.noNewTabs = false; settings.askCloak = true; }
       settings.askAgain = true;
     }
+    // Ask each time and Open in a new tab are one choice now: a new tab always asks
+    settings.askCloak = true;
     delete settings.openMode;
     settings.shell = 'os';
     // saves from before wallpapers keep what they had: their own picture, or plain dark without one
@@ -1451,7 +1453,7 @@
       trigger.setAttribute('aria-haspopup', 'true');
       trigger.setAttribute('aria-expanded', 'false');
       trigger.addEventListener('click', () => {
-        if (!settings.askCloak || settings.noNewTabs) { closeAllMenus(); launch(item, settings.cloakMode); return; }
+        if (settings.noNewTabs) { closeAllMenus(); launch(item, settings.cloakMode); return; }
         const opening = !wrap.classList.contains('is-open');
         closeAllMenus(wrap);
         wrap.classList.toggle('is-open', opening);
@@ -2122,14 +2124,13 @@
     // ---- first visit to Games: how activities open (shown once) ----
     function gamesWays() {
       return [
-        ['ask', 'Ask each time', 'Choose how it opens when you pick a card.'],
+        ['tab', 'Open in a new tab', 'Pick a cloak each time.'],
         ['here', 'Open here', 'Opens right here, next to the sidebar.'],
-        ['tab', 'Open in a new tab', 'Opens in a new tab that wears your tab cloak.'],
       ];
     }
-    // Settings: the same three ways
+    // Settings: the same two ways
     function showOpenWays() {
-      const now = settings.noNewTabs ? 'here' : settings.askCloak ? 'ask' : 'tab';
+      const now = settings.noNewTabs ? 'here' : 'tab';
       const ways = gamesWays();
       $('open-way').replaceChildren(...ways.map(([way, title]) => {
         const b = document.createElement('button');
@@ -2144,7 +2145,6 @@
     }
     function setGamesWay(way) {
       settings.noNewTabs = way === 'here';
-      if (way !== 'here') settings.askCloak = way === 'ask';
       if (way === 'tab') settings.cloakMode = DISGUISES[settings.disguise] ? settings.disguise : 'classroom';
       saveSettings();
       applySettings();
@@ -2153,7 +2153,7 @@
       if (settings.gamesSetup) return;
       if (!$('setup').hidden || !$('milestone').hidden || !$('notes').hidden) return;
       const box = $('games-setup-pick');
-      const now = settings.noNewTabs ? 'here' : settings.askCloak ? 'ask' : 'tab';
+      const now = settings.noNewTabs ? 'here' : 'tab';
       box.replaceChildren(...gamesWays().map(([way, title, note]) => {
         const b = document.createElement('button');
         b.type = 'button';
