@@ -419,13 +419,18 @@ $$;
 -- Times someone out, longer each time: 10 minutes, 1 hour, 1 day, then a week
 -- (new accounts start at 1 hour), and files an auto mod report. Returns how
 -- long, in words. Not callable from the site.
+-- Gentler since 2026-12-02: all caps only past 120 letters, a repeated message is stopped without a strike,
+-- 4 strikes in 15 minutes, and each full week since the last timeout ended takes one step off the next.
 create or replace function public.auto_timeout(uid uuid, why text, p_room uuid default null, p_body text default null)
 returns text language plpgsql security definer set search_path = public, extensions as $$
 declare n int; rid bigint;
         steps interval[] := array[interval '10 minutes', interval '1 hour', interval '1 day', interval '7 days'];
         names text[] := array['10 minutes', '1 hour', '1 day', '1 week'];
 begin
-  update profiles set timeouts = timeouts + 1 where id = uid returning timeouts into n;
+  -- one step off for each full week since the last timeout ended, then this one counts
+  update profiles set timeouts = greatest(0, timeouts - case when muted_until is not null and muted_until < now()
+           then floor(extract(epoch from now() - muted_until) / 604800)::int else 0 end) + 1
+   where id = uid returning timeouts into n;
   if n is null then return null; end if;
   n := least(4, n + case when is_new_account(uid) then 1 else 0 end);
   update profiles set muted_until = now() + steps[n] where id = uid;
@@ -623,7 +628,6 @@ begin
   end if;
   if me.is_mod then return null; end if;
 
-  -- waits, not strikes: one message every 2 seconds (5 on your first day)
   if p_kind <> 'edit' and (exists (select 1 from messages where user_id = me.id and created_at > now() - gap)
      or exists (select 1 from dm_messages where sender_id = me.id and created_at > now() - gap)) then
     return 'Slow down a little.';
@@ -635,24 +639,25 @@ begin
   if p_kind <> 'edit' and (select count(*) from messages where user_id = me.id and created_at > now() - interval '15 seconds')
    + (select count(*) from dm_messages where sender_id = me.id and created_at > now() - interval '15 seconds') >= 5 then
     why := 'Too many messages at once.';
-  elsif v_body ~ '(.)\1{9,}' or (char_length(regexp_replace(v_body, '\s', '', 'g')) > 40
+  elsif v_body ~ '(.)\1{9,}' or (char_length(regexp_replace(v_body, '[^A-Za-z]', '', 'g')) > 120
         and v_body !~ '[a-z]' and v_body ~ '[A-Z]') then
     why := 'That looks like spam.';
   elsif has_blocked_word(v_body) then
-    why := 'That message has a blocked word.';
+    why := 'That message has a word that isn''t allowed.';
   end if;
+  -- the same message again within a minute is stopped, but isn't a strike
   if why is null and p_kind = 'room' then
     select body into last_body from messages where user_id = me.id and created_at > now() - interval '60 seconds' order by id desc limit 1;
-    if lower(last_body) = lower(v_body) then why := 'You just sent that.'; end if;
+    if lower(last_body) = lower(v_body) then return 'You just sent that.'; end if;
   end if;
   if why is null then return null; end if;
 
   insert into automod_strikes (user_id, reason) values (me.id, why);
   select count(*) into strikes from automod_strikes where user_id = me.id and created_at > now() - interval '15 minutes';
-  if strikes >= 3 then
+  if strikes >= 4 then
     delete from automod_strikes where user_id = me.id;
-    long := auto_timeout(me.id, '3 auto mod blocks. Last: ' || why, p_room, v_body);
-    return why || ' That''s 3, so you''re timed out for ' || long || '.';
+    long := auto_timeout(me.id, '4 auto mod blocks. Last: ' || why, p_room, v_body);
+    return why || ' That''s 4, so you''re timed out for ' || long || '.';
   end if;
   return why;
 end; $$;
