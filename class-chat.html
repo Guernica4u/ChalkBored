@@ -4554,16 +4554,21 @@ $('dm-form').addEventListener('submit', async (e) => {
 const voice = { key: null, v: null, label: '', beat: null, alone: null, poll: null, people: null, relay: false, held: false, hush: new Set() };
 const dmKey = (id) => 'd:' + [state.me.id, id].sort().join(':');
 
-// a 2-hour login for the voice relay, from the main worker's workers.dev address (school filters block .win;
-// the relay key never reaches this page);
-// without one, calls still connect wherever the network allows direct connections
+// a 2-hour login for the voice relay from the main worker (the relay key never reaches this page).
+// It answers on workers.dev and .win; school filters stop one or the other, so the second is tried
+// only when the first can't be reached (an answer, even a refusal, counts toward the daily logins).
+// Without a login, calls still connect wherever the network allows direct connections.
 async function iceServers() {
   try {
     const { data: { session } } = await db.auth.getSession();
     if (session) {
-      const r = await fetch('https://chalkbored.guernica4u.workers.dev/voice-ice', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
-      const d = await r.json();
-      if (Array.isArray(d.iceServers)) return d.iceServers;
+      for (const host of ['https://chalkbored.guernica4u.workers.dev', 'https://chalkbored.win']) {
+        let r;
+        try { r = await fetch(host + '/voice-ice', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } }); } catch (e) { continue; }
+        const d = await r.json();
+        if (Array.isArray(d.iceServers)) return d.iceServers;
+        break;
+      }
     }
   } catch (e) {}
   return [{ urls: 'stun:stun.cloudflare.com:3478' }];
