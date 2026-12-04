@@ -4,8 +4,26 @@
 // `ours: true` marks a game ChalkBored made or modified; its card gets the small C mark ----
 // Lesson files live in the separate chalkbored-lessons repo and load from here. Card covers
 // (LESSONS/art) stay in this repo. A card's `path` keeps its old form, so favorites and history keep working.
-// workers.dev, not lessons.chalkbored.win: school filters block every .win address
-const LESSON_HOST = 'https://chalkbored-lessons.guernica4u.workers.dev/';
+// Lessons are on two addresses because school filters differ: some stop .win, some stop workers.dev.
+// Each visit checks the saved address with a tiny picture and moves only if it fails,
+// since game saves belong to one address.
+const LESSON_HOSTS = ['https://chalkbored-lessons.guernica4u.workers.dev/', 'https://lessons.chalkbored.win/'];
+let LESSON_HOST = LESSON_HOSTS[0];
+(function () {
+  let saved = null;
+  try { saved = localStorage.getItem('lesson-host'); } catch (e) {}
+  if (LESSON_HOSTS.includes(saved)) LESSON_HOST = saved;   // no saved one: the first address, where saves have been since Dec 1
+  const ping = (host) => new Promise((ok, no) => {
+    const img = new Image();
+    const wait = setTimeout(no, 5000);
+    img.onload = () => { clearTimeout(wait); ok(host); };
+    img.onerror = () => { clearTimeout(wait); no(); };
+    img.src = host + 'ping.gif?' + Date.now();   // fresh each time: a cached picture says nothing about today's filter
+  });
+  const keep = (host) => { LESSON_HOST = host; try { localStorage.setItem('lesson-host', host); } catch (e) {} };
+  const first = () => Promise.any(LESSON_HOSTS.map(ping)).then(keep, () => {});
+  if (LESSON_HOSTS.length) ping(LESSON_HOST).then(keep, first);
+})();
 
 const LIST = {
   lessons: [

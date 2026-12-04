@@ -16,7 +16,7 @@ const LOOK = { classroom: ['Home - Classroom', 'classroom'], docs: ['Untitled do
 const base = { setupDone: true, setupVersion: '1.5.5', cloakAsked: true, cloakDefaults: true, gamesSetup: true, shell: 'os', basic: 'mono', wallpaper: 'none', openTwoWays: true, noNewTabs: false, askCloak: false, disguise: 'classroom', cloakMode: 'classroom' };
 async function visit(over, { page = '/history.html', stop = false, real = false } = {}) {
   const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
-  if (!real) await ctx.route(/workers\.dev\/LESSONS/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>game</title><h1 id="game">game</h1>' }));
+  if (!real) await ctx.route(/(workers\.dev|chalkbored\.win)\/LESSONS/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>game</title><h1 id="game">game</h1>' }));
   await ctx.route(/fonts\.(googleapis|gstatic)|supabase\.co/, (r) => r.abort());
   await ctx.addInitScript(([s, stop]) => {
     try { localStorage; } catch (e) { return; }
