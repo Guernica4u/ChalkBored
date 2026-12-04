@@ -1,7 +1,7 @@
 // Builds chalkbored-offline.html: the Study Hall page as one file, with its scripts, icon and
 // card covers inlined, so it opens from a USB stick or Downloads.
 //   node SCRIPTS/build-offline.mjs            (run from the repo folder; writes chalkbored-offline.html)
-// Games load from chalkbored-lessons.guernica4u.workers.dev, or from the same folder when get-games.mjs serves it.
+// Games load from the lessons hosts (see LESSON_HOSTS in subjects.js), or from the same folder when get-games.mjs serves it.
 // Music, TV, Browser and Chat are separate pages that need the website.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -20,9 +20,10 @@ const once = (text, from, to) => {
 const inline = (code) => `<script>\n${code.replace(/<\/script/gi, '<\\/script')}\n</script>`;
 
 let subjects = read('subjects.js');
-subjects = once(subjects, "const LESSON_HOST = 'https://chalkbored-lessons.guernica4u.workers.dev/';",
-  "// offline copy: games come from this folder when get-games.mjs serves it, else from the games host\n" +
-  "const LESSON_HOST = location.protocol === 'file:' ? 'https://chalkbored-lessons.guernica4u.workers.dev/' : './';");
+subjects = once(subjects, "let LESSON_HOST = LESSON_HOSTS[0];",
+  "let LESSON_HOST = LESSON_HOSTS[0];\n" +
+  "// offline copy: games come from this folder when get-games.mjs serves it (no host check then), else from the games hosts\n" +
+  "if (location.protocol !== 'file:') { LESSON_HOST = './'; LESSON_HOSTS.length = 0; }");
 subjects = subjects.replace(/src: '(LESSONS\/art\/[^']+)'/g, (_, p) => `src: '${dataUri(p)}'`);
 
 let html = read('study-hall/algebra.html');
