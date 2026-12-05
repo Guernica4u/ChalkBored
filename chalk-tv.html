@@ -254,7 +254,9 @@ const encode = s => btoa(s);
 const SITE = decode("aHR0cHM6Ly9tb3Z5LnN4");
 const LIBRARY = decode("aHR0cHM6Ly9kYi53ZWNvbGxlZ2UubmV0LzM=");
 const CONTINUE = "chalk-tv.continue";
-const RELAYS = [decode("d3NzOi8vZmVybi5iZXN0L3dpc3Av"), decode("d3NzOi8vbW90b3ItY3ljbGUtcGFydC5vcmcvd2lzcC8=")];   // tried in this order
+// tried in this order: first the server Tide found working in this browser (picked in Settings, or its fastest)
+const tideSaved = k => { try { return localStorage.getItem("tide:" + k); } catch (e) { return null; } };
+const RELAYS = [...new Set([tideSaved("server"), tideSaved("fastest"), decode("d3NzOi8vZmVybi5iZXN0L3dpc3Av"), decode("d3NzOi8vbW90b3ItY3ljbGUtcGFydC5vcmcvd2lzcC8=")].filter(Boolean))];
 const BACKUP = decode("aHR0cHM6Ly9iZXRhLmNuby50bw==");   // second library, when the first has no stream
 const MSG = decode("dGlkZQ==");                      // viewing protocol key
 const HASH = decode("Y2Zn");                        // quiet start key
