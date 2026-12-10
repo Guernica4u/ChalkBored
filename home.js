@@ -160,7 +160,7 @@
     .hn-veil { animation: hn-fade .15s ease-out; }
     .hn-prof { animation: hn-in .2s ease-out; }
     .hn-queue button { animation: hn-fade .2s ease-out; }
-    .hn-row, .hn-friend-main, .hn-prof-game { transition: background-color .12s ease, border-color .12s ease; }
+    .hn-row, .hn-friend-main, .hn-prof-act { transition: background-color .12s ease, border-color .12s ease; }
   }
   .hn-prof-banner { height: 110px; }
   .hn-prof-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; background: rgba(0, 0, 0, .45); border: 0; border-radius: var(--r); color: #fff; font: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
@@ -182,10 +182,10 @@
   .hn-prof-about .hn-muted, .hn-prof-side .hn-muted { margin: 0; font-size: .9rem; }
   .hn-prof-status { margin: 0; font-size: 1rem; }
   .hn-prof-bio { margin: 0; font-size: .95rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .hn-prof-game { display: grid; gap: .5rem; width: 100%; padding: .5rem; background: none; border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  .hn-prof-game:hover, .hn-prof-game:focus-visible { background: var(--paper-2); border-color: var(--pencil); outline: none; }
-  .hn-prof-game-art { display: block; width: 100%; aspect-ratio: 16 / 10; background: var(--paper-2); overflow: hidden; }
-  .hn-prof-game-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .hn-prof-act { display: grid; gap: .5rem; width: 100%; padding: .5rem; background: none; border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .hn-prof-act:hover, .hn-prof-act:focus-visible { background: var(--paper-2); border-color: var(--pencil); outline: none; }
+  .hn-prof-act-art { display: block; width: 100%; aspect-ratio: 16 / 10; background: var(--paper-2); overflow: hidden; }
+  .hn-prof-act-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .hn-prof-edit { padding: 24px; }
   .hn-prof-edit .hn-prof-name { margin-bottom: 1rem; }
   .hn-prof-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
@@ -197,7 +197,7 @@
   .hn-count { justify-self: end; font-size: .75rem; font-weight: 400; }
   .hn-pick-now { display: flex; align-items: center; gap: .6rem; min-height: 36px; font-weight: 400; color: var(--ink); }
   .hn-pick-now .hn-tiny { margin-left: auto; }
-  .hn-games { display: grid; gap: .1rem; max-height: 320px; overflow-y: auto; padding: .25rem; border: 1px solid var(--edge); border-radius: var(--r); font-weight: 400; }
+  .hn-acts { display: grid; gap: .1rem; max-height: 320px; overflow-y: auto; padding: .25rem; border: 1px solid var(--edge); border-radius: var(--r); font-weight: 400; }
   .hn-prof fieldset { margin: 1.1rem 0 0; padding: 0; border: 0; }
   .hn-prof legend { padding: 0; font-size: .85rem; font-weight: 700; color: var(--pencil); }
   .hn-sws { display: flex; flex-wrap: wrap; gap: .45rem; }
@@ -447,7 +447,7 @@
     const empty = {
       most: mostPlayed === null ? 'Loading…' : 'Nobody is sharing what they play right now.',
       friends: friendsPlayed === null ? 'Sign in to Chalk Chat to see what friends play.' : 'None of your friends are playing anything right now.',
-      favs: 'Star activities in Games to keep them here.',
+      favs: 'Star an activity to keep it here.',
       recent: 'What you open shows up here.',
     }[mode];
     const body = [head];
@@ -457,7 +457,7 @@
       if (mode === 'recent' || mode === 'favs') {
         const go = el('button', 'hn-btn', 'Browse activities');
         go.type = 'button';
-        go.addEventListener('click', () => showPanel('games'));
+        go.addEventListener('click', () => showPanel('acts'));
         body.push(go);
       }
     }
@@ -799,7 +799,7 @@
   try { device = localStorage.getItem('chalk-device') || ''; if (!device) { device = crypto.randomUUID(); localStorage.setItem('chalk-device', device); } } catch (e) {}
   function doingNow() {
     const viewer = document.getElementById('viewer');
-    // shortcut: a game opened in its own tab counts as played for 20 minutes, since this page can't see that tab
+    // shortcut: an activity opened in its own tab counts as played for 20 minutes, since this page can't see that tab
     if (sharing('play') && lastLaunch && ((viewer && !viewer.hidden) || Date.now() - lastLaunch.at < 20 * 60 * 1000)) return ['play', lastLaunch.path];
     // watching follows the "What I'm playing" switch; the show is the newest spot Chalk TV saved
     if (sharing('play')) try {
@@ -913,7 +913,7 @@
     const line = el('p', 'hn-prof-line');
     const item = f.doing === 'play' && f.item ? byPath(f.item) : null;
     if (item) { line.append('Playing '); line.append(nameOf(item, 0.95)); }
-    else line.textContent = f.doing === 'play' ? 'Playing a game' : f.doing === 'watch' ? 'Watching Chalk TV' : f.doing === 'listen' ? 'Listening to Chalk Music'
+    else line.textContent = f.doing === 'play' ? 'Playing an activity' : f.doing === 'watch' ? 'Watching Chalk TV' : f.doing === 'listen' ? 'Listening to Chalk Music'
       : f.online ? 'Online' : f.last_active ? 'Last active ' + ago(f.last_active) : 'Offline';
     return line;
   }
@@ -969,7 +969,7 @@
     return x;
   }
   // the profile: banner, then name and what they're doing beside the picture,
-  // then about on the left and the favorite game on the right
+  // then about on the left and the favorite activity on the right
   function paintProfile(card, p, own, live) {
     card.classList.remove('editing');
     const banner = el('div', 'hn-prof-banner');
@@ -1007,16 +1007,16 @@
     about.append(el('p', 'hn-prof-sec', 'Status'), el('p', p.status ? 'hn-prof-status' : 'hn-muted', p.status || 'No status yet.'));
     about.append(el('p', 'hn-prof-sec', 'About'), el('p', p.bio ? 'hn-prof-bio' : 'hn-muted', p.bio || 'Nothing here yet.'));
     const side = el('div', 'hn-prof-side');
-    side.append(el('p', 'hn-prof-sec', 'Favorite game'));
-    const game = p.fav_game && byPath(p.fav_game);
-    if (game) {
-      const b = el('button', 'hn-prof-game');
+    side.append(el('p', 'hn-prof-sec', 'Favorite activity'));
+    const activity = p.fav_game && byPath(p.fav_game);
+    if (activity) {
+      const b = el('button', 'hn-prof-act');
       b.type = 'button';
       const n = el('span', 'hn-row-name');
-      n.append(nameOf(game, 1.05));
-      b.append(cover(game, 'hn-prof-game-art'), n);
-      b.setAttribute('aria-label', 'Open ' + shown(game));
-      b.addEventListener('click', () => { closeProfile(); launch(game); });
+      n.append(nameOf(activity, 1.05));
+      b.append(cover(activity, 'hn-prof-act-art'), n);
+      b.setAttribute('aria-label', 'Open ' + shown(activity));
+      b.addEventListener('click', () => { closeProfile(); launch(activity); });
       side.append(b);
     } else side.append(el('p', 'hn-muted', 'None picked.'));
     main.append(about, side);
@@ -1071,14 +1071,14 @@
     countBio();
     const bioField = field('About', bio);
     bioField.append(bioCount);
-    // favorite game: search the activity list (names are drawn as pictures, like everywhere else)
+    // favorite activity: search the activity list (names are drawn as pictures, like everywhere else)
     let chosen = p.fav_game && byPath(p.fav_game) ? p.fav_game : null;
     const pickedRow = el('div', 'hn-pick-now');
     const search = el('input');
     search.type = 'search';
     search.placeholder = 'Search activities';
-    search.setAttribute('aria-label', 'Search for your favorite game');
-    const results = el('div', 'hn-games');
+    search.setAttribute('aria-label', 'Search for your favorite activity');
+    const results = el('div', 'hn-acts');
     function paintChosen() {
       const item = chosen && byPath(chosen);
       pickedRow.replaceChildren();
@@ -1108,8 +1108,8 @@
     search.addEventListener('input', paintResults);
     paintChosen();
     paintResults();
-    const gameBox = el('div', 'hn-field');
-    gameBox.append(el('span', '', 'Favorite game'), pickedRow, search, results);
+    const actBox = el('div', 'hn-field');
+    actBox.append(el('span', '', 'Favorite activity'), pickedRow, search, results);
     // accent: the ten picture colours
     const sws = el('fieldset', 'hn-sws');
     sws.append(el('legend', '', 'Accent colour'));
@@ -1154,7 +1154,7 @@
     const left = el('div', 'hn-prof-col');
     left.append(field('Status', status), bioField, sws, share);
     const right = el('div', 'hn-prof-col');
-    right.append(gameBox);
+    right.append(actBox);
     const cols = el('div', 'hn-prof-cols');
     cols.append(left, right);
     form.append(title, cols, note, actions);
@@ -1204,7 +1204,7 @@
           const item = f.doing === 'play' && f.item ? byPath(f.item) : null;
           const what = el('span', 'hn-friend-what');
           if (item) { what.append('Playing '); what.append(nameOf(item, 0.95)); }
-          else what.textContent = f.doing === 'play' ? 'Playing a game' : f.doing === 'listen' ? 'Listening to Chalk Music' : f.online ? 'Online' : 'Offline';
+          else what.textContent = f.doing === 'play' ? 'Playing an activity' : f.doing === 'listen' ? 'Listening to Chalk Music' : f.online ? 'Online' : 'Offline';
           const name = el('span', 'hn-friend-name', f.username);
           const txt = el('span', 'hn-friend-txt');
           txt.append(name, what);

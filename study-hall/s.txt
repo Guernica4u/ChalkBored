@@ -257,7 +257,7 @@
 
   /* ---------------- index cards (brain exercises) ---------------- */
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.2rem; }
-  .games-tools { display: flex; justify-content: flex-end; margin-bottom: 0.8rem; }
+  .acts-tools { display: flex; justify-content: flex-end; margin-bottom: 0.8rem; }
   .sort-by { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--pencil); }
   .sort-by select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: var(--r, 3px); padding: 0.3rem 0.5rem; cursor: pointer; }
   .sort-by select:hover, .sort-by select:focus-visible { border-color: var(--accent); outline: none; }
@@ -301,7 +301,7 @@
   .card-body { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.7rem 0.85rem; }
   .card-name { font-weight: 700; min-width: 0; }
   .card-arrow { color: var(--pencil); transition: transform 0.2s ease; }
-  /* the site's C logo, on games ChalkBored made or modified */
+  /* the site's C logo, on activities ChalkBored made or modified */
   .made-by { display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; margin-right: 0.4rem; vertical-align: middle; background: var(--ink); color: var(--card); border-radius: var(--r, 3px); font: 600 0.78rem/1 Georgia, 'Times New Roman', serif; }
   .card:hover .card-arrow { transform: translateX(3px); color: var(--accent); }
   .card-wrap.is-open .card-arrow { transform: rotate(90deg); color: var(--accent); }
@@ -581,7 +581,7 @@
   .setup-cloak .choice { display: grid; grid-template-columns: 1fr 1fr; }
   .setup-cloak .choice button { display: flex; align-items: center; gap: 0.5rem; text-align: left; }
   .setup-cloak .choice img { flex: none; width: 16px; height: 16px; }
-  /* the Games page's one-time question */
+  /* the Activities page's one-time question */
   .way { display: flex; flex-direction: column; gap: 0.1rem; width: 100%; padding: 0.6rem 0.75rem; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); text-align: left; cursor: pointer; }
   .way span { font-size: 0.82rem; color: var(--pencil); }
   .way:hover { border-color: var(--pencil); }
@@ -754,9 +754,9 @@
           <svg viewBox="0 0 16 16"><path d="M2.5 7.2 8 2.5l5.5 4.7V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/><path d="M6.4 13.8V9.2h3.2v4.6"/></svg>
           <span>Home</span>
         </button>
-        <button class="nav-btn" type="button" data-panel="games" id="nav-games" style="--tab:#e0736a">
+        <button class="nav-btn" type="button" data-panel="acts" id="nav-acts" style="--tab:#e0736a">
           <svg viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="8" rx="2.5"/><path d="M5 7v3M3.5 8.5h3M10.5 8.5h.01M12.5 7.5h.01"/></svg>
-          <span>Games</span><span class="tally" id="tally-games"></span>
+          <span>Activities</span><span class="tally" id="tally-acts"></span>
         </button>
         <button class="nav-btn" type="button" data-panel="chat" id="nav-chat" style="--tab:#5fb3a1">
           <svg viewBox="0 0 16 16"><path d="M2 3.5h12v8H6.5L3 14.2V11.5H2z"/></svg>
@@ -811,10 +811,10 @@
         </section>
 
         <!-- brain exercises: short practice activities for study breaks -->
-        <section class="panel" id="panel-games">
-          <div class="games-tools">
+        <section class="panel" id="panel-acts">
+          <div class="acts-tools">
             <label class="sort-by">Sort by
-              <select id="games-sort">
+              <select id="acts-sort">
                 <option value="handpicked">Handpicked</option>
                 <option value="az">A to Z</option>
                 <option value="za">Z to A</option>
@@ -822,7 +822,7 @@
               </select>
             </label>
           </div>
-          <div class="cards" id="games"></div>
+          <div class="cards" id="acts"></div>
         </section>
 
         <section class="panel flush" id="panel-music"></section>
@@ -920,14 +920,14 @@
     </div>
   </div>
 
-  <!-- first visit to Games: how activities open -->
-  <div class="modal" id="games-setup" hidden role="dialog" aria-modal="true" aria-labelledby="games-setup-title">
+  <!-- first visit to Activities: how they open -->
+  <div class="modal" id="acts-setup" hidden role="dialog" aria-modal="true" aria-labelledby="acts-setup-title">
     <div class="modal-box">
       <p class="modal-step">Quick setup</p>
-      <h2 id="games-setup-title">How should activities open?</h2>
+      <h2 id="acts-setup-title">How should activities open?</h2>
       <p>You can change this later in Settings.</p>
-      <div class="modal-body" id="games-setup-pick"></div>
-      <div class="modal-actions"><span class="spacer"></span><button class="btn primary" id="games-setup-done" type="button">Done</button></div>
+      <div class="modal-body" id="acts-setup-pick"></div>
+      <div class="modal-actions"><span class="spacer"></span><button class="btn primary" id="acts-setup-done" type="button">Done</button></div>
     </div>
   </div>
 
@@ -950,11 +950,11 @@
       <ul>
         <li><b>Chalk Music:</b> songs come from more than one place, so music still plays when one won’t load. Watch videos full screen, keep listening from a small player on other tabs, and see pictures for every song.</li>
         <li><b>Tide:</b> a new look for Chalk Browser, with clearer tabs and a smaller address bar.</li>
-        <li><b>Profiles:</b> click anyone on Home to see their profile. Add a bio, a favorite game and a picture.</li>
+        <li><b>Profiles:</b> click anyone on Home to see their profile. Add a bio, a favorite activity and a picture.</li>
         <li><b>Sharing:</b> what you play and listen to shows on Home and on your profile, unless you turn it off.</li>
         <li><b>Home:</b> friends with what they're playing, and how many people are online.</li>
         <li><b>Chalk Chat:</b> loads faster and uses less power.</li>
-        <li><b>Games:</b> the extra game pages are in one folder (old links still work), with new stars and fuller pictures. A small C marks games ChalkBored made or changed.</li>
+        <li><b>Activities:</b> the extra pages are in one folder (old links still work), with new stars and fuller pictures. A small C marks activities ChalkBored made or changed.</li>
         <li><b>Setup again:</b> tab icons, and an account step with no email needed. Your saved choices stay picked.</li>
       </ul>
       <div class="modal-actions"><span class="spacer"></span><button class="btn primary" id="notes-close" type="button">Got it</button></div>
@@ -1001,7 +1001,7 @@
       cloakMode: 'classroom',  // the cloak picked last
       cloakDefaults: false,    // one-time migration for the restored cloak settings
       cloakAsked: false,       // the first-load cloak question has been shown
-      gamesSetup: false,       // the one-time question on the Games page has been shown
+      gamesSetup: false,       // the one-time question on the Activities page has been shown
       fast: false,             // Fast mode: html.fast, no motion, blur or wallpaper, less loaded ahead
     };
     let settings = Object.assign({}, DEFAULT_SETTINGS);
@@ -1014,7 +1014,7 @@
       returningVisitor = !!savedSettings;
     } catch (e) {}
     if (returningVisitor && !(savedSettings && 'setupDone' in savedSettings)) settings.setupDone = true;
-    // people who were already here know how Games works
+    // people who were already here know how Activities works
     if (returningVisitor && settings.setupDone && !('gamesSetup' in savedSettings)) settings.gamesSetup = true;
     // OS look and Mono are the defaults for new people only: older saves keep Classic and Night
     if (savedSettings && !savedSettings.shell) settings.shell = 'os';
@@ -1042,11 +1042,11 @@
     delete settings.rail;
     // the tide key is always remembered now
     delete settings.rememberTide;
-    // 1.1: new tabs from games are always stopped, and the homepage opens the vault for everyone once
+    // 1.1: new tabs from activities are always stopped, and the homepage opens the vault for everyone once
     settings.blockPopups = true;
-    // 1.5: games always open cloaked; a saved Normal tab moves to the default cloak
+    // 1.5: activities always open cloaked; a saved Normal tab moves to the default cloak
     if (settings.cloakMode === 'normal') settings.cloakMode = 'classroom';
-    // cloaking is back: Google Classroom by default, and ask before opening a game
+    // cloaking is back: Google Classroom by default, and ask before opening an activity
     if (!settings.cloakDefaults) {
       settings.disguise = 'classroom';
       settings.askCloak = true;
@@ -1114,7 +1114,7 @@
       [400, 1200, 3000].forEach((t) => setTimeout(attach, t));
     }
 
-    // Sandbox rules for embedded games when new tabs are turned off: everything a
+    // Sandbox rules for embedded activities when new tabs are turned off: everything a
     // lesson needs, but no pop-ups and no taking over the tab.
     const NO_POPUPS_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads allow-orientation-lock allow-presentation';
 
@@ -1129,7 +1129,7 @@
     const DRIVE_ICON = 'https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web-32dp/logo_drive_2026_color_1x_web_32dp.png';
     const CLASSROOM_ICON = 'https://ssl.gstatic.com/classroom/favicon.png';
 
-    // what this tab says it is, and what a cloaked game tab says
+    // what this tab says it is, and what a cloaked activity tab says
     const DISGUISES = {
       classroom: { label: 'Google Classroom', title: 'Home - Classroom', icon: CLASSROOM_ICON },
       docs:      { label: 'Google Docs', title: 'Untitled document - Google Docs', icon: DOCS_ICON },
@@ -1378,7 +1378,7 @@
       draw();
       return pic;
     }
-    // the site's C logo, in front of the names of games ChalkBored made or modified
+    // the site's C logo, in front of the names of activities ChalkBored made or modified
     function ourMark() {
       const mark = document.createElement('span');
       mark.className = 'made-by';
@@ -1465,7 +1465,7 @@
       favs = isFav(item) ? favs.filter((p) => p !== item.path) : [...favs, item.path];
       try { localStorage.setItem(FAVS_STORE, JSON.stringify(favs)); } catch (e) {}
       // only "Favorites first" changes order; otherwise the star updates itself and the cards stay put
-      if (sortPick.value === 'favs') { $('games').classList.add('settled'); buildLessons(); }
+      if (sortPick.value === 'favs') { $('acts').classList.add('settled'); buildLessons(); }
       return isFav(item);
     }
     function paintStar(star, on, item) {
@@ -1538,7 +1538,7 @@
 
     // ---- Sort by: Handpicked is the order of the list itself ----
     const SORT_STORE = 'vault-games-sort';
-    const sortPick = $('games-sort');
+    const sortPick = $('acts-sort');
     try { sortPick.value = localStorage.getItem(SORT_STORE) || 'handpicked'; } catch (e) {}
     if (sortPick.selectedIndex < 0) sortPick.value = 'handpicked';
     function sortedLessons() {
@@ -1551,15 +1551,15 @@
     }
     sortPick.addEventListener('change', () => {
       try { localStorage.setItem(SORT_STORE, sortPick.value); } catch (e) {}
-      $('games').classList.add('settled');   // the cards already came in once; don't play that again
+      $('acts').classList.add('settled');   // the cards already came in once; don't play that again
       lessonsBuilt = true;
       buildLessons();
     });
 
     function buildLessons() {
       // The activity list only appears in Activities.
-      buildCards('games', sortedLessons(), 'Games', false, true);
-      $('tally-games').textContent = String(LIST.lessons.length);
+      buildCards('acts', sortedLessons(), 'Activities', false, true);
+      $('tally-acts').textContent = String(LIST.lessons.length);
     }
 
     // the activity cards are made the first time Activities opens, or once the page is
@@ -1570,7 +1570,7 @@
       lessonsBuilt = true;
       buildLessons();
     }
-    $('tally-games').textContent = String(LIST.lessons.length);
+    $('tally-acts').textContent = String(LIST.lessons.length);
 
     document.addEventListener('click', (e) => { if (!e.target.closest('.card-wrap')) closeAllMenus(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllMenus(); });
@@ -1686,8 +1686,8 @@
       document.body.classList.toggle('app-open', ['music', 'tv', 'browser', 'chat'].includes(name));
       document.body.classList.toggle('full-panel', ['music', 'tv', 'browser', 'chat'].includes(name));
       placeSearch();
-      if (name === 'games') { $('games').classList.remove('settled'); ensureLessons(); if (panelStarted) maybeGamesSetup(); }
-      else if (lessonsBuilt) { $('games').innerHTML = ''; lessonsBuilt = false; }
+      if (name === 'acts') { $('acts').classList.remove('settled'); ensureLessons(); if (panelStarted) maybeActsSetup(); }
+      else if (lessonsBuilt) { $('acts').innerHTML = ''; lessonsBuilt = false; }
       if (name !== 'tv' && tvFrame) { tvFrame.remove(); tvFrame = null; }
       if (name !== 'browser' && browserFrame) { browserFrame.remove(); browserFrame = null; }
       if (name === 'music' && !musicFrame) {
@@ -2089,8 +2089,8 @@
       showMilestone();
     }
 
-    // ---- first visit to Games: how activities open (shown once) ----
-    function gamesWays() {
+    // ---- first visit to Activities: how they open (shown once) ----
+    function actsWays() {
       return [
         ['tab', 'Open in a new tab', 'Pick a cloak each time.'],
         ['here', 'Open here', 'Opens right here, next to the sidebar.'],
@@ -2099,30 +2099,30 @@
     // Settings: the same two ways
     function showOpenWays() {
       const now = settings.noNewTabs ? 'here' : 'tab';
-      const ways = gamesWays();
+      const ways = actsWays();
       $('open-way').replaceChildren(...ways.map(([way, title]) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = title;
         b.classList.toggle('on', way === now);
         b.setAttribute('aria-pressed', String(way === now));
-        b.addEventListener('click', () => setGamesWay(way));
+        b.addEventListener('click', () => setActsWay(way));
         return b;
       }));
       $('open-way-note').textContent = ways.find(([way]) => way === now)[2];
     }
-    function setGamesWay(way) {
+    function setActsWay(way) {
       settings.noNewTabs = way === 'here';
       if (way === 'tab') settings.cloakMode = DISGUISES[settings.disguise] ? settings.disguise : 'classroom';
       saveSettings();
       applySettings();
     }
-    function maybeGamesSetup() {
+    function maybeActsSetup() {
       if (settings.gamesSetup) return;
       if (!$('setup').hidden || !$('milestone').hidden || !$('notes').hidden) return;
-      const box = $('games-setup-pick');
+      const box = $('acts-setup-pick');
       const now = settings.noNewTabs ? 'here' : 'tab';
-      box.replaceChildren(...gamesWays().map(([way, title, note]) => {
+      box.replaceChildren(...actsWays().map(([way, title, note]) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'way';
@@ -2133,23 +2133,23 @@
         about.textContent = note;
         b.append(name, about);
         b.addEventListener('click', () => {
-          setGamesWay(way);
+          setActsWay(way);
           box.querySelectorAll('.way').forEach((w) => w.setAttribute('aria-pressed', String(w === b)));
         });
         return b;
       }));
-      $('games-setup').hidden = false;
-      $('games-setup-done').focus();
+      $('acts-setup').hidden = false;
+      $('acts-setup-done').focus();
     }
-    function closeGamesSetup() {
-      $('games-setup').hidden = true;
+    function closeActsSetup() {
+      $('acts-setup').hidden = true;
       settings.gamesSetup = true;
       settings.cloakAsked = true;   // this answers the same question
       saveSettings();
-      $('nav-games').focus();
+      $('nav-acts').focus();
     }
-    $('games-setup-done').addEventListener('click', closeGamesSetup);
-    $('games-setup').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGamesSetup(); });
+    $('acts-setup-done').addEventListener('click', closeActsSetup);
+    $('acts-setup').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeActsSetup(); });
 
     // ---- people online ----
     const ONLINE_URL = 'https://thrwgeuljtqjfcohzfdt.supabase.co';
@@ -2230,7 +2230,7 @@
     else if (seenVersion !== VERSION && returningVisitor) showNewNotes();
 
     // the first screen fades in once its wallpaper, fonts and pictures are in (1.5s at most),
-    // then the first Games covers load in the background so that tab opens fully drawn
+    // then the first Activities covers load in the background so that tab opens fully drawn
     document.addEventListener('DOMContentLoaded', () => {
       const curtain = document.querySelector('.curtain');
       const loaded = (img) => (img.complete ? null : new Promise((ok) => { img.addEventListener('load', ok); img.addEventListener('error', ok); }));
@@ -2244,7 +2244,7 @@
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 600));
         idle(() => {
           ensureLessons();
-          if (nameWatch && !settings.fast) [...document.querySelectorAll('#games .thumb img:not([src])')].slice(0, 15).forEach((img) => {
+          if (nameWatch && !settings.fast) [...document.querySelectorAll('#acts .thumb img:not([src])')].slice(0, 15).forEach((img) => {
             nameWatch.unobserve(img);
             namesToDraw.get(img)();
           });

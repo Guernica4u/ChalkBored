@@ -752,7 +752,7 @@
       history.replaceState(null, '', here.href);
     }
 
-    function enterArcade(dest, label) {
+    function enterHall(dest, label) {
       if (openingPage) return;
       dest = dest || 'algebra.html';
       if (prefersReducedMotion) { openPage(dest, label); return; }
@@ -763,7 +763,7 @@
     // the dot opens Study Hall
     document.getElementById('secret-dot').addEventListener('click', (e) => {
       e.preventDefault();
-      enterArcade('algebra.html');
+      enterHall('algebra.html');
     });
 
     // typing "bored" anywhere on the page opens Study Hall too
@@ -773,7 +773,7 @@
       if (e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
       if (e.key.length !== 1) return;
       typed = (typed + e.key.toLowerCase()).slice(-WORD.length);
-      if (typed === WORD) { typed = ''; enterArcade('algebra.html'); }
+      if (typed === WORD) { typed = ''; enterHall('algebra.html'); }
     });
 
     // ...and for anyone who tries the old code
@@ -782,7 +782,7 @@
     document.addEventListener('keydown', (e) => {
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       pos = (key === konami[pos]) ? pos + 1 : (key === konami[0] ? 1 : 0);
-      if (pos === konami.length) { pos = 0; enterArcade('algebra.html'); }
+      if (pos === konami.length) { pos = 0; enterHall('algebra.html'); }
     });
 
     // ---- which Study Hall did you pick last? keep it at the top ----
@@ -838,7 +838,7 @@
       function go(href, label) {
         if (cloak.checked && openCloaked(href)) return;
         if (cloak.checked) setOpenNote('Your browser stopped the cloaked tab, so it opened here. Allow pop-ups for this site to use the cloak.');
-        enterArcade(href, label);
+        enterHall(href, label);
       }
       halls.forEach((a) => a.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
