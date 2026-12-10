@@ -1236,7 +1236,7 @@
       <header class="home-head">
         <h1 id="dm-head-name">Direct messages</h1>
         <button class="mini" id="dm-call" type="button" hidden>Call</button>
-        <button class="mini" id="dm-block" type="button" hidden>Block</button>
+        <button class="mini" id="dm-block" type="button" hidden>Bl0ck</button>
       </header>
       <div class="home-wrap">
         <div class="dm-thread-wrap">
@@ -1972,7 +1972,7 @@ async function upHidden(box) {
   ids.forEach((id) => {
     const p = (data || []).find((x) => x.id === id) || { id, username: 'A removed account' };
     const row = make('div', 'cp-row');
-    const un = make('button', 'mini', 'Unblock');
+    const un = make('button', 'mini', 'Unbl0ck');
     un.type = 'button';
     un.onclick = async () => {
       const { data: why, error } = await db.rpc('set_dm_' + BK, { p_user: id, ['p_' + BK]: false });
@@ -4498,11 +4498,11 @@ async function loadDmBlocks() {
 
 function paintDmBlock() {
   const p = state.dmTo;
-  if (p === BOT) return;   // Chalk Bot has its own box and no Block button
+  if (p === BOT) return;   // Chalk Bot has its own box and no Bl0ck button
   const off = !!(p && state.dmHidden.has(p.id));
   $('dm-block').hidden = !p;
   $('dm-call').hidden = !p || off || !state.friends.has(p.id);
-  $('dm-block').textContent = off ? 'Unblock' : 'Block';
+  $('dm-block').textContent = off ? 'Unbl0ck' : 'Bl0ck';
   $('dm-text').disabled = !p || off;
   $('dm-form').querySelector('button').disabled = !p || off;
   $('dm-text').placeholder = off ? 'You bl0cked ' + p.username + '.' : 'Message…';
@@ -4512,7 +4512,7 @@ $('dm-block').onclick = async () => {
   const p = state.dmTo;
   if (!p) return;
   const blocking = !state.dmHidden.has(p.id);
-  if (blocking && !confirm('Block ' + p.username + '? They won’t be able to send you direct messages, and you stop being friends.')) return;
+  if (blocking && !confirm('Bl0ck ' + p.username + '? They won’t be able to send you direct messages, and you stop being friends.')) return;
   const { data: why, error } = await db.rpc('set_dm_' + BK, { p_user: p.id, ['p_' + BK]: blocking });
   if (error || why) return showToast(error ? error.message : why);
   if (blocking) state.dmHidden.add(p.id); else state.dmHidden.delete(p.id);
@@ -4522,7 +4522,7 @@ $('dm-block').onclick = async () => {
 async function reportDm(id) {
   const answer = await openForm({
     title: 'Report message',
-    text: 'The site mods will see this message and your reason. You can also block this person.',
+    text: 'The site mods will see this message and your reason. You can also bl0ck this person.',
     fields: [{ key: 'reason', label: 'What’s wrong? (optional)', type: 'textarea', max: 300 }],
     submit: 'Report',
   });
@@ -4734,7 +4734,7 @@ function paintVoice() {
   if (on) {
     const n = voice.v.connected().length;
     const stuck = voice.v.failed().length;
-    const status = stuck ? (voice.relay ? 'Can’t reach ' + stuck + ' of the people here.' : 'This network is blocking the call, and the voice relay isn’t available right now.')
+    const status = stuck ? (voice.relay ? 'Can’t reach ' + stuck + ' of the people here.' : 'This network stops the call, and the voice relay isn’t available right now.')
       : n ? (n + 1) + ' in the call' : voice.ringing ? 'Ringing…' : 'waiting for others…';
     $('voice-label').textContent = voice.label + ' · ' + status;
     $('voice-mute').textContent = voice.held ? 'Muted by a mod' : voice.v.muted ? 'Unmute' : 'Mute';
@@ -5026,17 +5026,17 @@ function agoText(when) {
   const say = (n, unit) => n + ' ' + unit + (n === 1 ? '' : 's') + ' ago';
   return m < 60 ? say(m, 'minute') : m < 1440 ? say(Math.round(m / 60), 'hour') : m < 1440 * 45 ? say(Math.round(m / 1440), 'day') : 'over a month ago';
 }
-// what they're doing is public unless they turned it off; game folders are code names, not real titles
+// what they're doing is public unless they turned it off; activity folders are code names, not real titles
 async function loadPersonNow(p) {
   const line = $('pf-now');
   line.hidden = true;
   const { data } = await db.rpc('person_now', { p_user: p.id });
   if (state.pfWho !== p) return;
   const now = data && data[0];
-  const game = now && now.doing === 'play' && now.item ? (now.item.split('/')[1] || '').replace(/-/g, ' ').replace(/\.html$/, '') : '';
+  const act = now && now.doing === 'play' && now.item ? (now.item.split('/')[1] || '').replace(/-/g, ' ').replace(/\.html$/, '') : '';
   const parts = [];
   if (p.status) parts.push(p.status);
-  if (now) parts.push(now.doing === 'play' ? 'Playing ' + (game || 'a game') : now.doing === 'watch' ? 'Watching Chalk TV' : now.doing === 'listen' ? 'Listening to Chalk Music'
+  if (now) parts.push(now.doing === 'play' ? 'Playing ' + (act || 'an activity') : now.doing === 'watch' ? 'Watching Chalk TV' : now.doing === 'listen' ? 'Listening to Chalk Music'
     : now.online ? 'Online' : now.last_active ? 'Last active ' + agoText(now.last_active) : 'Offline');
   line.textContent = parts.join(' · ');
   line.hidden = !parts.length;

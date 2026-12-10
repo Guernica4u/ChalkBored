@@ -1,12 +1,12 @@
 // The activity list and card pictures shared by every Study Hall page.
 // Kept in its own file so the pages stay small. Edit it with game-tools/add15.py.
 // ---- the lesson list: brain exercises and study tools. `img` is optional: a screenshot for the card.
-// `ours: true` marks a game ChalkBored made or modified; its card gets the small C mark ----
+// `ours: true` marks an activity ChalkBored made or modified; its card gets the small C mark ----
 // Lesson files live in the separate chalkbored-lessons repo and load from here. Card covers
 // (LESSONS/art) stay in this repo. A card's `path` keeps its old form, so favorites and history keep working.
 // Lessons are on two addresses because school filters differ: some stop .win, some stop workers.dev.
 // Each visit checks the saved address with a tiny picture and moves only if it fails,
-// since game saves belong to one address.
+// since activity saves belong to one address.
 const LESSON_HOSTS = ['https://chalkbored-lessons.guernica4u.workers.dev/', 'https://lessons.chalkbored.win/'];
 let LESSON_HOST = LESSON_HOSTS[0];
 (function () {
@@ -763,7 +763,7 @@ const ART = {
     { src: 'LESSONS/art/the-final-earth-2-main-cover.png', bg: '#0d1530', fit: 'contain', pixel: true },
   'LESSONS/Learn-Car-Maintenance/index.html':      { src: 'LESSONS/art/learn-car-maintenance-cover.webp', bg: '#f5c518', fit: 'cover' },
   'LESSONS/Rail-Runner/index.html':                { src: 'LESSONS/art/rail-runner.webp', bg: '#3a8fd6', fit: 'cover' },
-  'LESSONS/Pigeon/index.html':                     { src: 'LESSONS/art/pigeon-ascent.webp', bg: '#3b9e64', fit: 'cover', pixel: true },
+  'LESSONS/Pigeon/index.html':                     { src: 'LESSONS/art/pigeon-cover.webp', bg: '#3b9e64', fit: 'cover', pixel: true },
   'LESSONS/AeroDynamics-Loader.html':              { src: 'LESSONS/art/learn-to-fly-3.webp', bg: '#7cc4f2', fit: 'cover', pos: 'center 80%' },
   'LESSONS/Bloons Math Loader.html':               { src: 'LESSONS/art/btd4.webp', bg: '#8fd16a', fit: 'cover', pos: 'center 0%' },
   'LESSONS/Learn-Archery.html':                    { src: 'LESSONS/art/learn-archery.webp', bg: '#2a2a2a', fit: 'cover', pos: 'center 12%' },
@@ -848,14 +848,14 @@ const ART = {
 // newer covers from the picture drop: these win over the ones above
 Object.assign(ART, {
   'LESSONS/The-Final-Earth-2-main/The-Final-Earth-2-main/index.html': { src: 'LESSONS/art/final-earth-2.webp', bg: '#1b1240', fit: 'cover' },
-  'LESSONS/City-Planning/index.html':                { src: 'LESSONS/art/townscaper.webp', bg: '#7ec8b0', fit: 'cover' },
-  'LESSONS/Empty-Lesson/index.html':                 { src: 'LESSONS/art/there-is-no-game.webp', bg: '#3a2f80', fit: 'cover' },
-  'LESSONS/Resource-Gathering/index.html':           { src: 'LESSONS/art/grindcraft.webp', bg: '#6a8f3a', fit: 'cover' },
-  'LESSONS/Ancient-Evolution/index.html':            { src: 'LESSONS/art/age-of-war.webp', bg: '#3a3a2a', fit: 'cover' },
-  'LESSONS/Parkour-Physics/index.html':              { src: 'LESSONS/art/ovo.webp', bg: '#20242c', fit: 'cover' },
-  'LESSONS/Plumber-Physics/Source/index.htm':        { src: 'LESSONS/art/full-screen-mario.webp', bg: '#5c94fc', fit: 'cover' },
-  'LESSONS/Polygon-Platformer/index.html':           { src: 'LESSONS/art/sm64.webp', bg: '#2b6ecb', fit: 'cover' },
-  'LESSONS/Fossil-Lab/index.html':                   { src: 'LESSONS/art/chrome-dino.webp', bg: '#f7f7f7', fit: 'cover' },
+  'LESSONS/City-Planning/index.html':                { src: 'LESSONS/art/city-planning-cover.webp', bg: '#7ec8b0', fit: 'cover' },
+  'LESSONS/Empty-Lesson/index.html':                 { src: 'LESSONS/art/empty-lesson-cover.webp', bg: '#3a2f80', fit: 'cover' },
+  'LESSONS/Resource-Gathering/index.html':           { src: 'LESSONS/art/resource-gathering-cover.webp', bg: '#6a8f3a', fit: 'cover' },
+  'LESSONS/Ancient-Evolution/index.html':            { src: 'LESSONS/art/ancient-evolution-cover.webp', bg: '#3a3a2a', fit: 'cover' },
+  'LESSONS/Parkour-Physics/index.html':              { src: 'LESSONS/art/parkour-physics-cover.webp', bg: '#20242c', fit: 'cover' },
+  'LESSONS/Plumber-Physics/Source/index.htm':        { src: 'LESSONS/art/plumber-physics-cover.webp', bg: '#5c94fc', fit: 'cover' },
+  'LESSONS/Polygon-Platformer/index.html':           { src: 'LESSONS/art/polygon-platformer-cover.webp', bg: '#2b6ecb', fit: 'cover' },
+  'LESSONS/Fossil-Lab/index.html':                   { src: 'LESSONS/art/fossil-lab-cover.webp', bg: '#f7f7f7', fit: 'cover' },
   'LESSONS/Board-Games-Club/index.html':             { src: 'LESSONS/art/chess-logo.webp', bg: '#2b2b26', fit: 'cover' },
   'LESSONS/Cartoon-Blast/index.html':                       { src: 'LESSONS/art/cartoon-blast.webp', fit: 'cover' },
   'LESSONS/Arena-3D/index.html':                            { src: 'LESSONS/art/arena-3d.webp', fit: 'cover' },
@@ -864,7 +864,7 @@ Object.assign(ART, {
   'LESSONS/Cattle-Physics/index.html':                      { src: 'LESSONS/art/cattle-physics.webp', fit: 'cover' },
 });
 
-// ---- search tags: letters a game's card is found by in search (labels in algebra.html TAG_WORDS) ----
+// ---- search tags: letters an activity's card is found by in search (labels in algebra.html TAG_WORDS) ----
 const TAGS = {
   'LESSONS/Balloon-Math-1/index.html': 'GF',
   'LESSONS/Balloon-Math-2/index.html': 'GF',
