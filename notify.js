@@ -19,7 +19,7 @@
   document.head.appendChild(style);
 
   // never on top of setup: hold the newest one until setup closes
-  const busy = () => ['setup', 'games-setup'].some((id) => { const e = document.getElementById(id); return e && !e.hidden; });
+  const busy = () => ['setup', 'acts-setup'].some((id) => { const e = document.getElementById(id); return e && !e.hidden; });
   let held = null, holdTimer = null;
   function show(a) {
     if (!a || a.id <= read()) return;

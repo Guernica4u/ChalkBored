@@ -1,7 +1,7 @@
 // Open in a new tab (the default) asks which cloak when a card is picked, and every new tab must be a cloaked about:blank tab, never a plain one.
-// Needs playwright (npm i playwright). node SCRIPTS/cloak-test.mjs <repo folder | https://host> [--live-game]
+// Needs playwright (npm i playwright). node SCRIPTS/cloak-test.mjs <repo folder | https://host> [--live-activity]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { chromium } from 'playwright';
-const [target] = process.argv.slice(2); const liveGame = process.argv.includes('--live-game');
+const [target] = process.argv.slice(2); const liveGame = process.argv.includes('--live-activity');
 const T = { '.svg': 'image/svg+xml', '.js': 'text/javascript', '.html': 'text/html', '.webp': 'image/webp', '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const HALL = /^\/(algebra|archive|biology|calendar|chemistry|english|handbook|history|notes|planner|practice|reading|resources|review)\.html$/;
 let root = target, server = null;
@@ -16,7 +16,7 @@ const LOOK = { classroom: ['Home - Classroom', 'classroom'], docs: ['Untitled do
 const base = { setupDone: true, setupVersion: '1.5.5', cloakAsked: true, cloakDefaults: true, gamesSetup: true, shell: 'os', basic: 'mono', wallpaper: 'none', openTwoWays: true, noNewTabs: false, askCloak: false, disguise: 'classroom', cloakMode: 'classroom' };
 async function visit(over, { page = '/history.html', stop = false, real = false } = {}) {
   const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
-  if (!real) await ctx.route(/(workers\.dev|chalkbored\.win)\/LESSONS/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>game</title><h1 id="game">game</h1>' }));
+  if (!real) await ctx.route(/(workers\.dev|chalkbored\.win)\/LESSONS/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>activity</title><h1 id="activity">activity</h1>' }));
   await ctx.route(/fonts\.(googleapis|gstatic)|supabase\.co/, (r) => r.abort());
   await ctx.addInitScript(([s, stop]) => {
     try { localStorage; } catch (e) { return; }
@@ -41,12 +41,12 @@ async function cloaked(ctx, p, act, look, name, real) {
 const menu = (p) => p.$$eval('.card-wrap.is-open .open-menu button', (bs) => bs.map((x) => x.textContent).join('|'));
 const viewerHidden = (p) => p.evaluate(() => document.getElementById('viewer').hidden);
 const ways = (p) => p.$$eval('#open-way button', (bs) => bs.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join('|'));
-async function newPerson(p) { // through setup and the first Games visit, changing nothing
+async function newPerson(p) { // through setup and the first Activities visit, changing nothing
   for (let i = 0; i < 14; i++) { const done = (await p.textContent('#setup-next')) === 'Done'; await p.click('#setup-next'); await p.waitForTimeout(200); if (done) break; }
-  await p.waitForTimeout(500); await p.click('#nav-games'); await p.waitForTimeout(700);
-  await p.click('#games-setup-done'); await p.waitForTimeout(300);
+  await p.waitForTimeout(500); await p.click('#nav-acts'); await p.waitForTimeout(700);
+  await p.click('#acts-setup-done'); await p.waitForTimeout(300);
 }
-const card = (p) => async () => { await p.click('#nav-games'); await p.waitForTimeout(500); await p.click('#games .card'); };
+const card = (p) => async () => { await p.click('#nav-acts'); await p.waitForTimeout(500); await p.click('#acts .card'); };
 // a card, then the menu's cloak number i (0: Classroom)
 const pick = (p, i = 0) => async () => { await card(p)(); await p.waitForTimeout(400); await p.click('.card-wrap.is-open .open-menu button:nth-of-type(' + (i + 1) + ')'); };
 const search = (p) => async () => { await p.fill('#search', 'a'); await p.waitForTimeout(500); await p.click('.res-item'); };
@@ -73,8 +73,8 @@ for (const [name, over, look] of [
   const { ctx, p } = await visit({ disguise: 'docs', cloakMode: 'docs' });
   await p.click('#nav-home'); await p.waitForTimeout(800);
   await cloaked(ctx, p, () => p.click('#panel-home button:text-is("Open") >> nth=0'), 'docs', 'Home: New this week');
-  await p.click('#nav-games'); await p.waitForTimeout(500);
-  await p.click('#games .card-wrap:nth-child(3) .fav');
+  await p.click('#nav-acts'); await p.waitForTimeout(500);
+  await p.click('#acts .card-wrap:nth-child(3) .fav');
   await p.click('#nav-home'); await p.waitForTimeout(600);
   for (const [mode, name] of [['recent', 'Home: Recently opened'], ['favs', 'Home: Favorites']]) {
     await p.selectOption('#panel-home .hn-pick select', mode); await p.waitForTimeout(500);
@@ -130,13 +130,13 @@ for (const [n, name, over] of [[1, 'Open in a new tab', { noNewTabs: true, askAg
   check('menu: Open here opens beside the sidebar, no tab, nothing else changed', ctx.pages().length === 1 && !(await viewerHidden(p)) && v.left > 100 && v.frame && v.cloak === 'docs' && v.here === false, v);
   await ctx.close();
 }
-// first visit to Games offers the two ways
+// first visit to Activities offers the two ways
 {
   const { ctx, p } = await visit({ gamesSetup: false });
-  await p.click('#nav-games'); await p.waitForTimeout(700);
-  const g = await p.$$eval('#games-setup-pick .way', (x) => x.map((e) => e.querySelector('b').textContent + (e.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|'));
-  check('first Games visit: two ways, Open in a new tab picked', g === 'Open in a new tab*|Open here', g);
-  check('first Games visit says "Pick a cloak each time."', (await p.textContent('#games-setup-pick')).includes('Pick a cloak each time.'));
+  await p.click('#nav-acts'); await p.waitForTimeout(700);
+  const g = await p.$$eval('#acts-setup-pick .way', (x) => x.map((e) => e.querySelector('b').textContent + (e.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|'));
+  check('first Activities visit: two ways, Open in a new tab picked', g === 'Open in a new tab*|Open here', g);
+  check('first Activities visit says "Pick a cloak each time."', (await p.textContent('#acts-setup-pick')).includes('Pick a cloak each time.'));
   await ctx.close();
 }
 // stopped pop-up: a message, never a plain tab and never a navigation
@@ -152,14 +152,14 @@ for (const page of ['/studyhall.html', '/algebra.html', '/review.html']) {
   await cloaked(ctx, p, pick(p), 'classroom', page);
   await ctx.close();
 }
-// a real game from the lessons address
+// a real activity from the lessons address
 if (liveGame) {
   const { ctx, p } = await visit({}, { real: true });
-  const tab = await cloaked(ctx, p, pick(p), 'classroom', 'real game: cloaked tab', true);
+  const tab = await cloaked(ctx, p, pick(p), 'classroom', 'real activity: cloaked tab', true);
   if (tab) {
     const f = tab.frames().find((x) => /LESSONS/.test(x.url()));
     const inside = f && await f.evaluate(() => ({ host: location.host, els: document.querySelectorAll('body *').length })).catch((e) => String(e));
-    check('real game: loaded inside', !!inside && inside.els > 0, inside);
+    check('real activity: loaded inside', !!inside && inside.els > 0, inside);
   }
   await ctx.close();
 }
