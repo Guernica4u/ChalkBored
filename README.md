@@ -25,3 +25,11 @@ The [Releases](https://github.com/Guernica4u/ChalkBored/releases) page has `chal
 
 Opened on its own, the HTML file loads games from lessons.chalkbored.win. Music, TV, Browser and Chat need the website.
 Rebuild the HTML with `node SCRIPTS/build-offline.mjs`.
+
+## License
+
+ChalkBored's own code is MIT (see `LICENSE`). These parts are other people's work and keep their own licenses:
+
+- `tide/engine/`: Scramjet (MIT), Scramjet's controller and libcurl-transport (AGPL-3.0), libcurl.js (LGPL-3.0). `sw.js` is Tide's own and MIT. See `tide/engine/README.md`.
+- `vendor/supabase-js-*.js`: the Supabase JS client (MIT).
+- The games and their cover pictures in `LESSONS/art` belong to their makers.
