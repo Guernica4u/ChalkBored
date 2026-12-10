@@ -1365,7 +1365,7 @@ alter table public.voice_members drop constraint if exists voice_members_room_ke
 alter table public.voice_members add constraint voice_members_room_key_check
   check (room_key ~ '^(v:[0-9a-f-]{36}|d:[0-9a-f-]{36}:[0-9a-f-]{36})$');
 
--- Global has one voice channel that everyone can join
+-- Global starts with a voice channel everyone can join; site mods can add more (or remake it if it was deleted)
 insert into public.channels (room_id, name, kind, user_limit)
 select r.id, 'voice', 'voice', 10 from public.rooms r
  where r.is_global and not exists (select 1 from public.channels c where c.room_id = r.id and c.kind = 'voice')
@@ -1407,7 +1407,6 @@ begin
   if glob is null then return 'That class is gone.'; end if;
   if not can_manage_room(p_room) then return 'Only the people who run this class can do that.'; end if;
   if coalesce(p_kind, '') not in ('text', 'voice') then return 'Pick text or voice.'; end if;
-  if glob and p_kind = 'voice' and p_channel is null then return 'Global has one voice channel.'; end if;
   if char_length(v_name) not between 1 and 30 then return 'Channel names are 1-30 characters.'; end if;
   if char_length(v_cat) > 24 then return 'Categories max out at 24 characters.'; end if;
   if char_length(v_topic) > 160 then return 'Topics max out at 160 characters.'; end if;
