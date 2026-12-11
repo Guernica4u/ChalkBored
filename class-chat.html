@@ -624,6 +624,7 @@
   .card textarea { min-height: 4.6rem; resize: vertical; line-height: 1.5; }
   .card input:focus, .card textarea:focus, .card select:focus { border-color: var(--accent-dim); }
   .card .gate-row { margin-top: 0.8rem; }
+  #prof-logout { margin-right: auto; }
   .card label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.7rem; cursor: pointer; }
   .field { margin-bottom: 0.9rem; }
   .field:last-child { margin-bottom: 0; }
@@ -1337,6 +1338,7 @@
     <textarea id="prof-bio" maxlength="140" rows="3" placeholder="A line or two about you (optional)"></textarea>
     <p class="err" id="prof-err"></p>
     <div class="gate-row">
+      <button class="ghost" id="prof-logout" type="button">Log out</button>
       <button class="ghost" id="prof-cancel" type="button">Cancel</button>
       <button class="primary" id="prof-save" type="button">Save</button>
     </div>
@@ -2617,8 +2619,16 @@ function fetchMessages(ch) {
   const base = 'id, body, created_at, user_id, edited_at, pinned_at, profiles!messages_user_id_fkey(' + profileCols() + ')';   // messages also link to whoever pinned them
   const query = (cols) => db.from('messages').select(cols)
     .eq('channel_id', ch.id).order('id', { ascending: false }).limit(80);
-  return query(base + ', reply_to, reply:messages!reply_to(id, body, user_id, profiles!messages_user_id_fkey(username))')
-    .then(({ data, error }) => (error ? query(base) : { data }));
+  return query(base + ', reply_to').then(async ({ data, error }) => {
+    if (error) return query(base);
+    // the messages these answer, fetched by id; one that's gone shows as not loaded
+    const ids = [...new Set((data || []).map((m) => m.reply_to).filter((id) => id != null))];
+    if (!ids.length) return { data };
+    const { data: originals } = await db.from('messages').select('id, body, user_id, profiles!messages_user_id_fkey(username)').in('id', ids);
+    const byId = new Map((originals || []).map((o) => [o.id, o]));
+    (data || []).forEach((m) => { if (m.reply_to != null) m.reply = byId.get(m.reply_to) || null; });
+    return { data };
+  });
 }
 
 function renderEmpty(text) {
@@ -2678,7 +2688,7 @@ function addMessage(m) {
   body.append(head);
 
   // the message this one answers
-  const quoted = m.reply || (m.reply_to && state.messageById && state.messageById.get(String(m.reply_to)));
+  const quoted = m.reply_to == null ? null : (m.reply && !Array.isArray(m.reply) ? m.reply : state.messageById && state.messageById.get(String(m.reply_to)));
   if (quoted) {
     const q = document.createElement('button');
     q.type = 'button';
@@ -3878,6 +3888,7 @@ function paintProfileChoices() {
   paintProfilePreview();
 }
 
+$('prof-logout').onclick = () => $('sign-out').click();   // asks Log out of Chat? first
 $('me-avatar').addEventListener('click', () => openProfile());
 $('me-name').addEventListener('click', () => openProfile());
 $('prof-cancel').onclick = () => $('profile-veil').classList.add('hide');
