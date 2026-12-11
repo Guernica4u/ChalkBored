@@ -24,6 +24,12 @@
   .pic { display: inline-block; vertical-align: middle; background: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: contain; mask-size: contain; }
   ul.results { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
   ul.results li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+  ul.results li.group { display: block; padding: 0; }
+  li.group summary { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; cursor: pointer; }
+  li.group summary > span:first-child::before { content: '▸ '; color: var(--muted); }
+  li.group details[open] summary > span:first-child::before { content: '▾ '; }
+  li.group ul.results { margin-left: 1.2rem; border-bottom: 0; }
+  li.group ul.results li:last-child { border-bottom: 0; }
   .state { font-weight: 600; white-space: nowrap; }
   .state.ok { color: var(--ok); }
   .state.no { color: var(--no); }
@@ -134,21 +140,34 @@ document.getElementById('run').addEventListener('click', async (e) => {
   btn.disabled = true; btn.textContent = 'Checking…';
   document.getElementById('done').hidden = true;
   results.hidden = false;
-  results.replaceChildren(...CHECKS.map(([, label]) => {
-    const li = document.createElement('li');
+  const row = (label, tag = 'li') => {
+    const li = document.createElement(tag);
     const name = document.createElement('span'); name.textContent = label;
     const state = document.createElement('span'); state.className = 'state'; state.textContent = '…';
     li.append(name, state);
     return li;
-  }));
+  };
+  // the Tide servers share one line with a count; it opens to show each server
+  const tideGroup = document.createElement('li'); tideGroup.className = 'group';
+  const tideBox = document.createElement('details');
+  const tideHead = row('Tide servers', 'summary');
+  const tideList = document.createElement('ul'); tideList.className = 'results';
+  tideBox.append(tideHead, tideList); tideGroup.append(tideBox);
+  const rows = CHECKS.map(([g, label]) => row(label));
+  results.replaceChildren(...rows.filter((r, i) => CHECKS[i][0] !== 'T'), tideGroup);
+  tideList.append(...rows.filter((r, i) => CHECKS[i][0] === 'T'));
   const passed = await Promise.all(CHECKS.map(async ([, , test], i) => {
     let ok = true;
     try { await test(); } catch (err) { ok = false; }
-    const state = results.children[i].lastChild;
+    const state = rows[i].lastChild;
     state.textContent = ok ? 'Works' : 'No answer';
     state.className = 'state ' + (ok ? 'ok' : 'no');
     return ok;
   }));
+  const tide = passed.filter((ok, i) => CHECKS[i][0] === 'T');
+  const working = tide.filter(Boolean).length;
+  tideHead.lastChild.textContent = `${working}/${tide.length} work`;
+  tideHead.lastChild.className = 'state ' + (working ? 'ok' : 'no');
   // code: service letter, the site address this page came from (1-4, 0 for another), then 1/0 per check by group
   const from = SITES.indexOf(location.origin) + 1;
   const groups = {};
