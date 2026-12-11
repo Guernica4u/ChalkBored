@@ -840,6 +840,15 @@ create or replace function public.make_mentions()
 returns trigger language plpgsql security definer set search_path = public, extensions as $$
 declare v_room uuid := channel_room(new.channel_id); v_handle text; v_target uuid; v_count int := 0;
 begin
+  -- a reply pings whoever wrote the message it answers (not yourself, and only if they're still in the class)
+  if new.reply_to is not null then
+    select user_id into v_target from messages where id = new.reply_to;
+    if v_target is not null and v_target <> new.user_id
+       and exists (select 1 from room_members where room_id = v_room and user_id = v_target) then
+      insert into mentions (message_id, user_id, by_user, room_id, channel_id)
+      values (new.id, v_target, new.user_id, v_room, new.channel_id) on conflict do nothing;
+    end if;
+  end if;
   for v_handle in
     select distinct lower(rtrim(m[1], '.-')) from regexp_matches(new.body, '(?:^|[^A-Za-z0-9_@])@([A-Za-z0-9_.-]{2,20})', 'g') as m
   loop
@@ -1850,7 +1859,10 @@ returns trigger language plpgsql security definer set search_path = public, exte
 begin
   insert into notifications (user_id, kind, title, room_id, channel_id, message_id)
   select new.user_id, 'mention',
-         coalesce((select username::text from profiles where id = new.by_user), 'Someone') || ' mentioned you in #' ||
+         coalesce((select username::text from profiles where id = new.by_user), 'Someone') ||
+         case when exists (select 1 from messages m join messages o on o.id = m.reply_to
+                            where m.id = new.message_id and o.user_id = new.user_id)
+              then ' replied to you in #' else ' mentioned you in #' end ||
          coalesce((select name from channels where id = new.channel_id), 'a channel'),
          new.room_id, new.channel_id, new.message_id;
   return new;

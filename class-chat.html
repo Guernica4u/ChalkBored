@@ -1212,7 +1212,7 @@
         <button id="open-reports" type="button" hidden>Reports</button>
         <button id="voice-calls" type="button" hidden>Voice calls</button>
         <button id="mod-tools" type="button" hidden>Ban or unban someone</button>
-        <button id="sign-out" type="button">Sign out</button>
+        <button id="sign-out" type="button">Log out</button>
       </div>
     </div>
   </aside>
@@ -1698,7 +1698,8 @@ $('login').onclick = () => signIn('login');
 $('register').onclick = () => signIn('register');
 $('p').addEventListener('keydown', (e) => { if (e.key === 'Enter') signIn('login'); });
 
-$('sign-out').onclick = async () => { await db.auth.signOut(); location.reload(); };
+// logs out of Chalk Chat only: the saved sign-in goes, ChalkBored's own settings stay
+$('sign-out').onclick = async () => { if (!confirm('Log out of Chat?')) return; await db.auth.signOut(); location.reload(); };
 
 // ------------------------------------------------------------------ rooms
 async function loadRooms() {
@@ -1992,7 +1993,7 @@ function upAccount(box) {
     b.onclick = () => { closeClassPage(); $(id).click(); };
     actions.appendChild(b);
   });
-  const out = make('button', 'ghost', 'Sign out');
+  const out = make('button', 'ghost', 'Log out');
   out.type = 'button';
   out.onclick = () => $('sign-out').click();
   actions.appendChild(out);
@@ -2616,7 +2617,7 @@ function fetchMessages(ch) {
   const base = 'id, body, created_at, user_id, edited_at, pinned_at, profiles!messages_user_id_fkey(' + profileCols() + ')';   // messages also link to whoever pinned them
   const query = (cols) => db.from('messages').select(cols)
     .eq('channel_id', ch.id).order('id', { ascending: false }).limit(80);
-  return query(base + ', reply_to, reply:messages!messages_reply_to_fkey(id, body, user_id, profiles!messages_user_id_fkey(username))')
+  return query(base + ', reply_to, reply:messages!reply_to(id, body, user_id, profiles!messages_user_id_fkey(username))')
     .then(({ data, error }) => (error ? query(base) : { data }));
 }
 
@@ -2693,7 +2694,7 @@ function addMessage(m) {
   } else if (m.reply_to) {
     const gone = document.createElement('div');
     gone.className = 'quote missing';
-    gone.textContent = 'the message this answered was deleted';
+    gone.textContent = 'Original message not loaded';
     body.appendChild(gone);
   }
 
@@ -3059,6 +3060,10 @@ function watchFeed() {
       async ({ new: row }) => {
         const c = msgCache.get(row.channel_id);
         if (c) c.at = 0;
+        if (row.reply_to && !state.messageById.has(String(row.reply_to))) {
+          const { data: orig } = await db.from('messages').select('id, body, user_id, profiles!messages_user_id_fkey(username)').eq('id', row.reply_to).maybeSingle();
+          if (orig) row.reply = orig;
+        }
         if (row.user_id === state.me.id) {
           addMessage({ ...row, profiles: { username: state.me.username, avatar: state.me.avatar } });
         } else {
