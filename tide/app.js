@@ -14,7 +14,8 @@ if (framed) html.classList.add('framed');
 /* public servers Tide can send sites through */
 const SERVERS = [
   'wss://fern.best/wisp/', 'wss://lichology.com/wisp/', 'wss://wisp.mercurywork.shop/', 'wss://wisp.terbiumon.top/wisp/',
-  'wss://gointospace.app/wisp/', 'wss://definitelyscience.com/wisp/', 'wss://anura.pro/', 'wss://motor-cycle-part.org/wisp/'
+  'wss://gointospace.app/wisp/', 'wss://definitelyscience.com/wisp/', 'wss://anura.pro/', 'wss://motor-cycle-part.org/wisp/',
+  'wss://wisp.freewisp.org/', 'wss://purnhab68-gitea.hf.space/', 'wss://wisp.webmc.xyz/'
 ];
 const ENGINES = {
   ddg: ['DuckDuckGo', 'https://duckduckgo.com/?q='], google: ['Google', 'https://www.google.com/search?q='],
@@ -74,8 +75,8 @@ function ping(url, ms = 2500) {
   });
 }
 /* A server can answer the ping and still fail every site, so it must also reach a real one:
-   one tide stream to example.com's https port has to get an answer back. */
-function reachesSiteOnce(url, ms = 6000) {
+   one tide stream to the site's https port has to get an answer back. */
+function reachesSiteOnce(url, site, ms = 6000) {
   return new Promise(done => {
     let ws, timer;
     const finish = ok => { clearTimeout(timer); try { ws.close(); } catch (e) {} done(ok); };
@@ -84,7 +85,7 @@ function reachesSiteOnce(url, ms = 6000) {
     timer = setTimeout(() => finish(false), ms);
     ws.onerror = ws.onclose = () => finish(false);
     ws.onopen = () => {
-      const enc = new TextEncoder(), host = enc.encode('example.com'), req = enc.encode('GET / HTTP/1.0\r\nHost: example.com\r\n\r\n');
+      const enc = new TextEncoder(), host = enc.encode(site), req = enc.encode('GET / HTTP/1.0\r\nHost: ' + site + '\r\n\r\n');
       const open = new Uint8Array(8 + host.length), data = new Uint8Array(5 + req.length);
       open.set([1, 1, 0, 0, 0, 1, 443 & 255, 443 >> 8]); open.set(host, 8);   // CONNECT: stream 1, TCP, port 443
       data.set([2, 1, 0, 0, 0]); data.set(req, 5);                             // DATA on stream 1
@@ -97,7 +98,7 @@ function reachesSiteOnce(url, ms = 6000) {
     };
   });
 }
-const reachesSite = async url => (await reachesSiteOnce(url)) || reachesSiteOnce(url);   // one miss is often just a blip
+const reachesSite = async url => (await reachesSiteOnce(url, '2ip.io')) || reachesSiteOnce(url, 'example.com');   // a second site, so 2ip.io being down doesn't fail every server
 /* the fastest server that also reaches a real site; remembered for the next start */
 async function findFastest() {
   const times = await Promise.all(SERVERS.map(async u => [u, await ping(u)]));
