@@ -72,7 +72,7 @@ for (const [name, over, look] of [
 {
   const { ctx, p } = await visit({ disguise: 'docs', cloakMode: 'docs' });
   await p.click('#nav-home'); await p.waitForTimeout(800);
-  await cloaked(ctx, p, () => p.click('#panel-home button:text-is("Open") >> nth=0'), 'docs', 'Home: New this week');
+  await cloaked(ctx, p, () => p.click('#panel-home button:text-is("Open") >> nth=0'), 'docs', 'Home: Recently added');
   await p.click('#nav-acts'); await p.waitForTimeout(500);
   await p.click('#acts .card-wrap:nth-child(3) .fav');
   await p.click('#nav-home'); await p.waitForTimeout(600);
