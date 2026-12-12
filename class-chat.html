@@ -213,6 +213,9 @@
   /* the signed-in user, bottom-left */
   .user-wrap { position: relative; margin-top: auto; border-top: 1px solid var(--line); background: var(--panel-2); flex: none; }
   .user-panel { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+  /* the sidebar beside this page has these buttons already; the bell stays while there are reports to look at */
+  html.side-has .user-panel:not(.reports), html.side-has .user-panel > :not(#notif-btn) { display: none; }
+  html.side-has .user-wrap { border-top: 0; background: none; }
   .voice-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   .voice-bar[hidden] { display: none; }
   .voice-bar .voice-label { flex: 1 1 100%; padding: 0; background: none; border: 0; font: inherit; font-size: 12px; text-align: left; color: var(--ink); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3592,6 +3595,7 @@ function paintBell() {
   const n = (state.unseen || 0) + state.friendIn.size + (state.openReports || 0);
   $('notif-count').textContent = n > 99 ? '99+' : String(n);
   $('notif-count').hidden = !n;
+  $('notif-btn').parentNode.classList.toggle('reports', !!state.openReports);
   $('notif-btn').setAttribute('aria-label', n ? 'Notifications, ' + n + ' new' : 'Notifications');
   if (bellOpen()) paintBellList();
 }
@@ -5156,6 +5160,24 @@ function answerFriendRequest(p, accept) {
 // ------------------------------------------------------------------ settings
 
 $('settings-btn').onclick = () => openUserPage();
+window.openChatSettings = openUserPage;   // the sidebar's profile card and friend requests open it (notify.js)
+
+// beside the sidebar, its profile, bell and Settings buttons are enough. Folded, on a phone,
+// before its bell is there, or with no sidebar at all, the ones here stay
+try {
+  const row = window.parent !== window && window.parent.document.querySelector('.ver-row');
+  if (row) {
+    const check = () => {
+      const bell = row.querySelector('.bell-btn');
+      document.documentElement.classList.toggle('side-has', !!bell && bell.getClientRects().length > 0);
+    };
+    const watch = new MutationObserver(check);
+    watch.observe(row, { childList: true });
+    watch.observe(window.parent.document.body, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', check);
+    check();
+  }
+} catch (e) {}
 
 // ------------------------------------------------------------------ go
 
