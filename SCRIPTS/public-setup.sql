@@ -1805,6 +1805,7 @@ create table if not exists public.announcements (
   author     text,
   created_at timestamptz not null default now()
 );
+alter table public.announcements add column if not exists important boolean not null default false;   -- center of the screen in Study Hall
 alter table public.announcements enable row level security;
 drop policy if exists announcements_read on public.announcements;
 create policy announcements_read on public.announcements for select to anon, authenticated using (true);
@@ -1815,8 +1816,9 @@ create or replace function public.copy_announcement()
 returns trigger language plpgsql security definer set search_path = public, extensions as $$
 begin
   if exists (select 1 from channels where id = new.channel_id and purpose = 'announce') then
-    insert into announcements (message_id, body, author)
-    values (new.id, new.body, (select username::text from profiles where id = new.user_id));
+    insert into announcements (message_id, body, author, important)
+    values (new.id, new.body, (select username::text from profiles where id = new.user_id),
+            coalesce(current_setting('chalk.important', true), '') = '1');   -- set by run_command, just for its own post
   end if;
   return new;
 end; $$;
@@ -2267,6 +2269,80 @@ revoke execute on function public.person_now(uuid) from public, anon;
 grant execute on function public.person_now(uuid) to authenticated;
 revoke execute on function public.here_now(uuid, text, text, text), public.online_stats() from public;
 grant execute on function public.here_now(uuid, text, text, text), public.online_stats() to anon, authenticated;
+
+-- ================================================================ Commands, and messages deleted for yourself (2026-12-11)
+-- Typing / in Chalk Chat runs a command, for site mods only. The role is checked
+-- here, so editing the page gets nobody anywhere. To add one: a branch in
+-- run_command, and a line in COMMANDS in class-chat.html.
+-- An important announcement shows in the center of Study Hall (important.js);
+-- a normal one pops up at the top (notify.js).
+
+-- Returns null when it worked, or a short reason.
+create or replace function public.run_command(p_text text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare me profiles; parts text[]; v_name text; v_rest text; v_channel uuid; why text;
+begin
+  select * into me from profiles where id = auth.uid();
+  if me.id is null or me.banned or not me.is_mod then return 'Only site mods can use commands.'; end if;
+  parts := regexp_match(btrim(coalesce(p_text, '')), '^/([A-Za-z-]+)(?:\s+(.*))?$');
+  v_name := lower(parts[1]);
+  v_rest := btrim(coalesce(parts[2], ''));
+
+  if v_name in ('announcement', 'important-announcement') then
+    if v_rest = '' then return 'Write the announcement after /' || v_name || '.'; end if;
+    if char_length(v_rest) > 500 then return 'Messages max out at 500 characters.'; end if;
+    select c.id into v_channel from channels c join rooms r on r.id = c.room_id
+     where r.is_global and c.purpose = 'announce' order by c.created_at limit 1;
+    if v_channel is null then return 'Global has no announcements channel.'; end if;
+    why := check_post(me, v_rest, channel_room(v_channel), true, 'room');
+    if why is not null then return why; end if;
+    perform set_config('chalk.important', case when v_name = 'important-announcement' then '1' else '' end, true);
+    insert into messages (channel_id, user_id, body) values (v_channel, me.id, v_rest);
+    perform set_config('chalk.important', '', true);
+    return null;
+  end if;
+
+  return 'There is no command called that. Type / to see them.';
+end; $$;
+
+-- Other people's messages (in a class or a direct message) that you deleted for yourself.
+create table if not exists public.hidden_messages (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles on delete cascade,
+  message_id bigint references public.messages on delete cascade,
+  dm_id      bigint references public.dm_messages on delete cascade,
+  check (num_nonnulls(message_id, dm_id) = 1),
+  unique (user_id, message_id),
+  unique (user_id, dm_id)
+);
+create index if not exists hidden_messages_message_idx on public.hidden_messages (message_id);
+create index if not exists hidden_messages_dm_idx on public.hidden_messages (dm_id);
+alter table public.hidden_messages enable row level security;
+drop policy if exists hidden_messages_mine on public.hidden_messages;
+create policy hidden_messages_mine on public.hidden_messages for select to authenticated using (user_id = auth.uid());
+revoke all on public.hidden_messages from anon, authenticated;
+grant select on public.hidden_messages to authenticated;
+
+-- Hide one for yourself, or bring it back (p_hide false). Returns null or a reason.
+create or replace function public.hide_message(p_message bigint default null, p_dm bigint default null, p_hide boolean default true)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if auth.uid() is null then return 'Sign in first.'; end if;
+  if num_nonnulls(p_message, p_dm) <> 1 then return 'Pick a message.'; end if;
+  if not p_hide then
+    delete from hidden_messages where user_id = auth.uid() and (message_id = p_message or dm_id = p_dm);
+    return null;
+  end if;
+  if not exists (select 1 from messages where id = p_message and user_id <> auth.uid() and can_read_room(channel_room(channel_id)))
+     and not exists (select 1 from dm_messages where id = p_dm and recipient_id = auth.uid()) then
+    return 'That message is gone.';
+  end if;
+  insert into hidden_messages (user_id, message_id, dm_id) values (auth.uid(), p_message, p_dm) on conflict do nothing;
+  return null;
+end; $$;
+
+revoke execute on function public.run_command(text), public.hide_message(bigint, bigint, boolean) from public, anon;
+grant execute on function public.run_command(text), public.hide_message(bigint, bigint, boolean) to authenticated;
 
 -- ================================================================ Last step
 -- Keep this at the very end. Signed-out visitors can only reach the vote on
