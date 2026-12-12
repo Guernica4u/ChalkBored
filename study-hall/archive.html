@@ -1180,14 +1180,12 @@
       doc.body.style.background = '#fff';
       setTabLook(doc, d.title, d.icon);
       const frame = doc.createElement('iframe');
-      frame.src = fullUrl;
       frame.title = title || 'Activity';
       frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:none;background:#fff;';
       frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');
       frame.setAttribute('allowfullscreen', '');
       if (blockTabs) frame.setAttribute('sandbox', NO_POPUPS_SANDBOX);
-      doc.body.appendChild(frame);
-      armWindow(win, blockTabs);
+      withLessonHost(fullUrl, (url) => { frame.src = url; doc.body.appendChild(frame); armWindow(win, blockTabs); });
       return true;
     }
 
@@ -1262,7 +1260,6 @@
     function openHere(fullUrl, title, blockTabs) {
       closeHere();
       const frame = document.createElement('iframe');
-      frame.src = fullUrl;
       frame.title = title || 'Open page';
       frame.name = 'chalk-viewer';
       frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');
@@ -1272,10 +1269,14 @@
       viewerDepth = 0;
       viewerGoingBack = false;
       $('viewer-back').hidden = true;
-      keepHere(frame);
-      $('viewer').appendChild(frame);
       $('viewer').hidden = false;
       viewerFrame = frame;
+      withLessonHost(fullUrl, (url) => {
+        if (viewerFrame !== frame) return;   // closed while waiting
+        frame.src = url;
+        keepHere(frame);
+        $('viewer').appendChild(frame);
+      });
     }
     function closeHere() {
       if (viewerFrame) viewerFrame.remove();

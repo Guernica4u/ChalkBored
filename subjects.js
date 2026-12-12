@@ -5,25 +5,38 @@
 // Lesson files live in the separate chalkbored-lessons repo and load from here. Card covers
 // (LESSONS/art) stay in this repo. A card's `path` keeps its old form, so favorites and history keep working.
 // Lessons are on two addresses because school filters differ: some stop .win, some stop workers.dev.
-// Each visit checks the saved address with a tiny picture and moves only if it fails,
-// since activity saves belong to one address.
+// Each visit checks the saved address and moves only if it fails, since activity saves belong
+// to one address. SCRIPTS/host-test.mjs tests this.
 const LESSON_HOSTS = ['https://chalkbored-lessons.guernica4u.workers.dev/', 'https://lessons.chalkbored.win/'];
 let LESSON_HOST = LESSON_HOSTS[0];
+let lessonHostCheck = null;   // a promise while the check runs, null once it's done
 (function () {
+  if (!LESSON_HOSTS.length) return;
   let saved = null;
   try { saved = localStorage.getItem('lesson-host'); } catch (e) {}
-  if (LESSON_HOSTS.includes(saved)) LESSON_HOST = saved;   // no saved one: the first address, where saves have been since Dec 1
-  const ping = (host) => new Promise((ok, no) => {
-    const img = new Image();
-    const wait = setTimeout(no, 5000);
-    img.onload = () => { clearTimeout(wait); ok(host); };
-    img.onerror = () => { clearTimeout(wait); no(); };
-    img.src = host + 'ping.gif?' + Date.now();   // fresh each time: a cached picture says nothing about today's filter
-  });
-  const keep = (host) => { LESSON_HOST = host; try { localStorage.setItem('lesson-host', host); } catch (e) {} };
-  const first = () => Promise.any(LESSON_HOSTS.map(ping)).then(keep, () => {});
-  if (LESSON_HOSTS.length) ping(LESSON_HOST).then(keep, first);
+  // no saved one: where chalkbored.win opens, lessons.chalkbored.win most likely does too
+  LESSON_HOST = LESSON_HOSTS.includes(saved) ? saved : LESSON_HOSTS[/(^|\.)chalkbored\.win$/.test(location.hostname) ? 1 : 0];
+  // reads a real page, not a picture: some filters let pictures through and stop the pages
+  const works = (host) => Promise.race([
+    fetch(host + 'ping.txt?' + Date.now(), { cache: 'no-store' }).then(async (r) => r.ok && (await r.text()).trim() === 'chalkbored ok'),
+    new Promise((ok) => setTimeout(ok, 5000, false)),
+  ]).catch(() => false);
+  const spare = LESSON_HOSTS.find((h) => h !== LESSON_HOST);
+  const spareWorks = works(spare);   // checked at the same time, so a move doesn't take twice as long
+  lessonHostCheck = works(LESSON_HOST).then(async (ok) => {
+    if (!ok) {
+      if (!(await spareWorks)) return;   // neither answers: stay, and save nothing
+      LESSON_HOST = spare;
+    }
+    try { localStorage.setItem('lesson-host', LESSON_HOST); } catch (e) {}
+  }).finally(() => { lessonHostCheck = null; });
 })();
+// go(url), after the check if it's still running (5 seconds at most), on the address it picked
+function withLessonHost(url, go) {
+  const before = LESSON_HOST;
+  if (!lessonHostCheck || !url.startsWith(before)) return go(url);
+  lessonHostCheck.then(() => go(LESSON_HOST + url.slice(before.length)));
+}
 
 const LIST = {
   lessons: [
