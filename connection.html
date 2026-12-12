@@ -48,7 +48,7 @@
   <div class="picks" id="picks"></div>
 
   <h2>2. Run the check</h2>
-  <p class="muted">Takes about 15 seconds. Nothing about you is sent anywhere.</p>
+  <p class="muted">Takes up to half a minute. Nothing about you is sent anywhere.</p>
   <button class="btn main" id="run" type="button">Run the check</button>
   <ul class="results" id="results" hidden></ul>
 
@@ -108,11 +108,18 @@ async function text(url, want) {
   if (!r.ok || !t.includes(want)) throw new Error('unexpected answer');
 }
 const picturePing = (url) => timed(new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = url + '?t=' + Date.now(); }));
-const socket = (url) => timed(new Promise((ok, no) => {
+const once = (url) => timed(new Promise((ok, no) => {
   const ws = new WebSocket(url);
   ws.onopen = () => { ok(); ws.close(); };
   ws.onerror = () => no(new Error('no connection'));
 }));
+// these public servers come and go, so one miss doesn't count
+async function socket(url) {
+  for (let left = 2; ; left--) {
+    try { return await once(url); } catch (e) { if (!left) throw e; }
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+}
 async function relayLogin(base) {
   const r = await timed(fetch(base + '/voice-ice', { method: 'POST' }));   // no sign-in: the answer is a plain "no login", which is enough
   const d = await r.json();
@@ -152,7 +159,9 @@ document.getElementById('run').addEventListener('click', async (e) => {
   const tideBox = document.createElement('details');
   const tideHead = row('Tide servers', 'summary');
   const tideList = document.createElement('ul'); tideList.className = 'results';
-  tideBox.append(tideHead, tideList); tideGroup.append(tideBox);
+  const tideNote = document.createElement('p'); tideNote.className = 'muted';
+  tideNote.textContent = 'Each server gets 3 tries. Other people run these servers, and one can be down for everyone, so "No answer" here doesn\'t have to mean your school stops it.';
+  tideBox.append(tideHead, tideList); tideGroup.append(tideBox, tideNote);
   const rows = CHECKS.map(([g, label]) => row(label));
   results.replaceChildren(...rows.filter((r, i) => CHECKS[i][0] !== 'T'), tideGroup);
   tideList.append(...rows.filter((r, i) => CHECKS[i][0] === 'T'));
