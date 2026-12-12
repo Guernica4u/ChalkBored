@@ -17,6 +17,7 @@ const SERVERS = [
   'wss://gointospace.app/wisp/', 'wss://definitelyscience.com/wisp/', 'wss://anura.pro/', 'wss://motor-cycle-part.org/wisp/',
   'wss://wisp.freewisp.org/', 'wss://purnhab68-gitea.hf.space/', 'wss://wisp.webmc.xyz/'
 ];
+const LIMITED = 'wss://wisp.freewisp.org/';   // 20 new sessions a minute per address, and a school can share one address: only used when no other server works
 const ENGINES = {
   ddg: ['DuckDuckGo', 'https://duckduckgo.com/?q='], google: ['Google', 'https://www.google.com/search?q='],
   bing: ['Bing', 'https://www.bing.com/search?q='], brave: ['Brave Search', 'https://search.brave.com/search?q=']
@@ -99,10 +100,11 @@ function reachesSiteOnce(url, site, ms = 6000) {
   });
 }
 const reachesSite = async url => (await reachesSiteOnce(url, '2ip.io')) || reachesSiteOnce(url, 'example.com');   // a second site, so 2ip.io being down doesn't fail every server
+const quicker = (a, b) => (a[0] === LIMITED) - (b[0] === LIMITED) || a[1] - b[1];   // [server, ms] pairs
 /* the fastest server that also reaches a real site; remembered for the next start */
 async function findFastest() {
   const times = await Promise.all(SERVERS.map(async u => [u, await ping(u)]));
-  for (const [u] of times.filter(t => t[1] != null).sort((a, b) => a[1] - b[1])) {
+  for (const [u] of times.filter(t => t[1] != null).sort(quicker)) {
     if (await reachesSite(u)) { store.set('fastest', u); return u; }
   }
   return null;
@@ -667,7 +669,7 @@ $('test-servers').onclick = async () => {
     renderServers();
   }));
   btn.disabled = false;
-  const best = SERVERS.filter(u => results[u].ms != null).sort((a, b) => results[a].ms - results[b].ms)[0];
+  const [best] = SERVERS.map(u => [u, results[u].ms]).filter(t => t[1] != null).sort(quicker)[0] || [];
   if (best) store.set('fastest', best);
   $('server-status').textContent = best ? 'Fastest: ' + hostOf(best) : 'No server reached a site. Check the internet connection.';
   if (best && !store.get('server') && !CFG.relay && best !== wisp) useServer(best);
