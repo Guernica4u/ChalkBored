@@ -66,7 +66,7 @@
   }
 
   // ---- settings: new people get the new Home; anyone can switch in Settings or setup ----
-  const SECTIONS = { featured: 'Featured', recent: 'Activity list', music: 'Chalk Music', tv: 'Chalk TV', vote: 'Vote', chat: 'Chat preview', friends: 'Friends', notes: 'Notes and to do' };
+  const SECTIONS = { featured: 'Recently added', recent: 'Activity list', music: 'Chalk Music', tv: 'Chalk TV', vote: 'Vote', chat: 'Chat preview', friends: 'Friends', notes: 'Notes and to do' };
   if (settings.homeLook !== 'new' && settings.homeLook !== 'classic') settings.homeLook = 'new';
   if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'music', 'tv', 'vote', 'chat', 'friends'];
   // people who set up Home before these existed get them once (they can remove them)
@@ -349,8 +349,10 @@
     secs[key] = sec;
   }
 
-  // ---- featured: a few hand-picked activities ----
-  const FEATURED = ['LESSONS/Story-Yellow/index.html', 'LESSONS/Ragdoll-Sandbox/index.html', 'LESSONS/Class-Day-1/index.html'].map(byPath).filter(Boolean);
+  // ---- recently added: the newest activities, straight from subjects.js ----
+  // shortcut: new ones are numbered in order (LESSONS/Unit-274), so the highest numbers are the newest; one added under another folder name won't show here
+  const unitNo = (x) => Number((x.path.match(/\/Unit-(\d+)\//) || [])[1] || 0);
+  const FEATURED = LIST.lessons.filter(unitNo).sort((a, b) => unitNo(b) - unitNo(a)).slice(0, 12);
   {
     const panel = el('article', 'hn-panel hn-feature');
     const art = el('span', 'hn-feature-art');
@@ -363,13 +365,13 @@
     const prev = el('button', '', '←');
     const next = el('button', '', '→');
     prev.type = next.type = 'button';
-    prev.setAttribute('aria-label', 'Previous featured activity');
-    next.setAttribute('aria-label', 'Next featured activity');
+    prev.setAttribute('aria-label', 'Previous new activity');
+    next.setAttribute('aria-label', 'Next new activity');
     const count = el('span', 'hn-muted');
     pager.append(prev, next);
     const actions = el('div', 'hn-feature-actions');
     actions.append(play, pager);
-    text.append(el('p', 'hn-label', 'New this week'), name, count, actions);
+    text.append(el('p', 'hn-label', 'Recently added'), name, count, actions);
     panel.append(art, text);
     let at = 0;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
