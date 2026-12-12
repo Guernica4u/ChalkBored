@@ -441,6 +441,14 @@ const LIST = {
   ],
 };
 
+// Recently added on Home: picked by hand, shown in this order. A path that isn't in the list above is skipped.
+const RECENTLY_ADDED = [
+  'LESSONS/Jelly-Brawl/index.html',
+  'LESSONS/Unit-270/index.html',
+  'LESSONS/Shelter-Prep/index.html',
+  'LESSONS/House-Escape-1/index.html',
+];
+
 // ---- card pictures ----
 // Art from each lesson's folder, or from LESSONS/art/ for ones that came without any.
 // A lesson missing from here keeps its initials.

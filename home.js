@@ -349,10 +349,8 @@
     secs[key] = sec;
   }
 
-  // ---- recently added: the newest activities, straight from subjects.js ----
-  // shortcut: new ones are numbered in order (LESSONS/Unit-274), so the highest numbers are the newest; one added under another folder name won't show here
-  const unitNo = (x) => Number((x.path.match(/\/Unit-(\d+)\//) || [])[1] || 0);
-  const FEATURED = LIST.lessons.filter(unitNo).sort((a, b) => unitNo(b) - unitNo(a)).slice(0, 12);
+  // ---- recently added: the hand-picked list in subjects.js ----
+  const FEATURED = RECENTLY_ADDED.map(byPath).filter(Boolean);
   {
     const panel = el('article', 'hn-panel hn-feature');
     const art = el('span', 'hn-feature-art');
