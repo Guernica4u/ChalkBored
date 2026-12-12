@@ -673,7 +673,7 @@ $('test-servers').onclick = async () => {
 };
 
 /* ---- commands from the page around Tide (Chalk TV, Chalk Browser) ---- */
-const PARENTS = ['https://chalkbored.win', 'https://chalkbored-for-students.vercel.app', 'https://chalkbored.guernica4u.workers.dev',
+const PARENTS = ['https://chalkbored.win', 'https://chalkbored.guernica4u.workers.dev',
   'https://chalkboredforall.vercel.app', 'https://chalkbored-public.guernica4u.workers.dev', location.origin];
 window.addEventListener('message', e => {
   if (!framed || e.source !== window.parent) return;

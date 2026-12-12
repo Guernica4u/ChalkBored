@@ -92,7 +92,7 @@ for (const [letter, name] of SERVICES) {
 }
 
 // ---- what gets checked ----
-const SITES = ['https://chalkbored-for-students.vercel.app', 'https://chalkboredforall.vercel.app', 'https://chalkbored.guernica4u.workers.dev', 'https://chalkbored.win'];
+const SITES = ['https://chalkboredforall.vercel.app', 'https://chalkbored.guernica4u.workers.dev', 'https://chalkbored.win'];
 const LESSONS = ['https://chalkbored-lessons.guernica4u.workers.dev', 'https://lessons.chalkbored.win'];
 const RELAY = ['https://chalkbored.guernica4u.workers.dev', 'https://chalkbored.win'];
 // the public Tide servers that Tide, Chalk Browser and Chalk TV pick from (tide/app.js)
@@ -177,11 +177,14 @@ document.getElementById('run').addEventListener('click', async (e) => {
   const working = tide.filter(Boolean).length;
   tideHead.lastChild.textContent = `${working}/${tide.length} work`;
   tideHead.lastChild.className = 'state ' + (working ? 'ok' : 'no');
-  // code: service letter, the site address this page came from (1-4, 0 for another), then 1/0 per check by group
+  // code: CB2-<service letter><address this page was opened from>-<sites>-<lessons>-<lesson pages>-<relay logins>-<Tide servers>
+  // opened from: 1 chalkboredforall, 2 workers.dev, 3 chalkbored.win, 0 another; then 1 (works) or 0 per check, in the order shown
+  // CB1 codes (until 2026-12-12) had a fourth site in front, since deleted, so there 2 was chalkboredforall, 3 workers.dev, 4 chalkbored.win
+  // change the list of checks: use the next CB number
   const from = SITES.indexOf(location.origin) + 1;
   const groups = {};
   CHECKS.forEach(([g], i) => { groups[g] = (groups[g] || '') + (passed[i] ? '1' : '0'); });
-  document.getElementById('code').textContent = `CB1-${service}${from}-` + ['S', 'L', 'G', 'R', 'T'].map((g) => groups[g]).join('-');
+  document.getElementById('code').textContent = `CB2-${service}${from}-` + ['S', 'L', 'G', 'R', 'T'].map((g) => groups[g]).join('-');
   document.getElementById('done').hidden = false;
   btn.disabled = false; btn.textContent = 'Run it again';
 });
