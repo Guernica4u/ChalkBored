@@ -468,6 +468,7 @@
   .setting h3 { margin: 0; font-size: 0.98rem; }
   .setting p { margin: 0.1rem 0 0; color: var(--pencil); font-size: 0.86rem; max-width: 52ch; }
   .setting > :last-child { margin-left: auto; flex: none; }
+  .setting > #disguise-choice { flex: 0 1 25rem; }   /* many cloaks: wrap instead of running out of the card */
   .setting-foot { display: flex; justify-content: space-between; gap: 1rem; padding: 0 0 0.8rem; font-size: 0.82rem; color: var(--pencil); }
 
 
@@ -1119,22 +1120,18 @@
     const NO_POPUPS_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads allow-orientation-lock allow-presentation';
 
     // ---- tab cloaks ----
-    const DOCS_ICON = 'data:image/svg+xml,' + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' +
-        '<path d="M12 4h17l11 11v27a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#4285f4"/>' +
-        '<path d="M29 4v9a2 2 0 0 0 2 2h9z" fill="#a1c2fa"/>' +
-        '<path d="M17 24h14M17 29h14M17 34h9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>' +
-      '</svg>'
-    );
+    const tabIcon = (name) => new URL('look/tabs/' + name + '.ico', location.href).href;   // the sites' own icons, kept here
     const DRIVE_ICON = 'https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web-32dp/logo_drive_2026_color_1x_web_32dp.png';
     const CLASSROOM_ICON = 'https://ssl.gstatic.com/classroom/favicon.png';
 
     // what this tab says it is, and what a cloaked activity tab says
     const DISGUISES = {
       classroom: { label: 'Google Classroom', title: 'Home - Classroom', icon: CLASSROOM_ICON },
-      docs:      { label: 'Google Docs', title: 'Untitled document - Google Docs', icon: DOCS_ICON },
+      docs:      { label: 'Google Docs', title: 'Untitled document - Google Docs', icon: tabIcon('docs') },
       drive:     { label: 'Google Drive', title: 'Home - Google Drive', icon: DRIVE_ICON },
       google:    { label: 'Google', title: 'Google', icon: 'https://www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_32dp.png' },
+      schoology: { label: 'Schoology', title: 'Home | Schoology', icon: tabIcon('schoology') },
+      canva:     { label: 'Canva', title: 'Home - Canva', icon: tabIcon('canva') },
       off:       null,
     };
     const OPEN_MODES = [
@@ -1142,6 +1139,8 @@
       ['docs', 'Google Docs'],
       ['drive', 'Google Drive'],
       ['google', 'Google'],
+      ['schoology', 'Schoology'],
+      ['canva', 'Canva'],
     ];
     const ORIGINAL_TITLE = document.title;
 
