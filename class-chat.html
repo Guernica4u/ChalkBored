@@ -138,6 +138,11 @@
     background: none; color: var(--muted); font: inherit; font-size: 1.1rem; cursor: pointer;
   }
   .server-add:hover, .server-add:focus-visible { color: var(--accent); border-color: var(--accent-dim); }
+  .all-classes .server-ini svg { width: 18px; height: 18px; fill: currentColor; }
+  .emoji-btn { display: grid; place-items: center; flex: none; width: 38px; padding: 0; background: none; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); cursor: pointer; }
+  .emoji-btn:hover, .emoji-btn:focus-visible { color: var(--accent); border-color: var(--accent-dim); }
+  .emoji-btn:disabled { opacity: 0.35; cursor: default; }
+  .emoji-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ---------------- channel sidebar ---------------- */
 
@@ -830,6 +835,9 @@
     box-shadow: 0 22px 55px rgba(0, 0, 0, 0.6);
   }
   .ctx.hide { display: none; }
+  .ctx.emoji-pick { display: grid; grid-template-columns: repeat(8, 34px); min-width: 0; max-width: none; max-height: 240px; }
+  .ctx.emoji-pick.hide { display: none; }
+  .ctx.emoji-pick button { justify-content: center; width: 34px; padding: 5px 0; font-size: 1.1rem; }
   .ctx-head {
     margin-bottom: 4px; padding: 6px 9px 7px;
     border-bottom: 1px solid var(--line);
@@ -1132,6 +1140,7 @@
   <symbol id="ic-grip" viewBox="0 0 12 14"><circle cx="3.5" cy="3" r="1.3"/><circle cx="8.5" cy="3" r="1.3"/><circle cx="3.5" cy="7" r="1.3"/><circle cx="8.5" cy="7" r="1.3"/><circle cx="3.5" cy="11" r="1.3"/><circle cx="8.5" cy="11" r="1.3"/></symbol>
   <symbol id="ic-voice" viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></symbol>
   <symbol id="ic-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></symbol>
   <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
   <symbol id="ic-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/></symbol>
   <symbol id="ic-chev-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -1238,12 +1247,14 @@
         <h1 id="dm-head-name">Direct messages</h1>
         <button class="mini" id="dm-call" type="button" hidden>Call</button>
         <button class="mini" id="dm-block" type="button" hidden>Bl0ck</button>
+        <button class="mini" id="dm-close" type="button" title="Close this chat" aria-label="Close this chat" hidden>×</button>
       </header>
       <div class="home-wrap">
         <div class="dm-thread-wrap">
           <div class="dm-thread" id="dm-thread"></div>
           <form class="dm-form" id="dm-form" autocomplete="off">
             <input id="dm-text" maxlength="500" placeholder="Message…" aria-label="Message" disabled>
+            <button class="emoji-btn" id="dm-emoji" type="button" title="Emoji" aria-label="Emoji" aria-haspopup="menu" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-smile"></use></svg></button>
             <button class="primary" type="submit" disabled>Send</button>
           </form>
         </div>
@@ -1267,12 +1278,13 @@
     <div id="messages"></div>
 
     <form id="composer" autocomplete="off">
-      <div class="suggest" id="suggest" role="listbox" aria-label="People to mention" hidden></div>
+      <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
       <div class="reply-bar" id="reply-bar" hidden>
         <span class="reply-line" id="reply-line"></span>
         <button class="reply-x" id="reply-cancel" type="button" aria-label="Cancel reply">×</button>
       </div>
       <input id="text" maxlength="500" placeholder="Message #…" aria-label="Message" disabled>
+      <button class="emoji-btn" id="emoji-btn" type="button" title="Emoji" aria-label="Emoji" aria-haspopup="menu" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-smile"></use></svg></button>
       <button class="ghost" id="poll-btn" type="button" hidden>Poll</button>
       <button class="primary" type="submit" disabled>Send</button>
     </form>
@@ -1372,6 +1384,15 @@
   </div>
 </div>
 
+<div class="veil hide" id="classes-veil">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="classes-title">
+    <div class="rp-head"><h3 id="classes-title">All classes</h3><button class="mini" id="classes-close" type="button">close</button></div>
+    <p>Open a class to read it. You don’t join it.</p>
+    <input id="classes-filter" placeholder="Find a class…" autocomplete="off" aria-label="Find a class">
+    <div class="pick-list" id="classes-list"></div>
+  </div>
+</div>
+
 <div class="veil hide" id="pins-veil">
   <div class="card wide" role="dialog" aria-labelledby="pins-title">
     <div class="rp-head"><h3 id="pins-title">Pinned messages</h3><button class="mini" id="pins-close" type="button">close</button></div>
@@ -1440,7 +1461,7 @@ const state = {
   reply: null, bans: new Set(), voicePeople: new Map(), unread: new Map(), pickWho: null, dmTo: null, dmRows: [], dmFeed: null, dmHidden: new Set(),
   closedCats: new Set(), profSym: 0, profColor: 0, profBanner: 0, messageById: new Map(), dmThread: [],
   homeOn: false, friends: new Set(), friendIn: new Set(), friendOut: new Set(), pfWho: null,
-  pickMode: 'ban',
+  pickMode: 'ban', hidden: new Set(), hiddenDms: new Set(), lastId: 0, dmFromClass: false,
 };
 
 // the profile columns that actually exist
@@ -1733,7 +1754,8 @@ function paintRooms() {
   const wrap = $('rooms');
   wrap.innerHTML = '';
 
-  state.rooms.forEach((room) => {
+  // classes you're in; site mods reach the others through All classes
+  state.rooms.filter((room) => state.membership[room.id]).forEach((room) => {
     const joined = !!state.membership[room.id];
     const locked = room.is_private && !joined && !state.me.is_mod;
     const btn = document.createElement('button');
@@ -1766,6 +1788,17 @@ function paintRooms() {
     wrap.appendChild(btn);
   });
 
+  if (state.me.is_mod) {
+    const btn = make('button', 'server all-classes' + (peeking() ? ' on' : ''));
+    btn.type = 'button';
+    btn.title = 'All classes';
+    const ini = make('span', 'server-ini');
+    ini.appendChild(shape('ic-grid'));
+    btn.append(make('span', 'pill'), ini, make('span', 'server-name', 'All classes'));
+    btn.onclick = openAllClasses;
+    wrap.appendChild(btn);
+  }
+
   // invites wait in the rail, dimmed, until you answer them
   (state.invites || []).forEach((inv) => {
     const btn = document.createElement('button');
@@ -1787,6 +1820,33 @@ function paintRooms() {
     wrap.appendChild(btn);
   });
 }
+
+// a site mod reading a class they haven't joined
+const peeking = () => !!state.room && !state.membership[state.room.id];
+
+function openAllClasses() {
+  $('classes-filter').value = '';
+  paintAllClasses();
+  $('classes-veil').classList.remove('hide');
+  $('classes-filter').focus();
+}
+function paintAllClasses() {
+  const q = $('classes-filter').value.trim().toLowerCase();
+  const list = $('classes-list');
+  list.innerHTML = '';
+  state.rooms.filter((r) => r.name.toLowerCase().includes(q)).forEach((room) => {
+    const b = make('button', 'pick-row');
+    b.type = 'button';
+    b.append(make('span', 'pname', room.name), make('span', 'ptag', state.membership[room.id] ? 'joined' : ''));
+    b.onclick = () => { $('classes-veil').classList.add('hide'); openRoom(room); };
+    list.appendChild(b);
+  });
+  if (!list.children.length) list.appendChild(make('p', 'pick-empty', 'No class matches that.'));
+}
+$('classes-filter').addEventListener('input', paintAllClasses);
+$('classes-close').onclick = () => $('classes-veil').classList.add('hide');
+$('classes-veil').addEventListener('click', (e) => { if (e.target.id === 'classes-veil') $('classes-close').click(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('classes-veil').classList.add('hide'); });
 
 async function answerInvite(inv) {
   const answer = await openForm({
@@ -2583,9 +2643,10 @@ function prefetchChannel(ch) {
 }
 function showRows(rows) {
   state.messageById.clear();
+  state.lastId = 0;
   $('messages').innerHTML = '';
-  if (!rows.length) renderEmpty('Nothing here yet. Say something.');
   rows.forEach((r) => addMessage(r));
+  if (!$('messages').children.length) renderEmpty(rows.length ? 'Nothing to show here.' : 'Nothing here yet. Say something.');
   const list = $('messages');
   list.classList.remove('swap');
   void list.offsetWidth;   // restart the fade
@@ -2607,15 +2668,16 @@ function paintChannelHead() {
   $('channel-topic').textContent = ch.topic || '';
   $('channel-topic').hidden = !ch.topic;
   $('pins-btn').hidden = false;
-  $('poll-btn').hidden = !runs;
+  $('poll-btn').hidden = !runs || peeking();
   const modsOnly = ch.post_role === 'mods' && !runs;
-  lockComposer(modsOnly);
-  $('text').placeholder = modsOnly ? (state.room.is_global ? 'Only mods post here.' : 'Only the people who run this class can post here.')
+  lockComposer(modsOnly || peeking());
+  $('text').placeholder = peeking() ? 'You’re reading this class without joining it.' : modsOnly ? (state.room.is_global ? 'Only mods post here.' : 'Only the people who run this class can post here.')
       : 'Message #' + ch.name + (ch.slow_seconds && !runs ? ' · slow mode ' + ch.slow_seconds + 's' : '');
 }
 
 // replies need the extra column, and the quoted message comes along with it
-function fetchMessages(ch) {
+async function fetchMessages(ch) {
+  await hiddenReady;
   const base = 'id, body, created_at, user_id, edited_at, pinned_at, profiles!messages_user_id_fkey(' + profileCols() + ')';   // messages also link to whoever pinned them
   const query = (cols) => db.from('messages').select(cols)
     .eq('channel_id', ch.id).order('id', { ascending: false }).limit(80);
@@ -2639,7 +2701,19 @@ function renderEmpty(text) {
   $('messages').appendChild(p);
 }
 
+// the time, with the date in front once a message is a day old
+function msgTime(when) {
+  const at = new Date(when);
+  const time = at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (Date.now() - at < 864e5) return time;
+  const day = { month: 'short', day: 'numeric' };
+  if (at.getFullYear() !== new Date().getFullYear()) day.year = 'numeric';
+  return at.toLocaleDateString([], day) + ', ' + time;
+}
+
 function addMessage(m) {
+  state.lastId = Math.max(state.lastId || 0, Number(m.id));   // read up to here, even if it isn't shown
+  if (state.hidden.has(m.id)) return;
   const holder = $('messages');
   const empty = holder.querySelector('.empty');
   if (empty) empty.remove();
@@ -2677,7 +2751,7 @@ function addMessage(m) {
   who.textContent = name;
   const when = document.createElement('span');
   when.className = 'when';
-  when.textContent = at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  when.textContent = msgTime(at);
   const marks = make('span', 'msg-marks');
   head.append(who, when, marks);
 
@@ -2689,7 +2763,9 @@ function addMessage(m) {
 
   // the message this one answers
   const quoted = m.reply_to == null ? null : (m.reply && !Array.isArray(m.reply) ? m.reply : state.messageById && state.messageById.get(String(m.reply_to)));
-  if (quoted) {
+  if (m.reply_to != null && state.hidden.has(m.reply_to)) {
+    body.appendChild(make('div', 'quote missing', 'A message you deleted for yourself'));
+  } else if (quoted) {
     const q = document.createElement('button');
     q.type = 'button';
     q.className = 'quote';
@@ -2732,6 +2808,7 @@ function addMessage(m) {
   if (mine) tool('ic-edit', 'Edit your message', () => startEdit(row, m.id));
   if (canManage(state.room)) tool('ic-pin', 'Pin or unpin', () => togglePin(m.id));
   if (!mine) tool('ic-flag', 'Report this message', () => reportMessage(m.id));
+  if (!mine && !canManage(state.room)) tool('ic-trash', 'Delete for me', () => hideForMe('message', m.id), true);
   if (mine || canManage(state.room)) {
     tool('ic-trash', 'Delete this message', async () => {
       const { error } = await db.from('messages').delete().eq('id', m.id);
@@ -2828,7 +2905,7 @@ $('pins-btn').onclick = async () => {
     .eq('channel_id', ch.id).not('pinned_at', 'is', null).order('pinned_at', { ascending: false });
   list.innerHTML = '';
   if (!(data || []).length) list.appendChild(make('p', 'note', 'Nothing is pinned in this channel yet.'));
-  (data || []).forEach((m) => {
+  (data || []).filter((m) => !state.hidden.has(m.id)).forEach((m) => {
     const row = make('button', 'pin-row');
     row.type = 'button';
     row.append(make('b', '', (m.profiles && m.profiles.username) || 'someone'), m.body);
@@ -2933,6 +3010,7 @@ async function react(id, emoji) {
 }
 
 function openReactionPicker(id, anchor) {
+  closeMenu();
   const menu = $('ctx');
   menu.innerHTML = '';
   menu.classList.add('react-pick');
@@ -2953,6 +3031,37 @@ function openReactionPicker(id, anchor) {
   menu.querySelector('button').focus();
 }
 
+// ---- emoji for the message boxes: plain characters, drawn by the device
+const EMOJI = ('😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤭 🤔 🫡 🤨 😐 😑 😶 😏 😒 🙄 😬 😌 😴 🤒 🤧 🥵 🥶 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😲 😳 🥺 😢 😭 😱 😤 😡 😈 💀 👻 🤖 😺 '
+  + '👍 👎 👏 🙌 🙏 🤝 👋 ✌️ 🤞 👌 🤙 💪 👀 🫶 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💯 ✨ ⭐ 🔥 ⚡ 🎉 🎂 🎁 🏆 🥇 ⚽ 🏀 🏈 ⚾ 🎾 🎮 🎲 🎵 🎧 🎨 📚 ✏️ 💡 💻 📷 ✅ ❌ ❓ ❗ ⏰ 🐶 🐱 🐸 🐼 🦊 🐢 🦄 🌸 🌈 ☀️ 🌙 ❄️ 🍕 🍔 🍟 🌮 🍩 🍪 🍎 ☕').split(' ');
+function openEmoji(btn, box) {
+  const menu = $('ctx');
+  if (menu.classList.contains('emoji-pick') && !menu.classList.contains('hide')) return closeMenu();
+  closeMenu();
+  menu.innerHTML = '';
+  menu.classList.add('emoji-pick');
+  EMOJI.forEach((emoji) => {
+    const b = make('button', '', emoji);
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    // stays open, so you can add a few
+    b.onclick = () => { if (box.value.length + emoji.length <= box.maxLength) box.setRangeText(emoji, box.selectionStart, box.selectionEnd, 'end'); };
+    menu.appendChild(b);
+  });
+  menu.style.left = '0px';
+  menu.style.top = '0px';
+  menu.classList.remove('hide');
+  const at = btn.getBoundingClientRect();
+  const size = menu.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(at.right - size.width, window.innerWidth - size.width - 8)) + 'px';
+  menu.style.top = Math.max(8, at.top - size.height - 6) + 'px';
+}
+[['emoji-btn', 'text'], ['dm-emoji', 'dm-text']].forEach(([b, t]) => { $(b).onclick = (e) => { e.stopPropagation(); openEmoji($(b), $(t)); }; });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') return closeMenu();
+  if (e.key === 'Enter' && !e.target.closest('#ctx')) closeMenu();   // sent: the picker goes too
+});
+
 // ---- what you've read
 async function loadUnread() {
   const { data } = await db.rpc('unread_channels');
@@ -2964,9 +3073,8 @@ async function loadUnread() {
 
 function markRead() {
   const ch = state.channel;
-  const rows = $('messages').querySelectorAll('.msg');
-  if (!ch || document.hidden || state.homeOn || !rows.length) return;
-  db.rpc('mark_read', { p_channel: ch.id, p_last: Number(rows[rows.length - 1].dataset.id) }).then(() => {});   // a call only goes out once something waits for it
+  if (!ch || document.hidden || state.homeOn || !state.lastId) return;
+  db.rpc('mark_read', { p_channel: ch.id, p_last: state.lastId }).then(() => {});   // a call only goes out once something waits for it
   if (state.unread.delete(ch.id)) { paintRooms(); paintChannels(); }
 }
 
@@ -3009,6 +3117,7 @@ function regroupMessages() {
 
 function lockComposer(locked) {
   $('text').disabled = locked;
+  $('emoji-btn').disabled = locked;
   // the reply bar's × is a button too, and it comes first in the form
   $('composer').querySelector('button[type="submit"]').disabled = locked;
 }
@@ -3039,6 +3148,12 @@ $('composer').addEventListener('submit', async (e) => {
   const body = $('text').value.trim();
   if (!body || !state.channel) return;
   $('text').value = '';
+  if (state.me.is_mod && body.startsWith('/')) {
+    const { data: why, error } = await db.rpc('run_command', { p_text: body });
+    composeNote(error ? error.message : why || 'Done.');
+    if (error || why) $('text').value = body;
+    return;
+  }
   // the database checks it (auto mod) and answers with a reason if it said no
   const args = { p_channel: state.channel.id, p_body: body };
   if (state.reply) args.p_reply_to = state.reply.id;
@@ -3670,6 +3785,17 @@ function candidates(q) {
   return out.slice(0, 8);
 }
 
+// Commands for site mods: type / to see them. The database checks who you are and does
+// the work, so a new one needs a line here and a branch in run_command (SCRIPTS/public-setup.sql).
+const COMMANDS = [
+  { name: 'announcement', about: 'pops up for everyone' },
+  { name: 'important-announcement', about: 'center of the screen in Study Hall, stays 5 seconds' },
+];
+function commandQuery() {
+  const m = state.me && state.me.is_mod && $('text').value.match(/^\/([a-z-]*)$/i);
+  return m ? COMMANDS.filter((c) => c.name.startsWith(m[1].toLowerCase())) : [];
+}
+
 function hideSuggest() {
   suggestEl.hidden = true;
   suggestItems = [];
@@ -3677,6 +3803,24 @@ function hideSuggest() {
 }
 
 function updateSuggest() {
+  const commands = commandQuery();
+  if (commands.length) {
+    suggestItems = commands;
+    suggestAt = Math.min(suggestAt, commands.length - 1);
+    suggestEl.innerHTML = '';
+    commands.forEach((c, i) => {
+      const b = make('button', i === suggestAt ? 'on' : '');
+      b.type = 'button';
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', String(i === suggestAt));
+      b.append(make('span', '', '/' + c.name), make('span', 'ptag', c.about));
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.onclick = () => pickSuggest(i);
+      suggestEl.appendChild(b);
+    });
+    suggestEl.hidden = false;
+    return;
+  }
   const mq = mentionQuery();
   if (!mq) return hideSuggest();
   if (!state.everyone.length) loadEveryone().then(() => { if (mentionQuery()) updateSuggest(); });
@@ -3702,6 +3846,12 @@ function updateSuggest() {
 }
 
 function pickSuggest(i) {
+  if (commandQuery().length) {
+    $('text').value = '/' + suggestItems[i].name + ' ';
+    hideSuggest();
+    $('text').focus();
+    return;
+  }
   const mq = mentionQuery();
   const p = suggestItems[i];
   if (!mq || !p) return hideSuggest();
@@ -4118,13 +4268,14 @@ async function setClassBan(p, banned, noteEl) {
 
 // ------------------------------------------------------------------ right-click a person
 
-function closeMenu() { $('ctx').classList.add('hide'); $('ctx').classList.remove('react-pick'); }
+function closeMenu() { $('ctx').classList.add('hide'); $('ctx').classList.remove('react-pick', 'emoji-pick'); }
 
 document.addEventListener('click', (e) => { if (!e.target.closest('#ctx')) closeMenu(); });
-document.addEventListener('scroll', closeMenu, true);
+document.addEventListener('scroll', (e) => { if (e.target !== $('ctx')) closeMenu(); }, true);   // not its own scrolling
 window.addEventListener('resize', closeMenu);
 
 function openPersonMenu(p, x, y) {
+  closeMenu();
   const menu = $('ctx');
   menu.innerHTML = '';
 
@@ -4184,6 +4335,7 @@ function openPersonMenu(p, x, y) {
 
 // right-click a message: the actions for that message
 function openMessageMenu(m, x, y, person) {
+  closeMenu();
   const menu = $('ctx');
   menu.innerHTML = '';
   const head = document.createElement('div');
@@ -4205,7 +4357,8 @@ function openMessageMenu(m, x, y, person) {
   add('Reply', () => setReply({ id: m.id, name: m.name, body: m.body }));
   add('Copy text', () => copyText(m.body));
   if (!m.mine) add('Report this message', () => reportMessage(m.id));
-  if (m.mine || canManage(state.room)) add('Delete', () => deleteMessage(m.id), true);
+  if (!m.mine) add('Delete for me', () => hideForMe('message', m.id), true);
+  if (m.mine || canManage(state.room)) add(m.mine ? 'Delete' : 'Delete for everyone', () => deleteMessage(m.id), true);
   rule();
   add('Open ' + m.name + '’s profile', () => openPersonCard(person));
 
@@ -4235,6 +4388,27 @@ function copyText(text) {
   box.remove();
 }
 
+// Other people's messages you deleted for yourself. The database keeps the list,
+// so they stay gone after a reload and on your other devices.
+// shortcut: the newest 1,000 are loaded; older ones would show again, page through them if anyone gets there
+let hiddenReady = Promise.resolve();
+async function loadHidden() {
+  const { data } = await db.from('hidden_messages').select('message_id, dm_id').order('id', { ascending: false }).limit(1000);
+  (data || []).forEach((h) => (h.dm_id == null ? state.hidden.add(h.message_id) : state.hiddenDms.add(h.dm_id)));
+}
+async function hideForMe(kind, id, hide = true) {
+  const { data: why, error } = await db.rpc('hide_message', { ['p_' + kind]: id, p_hide: hide });
+  if (error || why) return showToast(error ? error.message : why);
+  const set = kind === 'dm' ? state.hiddenDms : state.hidden;
+  if (hide) set.add(id); else set.delete(id);
+  if (kind === 'dm') paintDmThread();
+  else if (hide) {
+    const row = $('messages').querySelector('[data-id="' + id + '"]');
+    if (row) { row.remove(); regroupMessages(); }
+  } else if (state.channel && !state.homeOn) openChannel(state.channel);
+  if (hide) showToast('Deleted for you. Other people still see it.', () => hideForMe(kind, id, false), 'Undo');
+}
+
 async function deleteMessage(id) {
   const { error } = await db.from('messages').delete().eq('id', id);
   if (error) showToast(error.message);
@@ -4253,6 +4427,7 @@ function replyToPerson(p) {
 // The chat logo opens your messages: the whole pane becomes the DM list.
 function openHome(person) {
   closeStage();
+  if (!state.homeOn || !person) state.dmFromClass = !state.homeOn && !!person;   // × goes back to the class you came from
   state.homeOn = true;
   $('home').hidden = false;
   $('main').classList.add('home-on');
@@ -4281,6 +4456,15 @@ function closeHome() {
   $('app').classList.remove('home-on');
 }
 $('home-btn').onclick = () => openHome();
+$('dm-close').onclick = () => {
+  state.dmTo = null;
+  state.dmThread = [];
+  if (state.dmFromClass && state.channel) { openChannel(state.channel); paintRooms(); return; }
+  $('dm-head-name').textContent = 'Direct messages';
+  paintDmBlock();
+  paintDmThread();
+  paintDmList();
+};
 $('dm-find').placeholder = 'Search people or chats…';
 $('dm-find').addEventListener('input', paintDmList);
 
@@ -4314,7 +4498,7 @@ function paintDmList() {
       ? new Date(last.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })
       : state.online.has(p.id) ? 'online' : '';
     b.append(name, tail);
-    b.onclick = () => openDmThread(p);
+    b.onclick = () => { state.dmFromClass = false; openDmThread(p); };
     list.appendChild(b);
   };
 
@@ -4337,7 +4521,7 @@ function paintDmList() {
       dot.title = 'New message';
       b.appendChild(dot);
     }
-    b.onclick = () => openBotThread();
+    b.onclick = () => { state.dmFromClass = false; openBotThread(); };
     list.appendChild(b);
   }
 
@@ -4409,6 +4593,8 @@ function openBotThread() {
   $('dm-head-name').textContent = BOT.username;
   $('dm-block').hidden = true;
   $('dm-call').hidden = true;
+  $('dm-close').hidden = false;
+  $('dm-emoji').disabled = true;
   $('dm-text').disabled = true;
   $('dm-form').querySelector('button').disabled = true;
   $('dm-text').placeholder = 'Chalk Bot can’t read replies.';
@@ -4466,7 +4652,7 @@ function paintDmThread() {
   if (state.dmTo === BOT) return;
   const box = $('dm-thread');
   box.innerHTML = '';
-  if (!state.dmTo) return;
+  if (!state.dmTo) { box.appendChild(make('p', 'note', 'Pick someone to message.')); return; }
   if (!state.dmThread.length) {
     const none = document.createElement('p');
     none.className = 'note';
@@ -4474,7 +4660,7 @@ function paintDmThread() {
     box.appendChild(none);
     return;
   }
-  state.dmThread.forEach((row) => {
+  state.dmThread.filter((row) => !state.hiddenDms.has(row.id)).forEach((row) => {
     const mine = row.sender_id === state.me.id;
     const wrap = document.createElement('div');
     wrap.className = 'dm-msg' + (mine ? ' mine' : '');
@@ -4486,14 +4672,17 @@ function paintDmThread() {
     const meta = document.createElement('div');
     meta.className = 'when';
     meta.textContent = (mine ? 'you' : state.dmTo.username) + ' · '
-      + new Date(row.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      + msgTime(row.created_at);
     if (!mine) {
       const rb = document.createElement('button');
       rb.type = 'button';
       rb.className = 'dm-report';
       rb.textContent = 'report';
       rb.onclick = () => reportDm(row.id);
-      meta.appendChild(rb);
+      const hb = make('button', 'dm-report', 'delete for me');
+      hb.type = 'button';
+      hb.onclick = () => hideForMe('dm', row.id);
+      meta.append(rb, hb);
     }
     const text = document.createElement('div');
     text.className = 'bubble';
@@ -4517,6 +4706,8 @@ function paintDmBlock() {
   if (p === BOT) return;   // Chalk Bot has its own box and no Bl0ck button
   const off = !!(p && state.dmHidden.has(p.id));
   $('dm-block').hidden = !p;
+  $('dm-close').hidden = !p;
+  $('dm-emoji').disabled = !p || off;
   $('dm-call').hidden = !p || off || !state.friends.has(p.id);
   $('dm-block').textContent = off ? 'Unbl0ck' : 'Bl0ck';
   $('dm-text').disabled = !p || off;
@@ -5190,6 +5381,7 @@ async function start() {
     lockComposer(true);
   }
 
+  hiddenReady = loadHidden();
   await loadRooms();
 
   watchEveryone();

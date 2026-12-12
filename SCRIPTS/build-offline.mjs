@@ -29,7 +29,7 @@ subjects = subjects.replace(/src: '(LESSONS\/art\/[^']+)'/g, (_, p) => `src: '${
 let html = read('study-hall/algebra.html');
 html = once(html, '<link rel="icon" href="favicon.svg">', `<link rel="icon" href="${dataUri('favicon.svg')}">`);
 html = once(html, '<script src="subjects.js"></script>', inline(subjects));
-for (const src of ['home.js', 'listening/notebook.js', 'notify.js']) {
+for (const src of ['home.js', 'listening/notebook.js', 'notify.js', 'important.js']) {
   html = once(html, `<script src="${src}"></script>`, inline(read(src)));
 }
 const left = [...html.matchAll(/<script src="(?!https?:)([^"]+)"/g)].map((m) => m[1]);
