@@ -2,7 +2,7 @@
 // Needs playwright (npm i playwright). node SCRIPTS/cloak-test.mjs <repo folder | https://host> [--live-activity]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { chromium } from 'playwright';
 const [target] = process.argv.slice(2); const liveGame = process.argv.includes('--live-activity');
-const T = { '.svg': 'image/svg+xml', '.js': 'text/javascript', '.html': 'text/html', '.webp': 'image/webp', '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const T = { '.svg': 'image/svg+xml', '.js': 'text/javascript', '.html': 'text/html', '.webp': 'image/webp', '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
 const HALL = /^\/(algebra|archive|biology|calendar|chemistry|english|handbook|history|notes|planner|practice|reading|resources|review)\.html$/;
 let root = target, server = null;
 if (!/^https?:/.test(target)) {
@@ -12,7 +12,7 @@ if (!/^https?:/.test(target)) {
 }
 const b = await chromium.launch(); let failed = 0;
 const check = (n, ok, x) => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
-const LOOK = { classroom: ['Home - Classroom', 'classroom'], docs: ['Untitled document - Google Docs', 'data:image/svg'], drive: ['Home - Google Drive', 'drive'], google: ['Google', 'googleg'] };
+const LOOK = { classroom: ['Home - Classroom', 'classroom'], docs: ['Untitled document - Google Docs', '/look/tabs/docs.ico'], drive: ['Home - Google Drive', 'drive'], google: ['Google', 'googleg'], schoology: ['Home | Schoology', '/look/tabs/schoology.ico'], canva: ['Home - Canva', '/look/tabs/canva.ico'] };
 const base = { setupDone: true, setupVersion: '1.5.5', cloakAsked: true, cloakDefaults: true, gamesSetup: true, shell: 'os', basic: 'mono', wallpaper: 'none', openTwoWays: true, noNewTabs: false, askCloak: false, disguise: 'classroom', cloakMode: 'classroom' };
 async function visit(over, { page = '/history.html', stop = false, real = false } = {}) {
   const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
@@ -50,7 +50,7 @@ const card = (p) => async () => { await p.click('#nav-acts'); await p.waitForTim
 // a card, then the menu's cloak number i (0: Classroom)
 const pick = (p, i = 0) => async () => { await card(p)(); await p.waitForTimeout(400); await p.click('.card-wrap.is-open .open-menu button:nth-of-type(' + (i + 1) + ')'); };
 const search = (p) => async () => { await p.fill('#search', 'a'); await p.waitForTimeout(500); await p.click('.res-item'); };
-const MENU = 'Google Classroom|Google Docs|Google Drive|Google|Open here';
+const MENU = 'Google Classroom|Google Docs|Google Drive|Google|Schoology|Canva|Open here';
 
 // the last cloak (used by search, Home and favorites) is always a real cloak
 for (const [name, over, look] of [
@@ -58,6 +58,8 @@ for (const [name, over, look] of [
   ['Docs picked', { disguise: 'docs', cloakMode: 'docs' }, 'docs'],
   ['Drive picked', { disguise: 'drive', cloakMode: 'drive' }, 'drive'],
   ['Google picked', { disguise: 'google', cloakMode: 'google' }, 'google'],
+  ['Schoology picked', { disguise: 'schoology', cloakMode: 'schoology' }, 'schoology'],
+  ['Canva picked', { disguise: 'canva', cloakMode: 'canva' }, 'canva'],
   ['cloak off', { disguise: 'off', cloakMode: 'classroom' }, 'classroom'],
   ['cloak off, old save', { disguise: 'off', cloakMode: 'off' }, 'classroom'],
   ['no cloak saved', { disguise: undefined, cloakMode: undefined }, 'classroom'],
@@ -116,9 +118,20 @@ for (const [n, name, over] of [[1, 'Open in a new tab', { noNewTabs: true, askAg
   if (n === 1) await cloaked(ctx, p, search(p), 'drive', 'new tab just picked: search uses the tab cloak');
   await ctx.close();
 }
+// every cloak has a picture that loads, in Settings order, and the page's own tab wears it
+{
+  const { ctx, p } = await visit({});
+  await p.click('#gear'); await p.waitForTimeout(300);
+  for (const look of Object.keys(LOOK)) {
+    await p.click('#disguise-choice [data-disguise="' + look + '"]');
+    const s = await p.evaluate(async () => { const icon = document.querySelector('link[rel~="icon"]').href; const i = new Image(); i.src = icon; await i.decode().catch(() => {}); return { title: document.title, icon, wide: i.naturalWidth }; });
+    check('this tab as ' + look + ': title, icon, and the icon loads', s.title === LOOK[look][0] && s.icon.includes(LOOK[look][1]) && s.wide > 0, s);
+  }
+  await ctx.close();
+}
 // every choice in the menu
 {
-  for (const [i, look] of ['classroom', 'docs', 'drive', 'google'].entries()) {
+  for (const [i, look] of Object.keys(LOOK).entries()) {
     const { ctx, p } = await visit({});
     await cloaked(ctx, p, pick(p, i), look, 'menu: ' + look);
     await ctx.close();

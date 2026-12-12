@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(p, 'utf8');
 const dataUri = (p) => {
-  const type = { svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' }[p.split('.').pop().toLowerCase()];
+  const type = { svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', ico: 'image/x-icon' }[p.split('.').pop().toLowerCase()];
   if (!type) throw new Error('unknown image type: ' + p);
   return `data:${type};base64,${readFileSync(p).toString('base64')}`;
 };
@@ -28,6 +28,7 @@ subjects = subjects.replace(/src: '(LESSONS\/art\/[^']+)'/g, (_, p) => `src: '${
 
 let html = read('study-hall/algebra.html');
 html = once(html, '<link rel="icon" href="favicon.svg">', `<link rel="icon" href="${dataUri('favicon.svg')}">`);
+html = html.replace(/tabIcon\('(\w+)'\)/g, (_, name) => `'${dataUri('look/tabs/' + name + '.ico')}'`);
 html = once(html, '<script src="subjects.js"></script>', inline(subjects));
 for (const src of ['home.js', 'listening/notebook.js', 'notify.js', 'important.js']) {
   html = once(html, `<script src="${src}"></script>`, inline(read(src)));
