@@ -97,20 +97,6 @@
   .sc:hover .gpic img { transform: scale(1.04); }
   .gpic .tag { position: absolute; left: 10px; top: 10px; }
   .gpic .eyes { position: absolute; left: 10px; bottom: 10px; padding: 2px 7px; border-radius: 3px; background: rgba(11,11,11,.78); font-size: .75rem; }
-  .gtop { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
-  .gtop .tag { margin-left: auto; }
-  .lg { width: 22px; height: 22px; object-fit: contain; }
-  .lg.txt { width: auto; height: auto; padding: 2px 5px; border: 1px solid var(--edge); border-radius: 3px; font-size: .62rem; font-weight: 800; letter-spacing: .06em; }
-  .team { display: flex; justify-content: space-between; font-size: 1.05rem; color: var(--pencil); }
-  .team.ahead { color: var(--ink); font-weight: 700; }
-  .team b { font-variant-numeric: tabular-nums; font-size: 1.2rem; }
-  .evn { font-size: 1.05rem; font-weight: 700; }
-  .gfoot { display: flex; justify-content: space-between; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--edge); color: var(--pencil); font-size: .78rem; }
-  .chans { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; padding: 4px var(--pad) 10px; }
-  .chan { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; aspect-ratio: 16 / 9; padding: 14px; border: 0; border-radius: var(--r); background: #161616; text-align: left; transition: background-color .2s, transform .2s; }
-  .chan:hover { background: #1f1f1f; transform: translateY(-3px); }
-  .chan .cn { font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; }
-  .chan .tag { position: absolute; left: 12px; top: 12px; }
   /* Social media: a row of faces, then app icons */
   .faces { display: flex; gap: 28px; overflow-x: auto; padding: 8px var(--pad) 14px; scrollbar-width: none; }
   .face { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 108px; padding: 0; border: 0; background: none; text-align: center; }
@@ -134,8 +120,13 @@
   .feature .art .tag { position: absolute; left: 14px; top: 14px; }
   @media (max-width: 760px) { .feature { grid-template-columns: 1fr; } .feature .art { order: -1; } }
   .strip .sc { flex: none; width: 260px; }
-  .strip .chan { flex: none; width: 240px; }
-  .face, .app, .chan, .sc { animation: pop .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+  .sc .n { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gpic.logo { background: #f2f2f2; }
+  .gpic.logo img { object-fit: contain; padding: 10% 14%; }
+  .face .ring { position: relative; }
+  .face .ring .tag { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); }
+  .face.on .ring { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+  .face, .app, .sc { animation: pop .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 
   footer { padding: 40px var(--pad) 60px; color: var(--pencil); font-size: .8rem; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--paper-2); font-size: .9rem; z-index: 9; }
@@ -195,7 +186,6 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   html.in-notebook body { background: rgba(18, 18, 18, .88); }
   .tp { display: inline-block; max-width: 100%; }
-  .sc .gfoot { justify-content: flex-start; }
   #p-status h2 { padding: 0; }
 </style>
 </head>
@@ -281,10 +271,9 @@ function draw() {
 /* ---- what's on ---- */
 // live sports and live channels open on this site
 const LIVE_SITE = d("aHR0cHM6Ly90aW0tc3RyZWFtcy5jb20v");
-// [name, logo file in tv/img/sports/ or '', picture]
-const SPORTS = [['NBA', 'nba', 'nba'], ['NFL', '', 'nfl'], ['Premier League', 'premierleague', 'epl'], ['NHL', 'nhl', 'nhl'], ['MLB', 'mlb', 'mlb'],
-  ['FIFA', 'fifa', 'fifa'], ['UFC', 'ufc', 'ufc'], ['WWE', 'wwe', 'wwe'], ['F1', '', 'f1']];
-const CHANNELS = [['News', 'Around the clock'], ['Weather', 'Radar and storms'], ['Nature', 'Wildlife cams'], ['Music', 'Live sets']];
+// games and channels come from the live site's own list (open to any page), New York times
+const LIVE_API = LIVE_SITE + 'api/';
+let LIVE = null;   // { games: [{ name, sport, at, pic, url }], channels: [{ name, pic, url, sports }] } once loaded
 // [name, what it is, logo file in tv/img/services/, address]
 const SERVICES = [
   [d("WW91VHViZQ=="), 'Videos, shorts and live streams', 's01', d("aHR0cHM6Ly93d3cueW91dHViZS5jb20v")],
@@ -303,12 +292,13 @@ const SERVICES = [
   [d("VHVtYmxy"), 'Blogs and fandoms', 's14', d("aHR0cHM6Ly93d3cudHVtYmxyLmNvbS8=")]
 ];
 // [name, where they stream, their channel, picture, picture is a logo]
+// [name, where they stream, their channel, picture, picture is a logo, site: y/k/t]; Los Pollos first unless only others are live
 const STREAMERS = [
-  [d("SVNob3dTcGVlZA=="), d("WW91VHViZQ=="), d("aHR0cHM6Ly93d3cueW91dHViZS5jb20vQElTaG93U3BlZWQvbGl2ZQ=="), 'tv/img/c1.webp', false],
-  [d("TG9zUG9sbG9zVFY="), d("S2ljaw=="), d("aHR0cHM6Ly9raWNrLmNvbS9sb3Nwb2xsb3N0dg=="), 'tv/img/c2.webp', false],
-  [d("SnlueHpp"), d("VHdpdGNo"), d("aHR0cHM6Ly93d3cudHdpdGNoLnR2L2p5bnh6aQ=="), 'tv/img/c3.webp', true],
-  [d("Q2FzZU9o"), d("VHdpdGNo"), d("aHR0cHM6Ly93d3cudHdpdGNoLnR2L2Nhc2VvaF8="), 'tv/img/c4.webp', false],
-  [d("Sm9lIEJhcnRvbG96emk="), d("WW91VHViZQ=="), d("aHR0cHM6Ly93d3cueW91dHViZS5jb20vQGpvZWJhcnRvbG96emk="), 'tv/img/c5.webp', false]
+  [d("TG9zUG9sbG9zVFY="), d("S2ljaw=="), d("aHR0cHM6Ly9raWNrLmNvbS9sb3Nwb2xsb3N0dg=="), 'tv/img/c2.webp', false, 'k'],
+  [d("SVNob3dTcGVlZA=="), d("WW91VHViZQ=="), d("aHR0cHM6Ly93d3cueW91dHViZS5jb20vQElTaG93U3BlZWQvbGl2ZQ=="), 'tv/img/c1.webp', false, 'y'],
+  [d("SnlueHpp"), d("VHdpdGNo"), d("aHR0cHM6Ly93d3cudHdpdGNoLnR2L2p5bnh6aQ=="), 'tv/img/c3.webp', true, 't'],
+  [d("Q2FzZU9o"), d("VHdpdGNo"), d("aHR0cHM6Ly93d3cudHdpdGNoLnR2L2Nhc2VvaF8="), 'tv/img/c4.webp', false, 't'],
+  [d("Sm9lIEJhcnRvbG96emk="), d("WW91VHViZQ=="), d("aHR0cHM6Ly93d3cueW91dHViZS5jb20vQGpvZWJhcnRvbG96emk="), 'tv/img/c5.webp', false, 'y']
 ];
 // featured on Home and Anime, by catalog key
 const FEATURED = {
@@ -351,12 +341,16 @@ function libSearch(q) {
 const tile = (a, i) => { const { s, w, kind } = ALL[a];
   return `<button class="tile" style="--i:${i}" data-a="${a}"><span class="pic">${pic(w) ? `<img src="${esc(pic(w))}" alt="" loading="lazy">` : ''}</span><span class="body"><span class="t">${tp(ALL[a].t)}</span><span class="s">${kind} · ${esc(s)}</span></span></button>`; };
 const row = (title, kind, items) => `<section><h2>${title}</h2><button class="arrow l" aria-label="Scroll left">‹</button><div class="strip">${items.map(([, , w], i) => tile(byW(w), i)).join('')}</div><button class="arrow r" aria-label="Scroll right">›</button></section>`;
-const league = (name, logo) => logo ? `<img class="lg" src="tv/img/sports/${logo}.svg" alt="">` : `<span class="lg txt">${name}</span>`;
-const sport = ([lg, logo, p], i) => `<button class="sc ev" style="--i:${i}" data-u="${btoa(LIVE_SITE)}" data-label="${esc(lg)}">
-  <span class="gpic"><img src="tv/img/sports/${p}.webp" alt="" loading="lazy"><span class="tag">LIVE</span></span>
-  <span class="gtop">${league(lg, logo)}<span class="d">${lg}</span></span><span class="gfoot"><span>Watch live</span></span></button>`;
-const channel = ([n, dd], i) => `<button class="chan" style="--i:${i}" data-u="${btoa(LIVE_SITE)}" data-label="${esc(n)}"><span class="cn">${n}</span><span class="d">${dd}</span><span class="tag">LIVE</span></button>`;
-const face = ([n, on, u, p, logo], i) => `<button class="face" style="--i:${i}" data-u="${btoa(u)}" data-n="${i}" data-kind="streamer"><span class="ring${logo ? ' logo' : ''}"><img src="${p}" alt=""></span><span class="n">${tp(n)}</span><span class="d">${tp(on, { weight: 400 })}</span></button>`;
+const when = at => at <= Date.now() ? 'LIVE' : new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const game = (g, i) => `<button class="sc ev" style="--i:${i}" data-u="${btoa(g.url)}" data-label="${esc(g.name)}">
+  <span class="gpic"><img src="${esc(g.pic)}" alt="" loading="lazy"><span class="tag">${when(g.at)}</span></span>
+  <span class="n">${esc(g.name)}</span><span class="d">${esc(g.sport)}</span></button>`;
+const channel = (c, i) => `<button class="sc ev" style="--i:${i}" data-u="${btoa(c.url)}" data-label="${esc(c.name)}">
+  <span class="gpic logo"><img src="${esc(c.pic)}" alt="" loading="lazy"><span class="tag">LIVE</span></span><span class="n">${esc(c.name)}</span></button>`;
+const face = (k, i) => { const [n, on, u, p, logo] = STREAMERS[k];
+  return `<button class="face${ONAIR.has(k) ? ' on' : ''}" style="--i:${i}" data-u="${btoa(u)}" data-n="${k}" data-kind="streamer"><span class="ring${logo ? ' logo' : ''}"><img src="${p}" alt="">${ONAIR.has(k) ? '<span class="tag">LIVE</span>' : ''}</span><span class="n">${tp(n)}</span><span class="d">${tp(on, { weight: 400 })}</span></button>`; };
+// streamers who are live come first; otherwise the list order (Los Pollos first)
+const faces = () => STREAMERS.map((_, k) => k).sort((a, b) => ONAIR.has(b) - ONAIR.has(a)).map(face).join('');
 const app = ([n, dd, m, u], i) => `<button class="app" style="--i:${i}" data-u="${btoa(u)}" data-n="${i}" data-kind="service" title="${esc(dd)}"><span class="ic"><img src="tv/img/services/${m}.svg" alt=""></span><span class="n">${tp(n)}</span></button>`;
 const shelf = (title, items) => `<section><h2>${title}</h2><button class="arrow l" aria-label="Scroll left">‹</button><div class="strip">${items}</div><button class="arrow r" aria-label="Scroll right">›</button></section>`;
 
@@ -388,17 +382,22 @@ function render() {
     return draw();
   }
   showHero(FEATURED[tab]);
-  const [fl, flogo, fp] = SPORTS[0];
+  const on = LIVE ? LIVE.games.filter(g => g.at <= Date.now()) : [], later = LIVE ? LIVE.games.filter(g => g.at > Date.now()) : [];
+  const top = on[0] || later[0], live = [...ONAIR];
   main.innerHTML = tab === 'live'
-      ? `<section class="feature"><div><div class="eyebrow">${league(fl, flogo)}<span>Live now</span></div><h1>${fl}</h1>
-           <p>${SPORTS.length} sports and ${CHANNELS.length} channels, all live.</p>
-           <button class="btn main" data-u="${btoa(LIVE_SITE)}" data-label="${esc(fl)}">Watch</button></div>
-           <div class="art"><img src="tv/img/sports/${fp}.webp" alt=""><span class="tag">LIVE</span></div></section>
-         ${shelf('Sports', SPORTS.slice(1).map(sport).join(''))}
-         ${shelf('Channels', CHANNELS.map(channel).join(''))}`
+      ? (!LIVE ? `<section class="pagehead"><h1>Live</h1><p>${LIVE === false ? 'Could not load the games. Try again later.' : 'Loading games…'}</p></section>`
+        : `${top ? `<section class="feature"><div><div class="eyebrow"><span>${top.at <= Date.now() ? 'Live now' : 'Next up, ' + when(top.at)}</span><span>· ${esc(top.sport)}</span></div><h1>${esc(top.name)}</h1>
+           <p>${on.length} on now, ${later.length} later today.</p>
+           <button class="btn main" data-u="${btoa(top.url)}" data-label="${esc(top.name)}">Watch</button></div>
+           <div class="art"><img src="${esc(top.pic)}" alt=""><span class="tag">${when(top.at)}</span></div></section>` : `<section class="pagehead"><h1>Live</h1><p>No games today.</p></section>`}
+         ${live.length ? `<section><h2>Streaming now</h2><div class="faces">${live.map(face).join('')}</div></section>` : ''}
+         ${on.length > 1 ? shelf('On now', on.slice(1).map(game).join('')) : ''}
+         ${later.length ? shelf('Later today', later.slice(top === later[0] ? 1 : 0).map(game).join('')) : ''}
+         ${shelf('Sports channels', LIVE.channels.filter(c => c.sports).map(channel).join(''))}
+         ${shelf('TV channels', LIVE.channels.filter(c => !c.sports).map(channel).join(''))}`)
     : tab === 'sites'
       ? `<section class="pagehead"><h1>${tp(d("U29jaWFsIG1lZGlh"))}</h1><p>Each one opens through Tide.</p></section>
-         <section><h2>Streamers</h2><div class="faces">${STREAMERS.map(face).join('')}</div></section>
+         <section><h2>Streamers</h2><div class="faces">${faces()}</div></section>
          <section><h2>Services</h2><div class="apps">${SERVICES.map(app).join('')}</div></section>`
     : CATALOG[tab].map(r => row(...r)).join('');
   draw();
@@ -501,6 +500,43 @@ function tideGet(url) {
   }));
 }
 // a library poster the network won't show: fetched through Tide instead
+async function liveJson(path) {
+  try { const r = await fetch(LIVE_API + path, { signal: AbortSignal.timeout(8000) }); if (r.ok) return await r.json(); } catch (e) {}
+  return JSON.parse(new TextDecoder().decode((await tideGet(LIVE_API + path)).body));
+}
+// "2026-12-13T19:00" in New York time -> ms
+function nyTime(t) {
+  const m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(t || ''); if (!m) return NaN;
+  const utc = Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5]), at = new Date(utc);
+  return utc + (new Date(at.toLocaleString('en-US', { timeZone: 'UTC' })) - new Date(at.toLocaleString('en-US', { timeZone: 'America/New_York' })));
+}
+const livePic = u => !u ? '' : /^https?:/.test(u) ? u : LIVE_SITE + u.replace(/^\//, '');
+async function loadLive() {
+  try {
+    const [ev, ch] = await Promise.all([liveJson('live-upcoming'), liveJson('channels')]);
+    const sport = {}; (ev.genres || []).forEach(g => sport[g.id] = g.name);
+    const sportsCh = new Set((ch.genres || []).filter(g => /sport/i.test(g.name)).map(g => g.id));
+    LIVE = {
+      // the site drops games once they end; its featured one goes first
+      games: (ev.events || []).filter(g => !g.vip && !QUIET_RE.test(g.name)).map(g => ({ name: g.name, sport: sport[g.genre] || 'Sports', at: nyTime(g.time), pic: livePic(g.logo), url: LIVE_SITE + 'watch/' + g.url, top: !!g.featured }))
+        .sort((a, b) => b.top - a.top || a.at - b.at),
+      channels: (ch.channels || []).filter(c => !c.vip && !QUIET_RE.test(c.name)).map(c => ({ name: c.name, pic: livePic(c.logo), url: LIVE_SITE + 'channel/' + c.url, sports: sportsCh.has(c.genre) }))
+    };
+  } catch (e) { LIVE = false; }
+  if (tab === 'live' && results === null) render();
+}
+// who is live: Kick and YouTube pages through Tide, the other site through an open status page
+const ONAIR = new Set();
+const isOn = {
+  k: u => tideGet(d("aHR0cHM6Ly9raWNrLmNvbS9hcGkvdjIvY2hhbm5lbHMv") + u.split('/').pop()).then(r => !!JSON.parse(new TextDecoder().decode(r.body)).livestream),
+  y: u => tideGet(u.replace(/\/live$/, '') + '/live').then(r => /"isLiveNow":true/.test(new TextDecoder().decode(r.body))),
+  t: u => fetch(d("aHR0cHM6Ly9kZWNhcGkubWUvdHdpdGNoL3VwdGltZS8=") + u.split('/').pop()).then(r => r.text()).then(t => !/offline|not found|error|invalid/i.test(t))
+};
+async function checkOnAir() {
+  const was = [...ONAIR].join();
+  await Promise.all(STREAMERS.map(([, , u, , , k], i) => isOn[k](u).then(on => on ? ONAIR.add(i) : ONAIR.delete(i), () => {})));
+  if ([...ONAIR].join() !== was && (tab === 'live' || tab === 'sites') && results === null && $('player').hidden) render();
+}
 document.addEventListener('error', e => {
   const img = e.target;
   if (img.tagName !== 'IMG' || img.dataset.tried || !img.src.startsWith(IMG)) return;
@@ -718,6 +754,8 @@ document.addEventListener('click', e => {
   if (p) play(+p.dataset.a);
 });
 render();
+loadLive(); checkOnAir();
+setInterval(() => { loadLive(); checkOnAir(); }, 5 * 60e3);
 </script>
 </body>
 </html>
