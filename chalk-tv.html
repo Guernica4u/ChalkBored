@@ -121,10 +121,15 @@
   @media (max-width: 760px) { .feature { grid-template-columns: 1fr; } .feature .art { order: -1; } }
   .strip .sc { flex: none; width: 260px; }
   .sc .n { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gpic.logo { background: #f2f2f2; }
-  .gpic.logo img { object-fit: contain; padding: 10% 14%; }
-  .face .ring { position: relative; }
-  .face .ring .tag { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); }
+  .face .tag { margin: -2px 0 4px; }
+  .face .tag.off { visibility: hidden; }
+  .crest { display: flex; align-items: center; justify-content: center; gap: 8%; height: 100%; padding: 0 12%; background: #141414; }
+  .crest img { width: 34%; height: 60%; object-fit: contain; }
+  .crest i { color: var(--pencil); font-style: normal; font-size: .8rem; }
+  .crest b { color: var(--pencil); font-size: .9rem; text-align: center; }
+  .feature .crest { gap: 10%; }
+  .feature .art .crest img { width: 28%; height: 50%; object-fit: contain; }
+  .feature .crest i { font-size: 1.1rem; }
   .face.on .ring { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
   .face, .app, .sc { animation: pop .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 
@@ -195,7 +200,7 @@
   <nav class="nav" id="nav">
     <button data-tab="home" class="on">Home</button>
     <button data-tab="anime" id="nav-anime" aria-label="Anime"></button>
-    <button data-tab="live">Live</button>
+    <button data-tab="live">Live sports</button>
     <button data-tab="sites" id="nav-sites"></button>
   </nav>
   <div id="find">
@@ -269,11 +274,10 @@ function draw() {
 }
 
 /* ---- what's on ---- */
-// live sports and live channels open on this site
-const LIVE_SITE = d("aHR0cHM6Ly90aW0tc3RyZWFtcy5jb20v");
-// games and channels come from the live site's own list (open to any page), New York times
+// live sports open on this site; its list of games is open to any page
+const LIVE_SITE = d("aHR0cHM6Ly9zcG9ydHM0dS5zdC8=");
 const LIVE_API = LIVE_SITE + 'api/';
-let LIVE = null;   // { games: [{ name, sport, at, pic, url }], channels: [{ name, pic, url, sports }] } once loaded
+let LIVE = null;   // [{ name, league, sport, score, logos, url, top }] once loaded: live games that have a stream
 // [name, what it is, logo file in tv/img/services/, address]
 const SERVICES = [
   [d("WW91VHViZQ=="), 'Videos, shorts and live streams', 's01', d("aHR0cHM6Ly93d3cueW91dHViZS5jb20v")],
@@ -341,14 +345,12 @@ function libSearch(q) {
 const tile = (a, i) => { const { s, w, kind } = ALL[a];
   return `<button class="tile" style="--i:${i}" data-a="${a}"><span class="pic">${pic(w) ? `<img src="${esc(pic(w))}" alt="" loading="lazy">` : ''}</span><span class="body"><span class="t">${tp(ALL[a].t)}</span><span class="s">${kind} · ${esc(s)}</span></span></button>`; };
 const row = (title, kind, items) => `<section><h2>${title}</h2><button class="arrow l" aria-label="Scroll left">‹</button><div class="strip">${items.map(([, , w], i) => tile(byW(w), i)).join('')}</div><button class="arrow r" aria-label="Scroll right">›</button></section>`;
-const when = at => at <= Date.now() ? 'LIVE' : new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const game = (g, i) => `<button class="sc ev" style="--i:${i}" data-u="${btoa(g.url)}" data-label="${esc(g.name)}">
-  <span class="gpic"><img src="${esc(g.pic)}" alt="" loading="lazy"><span class="tag">${when(g.at)}</span></span>
-  <span class="n">${esc(g.name)}</span><span class="d">${esc(g.sport)}</span></button>`;
-const channel = (c, i) => `<button class="sc ev" style="--i:${i}" data-u="${btoa(c.url)}" data-label="${esc(c.name)}">
-  <span class="gpic logo"><img src="${esc(c.pic)}" alt="" loading="lazy"><span class="tag">LIVE</span></span><span class="n">${esc(c.name)}</span></button>`;
+const crest = g => `<span class="crest">${g.logos.length ? g.logos.map(l => `<img src="${esc(l)}" alt="" loading="lazy">`).join('<i>vs</i>') : `<b>${esc(g.league)}</b>`}</span>`;
+const game = (g, i) => `<button class="sc ev" style="--i:${i}" data-live data-u="${btoa(g.url)}" data-label="${esc(g.name)}">
+  <span class="gpic">${crest(g)}<span class="tag">LIVE</span>${g.score ? `<span class="eyes">${esc(g.score)}</span>` : ''}</span>
+  <span class="n">${esc(g.name)}</span><span class="d">${esc(g.league)}</span></button>`;
 const face = (k, i) => { const [n, on, u, p, logo] = STREAMERS[k];
-  return `<button class="face${ONAIR.has(k) ? ' on' : ''}" style="--i:${i}" data-u="${btoa(u)}" data-n="${k}" data-kind="streamer"><span class="ring${logo ? ' logo' : ''}"><img src="${p}" alt="">${ONAIR.has(k) ? '<span class="tag">LIVE</span>' : ''}</span><span class="n">${tp(n)}</span><span class="d">${tp(on, { weight: 400 })}</span></button>`; };
+  return `<button class="face${ONAIR.has(k) ? ' on' : ''}" style="--i:${i}" data-u="${btoa(u)}" data-n="${k}" data-kind="streamer"><span class="ring${logo ? ' logo' : ''}"><img src="${p}" alt=""></span><span class="tag${ONAIR.has(k) ? '' : ' off'}">LIVE</span><span class="n">${tp(n)}</span><span class="d">${tp(on, { weight: 400 })}</span></button>`; };
 // streamers who are live come first; otherwise the list order (Los Pollos first)
 const faces = () => STREAMERS.map((_, k) => k).sort((a, b) => ONAIR.has(b) - ONAIR.has(a)).map(face).join('');
 const app = ([n, dd, m, u], i) => `<button class="app" style="--i:${i}" data-u="${btoa(u)}" data-n="${i}" data-kind="service" title="${esc(dd)}"><span class="ic"><img src="tv/img/services/${m}.svg" alt=""></span><span class="n">${tp(n)}</span></button>`;
@@ -382,19 +384,16 @@ function render() {
     return draw();
   }
   showHero(FEATURED[tab]);
-  const on = LIVE ? LIVE.games.filter(g => g.at <= Date.now()) : [], later = LIVE ? LIVE.games.filter(g => g.at > Date.now()) : [];
-  const top = on[0] || later[0], live = [...ONAIR];
+  const top = LIVE && LIVE[0], bySport = {};
+  if (LIVE) LIVE.slice(1).forEach(g => (bySport[g.sport] = bySport[g.sport] || []).push(g));
   main.innerHTML = tab === 'live'
-      ? (!LIVE ? `<section class="pagehead"><h1>Live</h1><p>${LIVE === false ? 'Could not load the games. Try again later.' : 'Loading games…'}</p></section>`
-        : `${top ? `<section class="feature"><div><div class="eyebrow"><span>${top.at <= Date.now() ? 'Live now' : 'Next up, ' + when(top.at)}</span><span>· ${esc(top.sport)}</span></div><h1>${esc(top.name)}</h1>
-           <p>${on.length} on now, ${later.length} later today.</p>
-           <button class="btn main" data-u="${btoa(top.url)}" data-label="${esc(top.name)}">Watch</button></div>
-           <div class="art"><img src="${esc(top.pic)}" alt=""><span class="tag">${when(top.at)}</span></div></section>` : `<section class="pagehead"><h1>Live</h1><p>No games today.</p></section>`}
-         ${live.length ? `<section><h2>Streaming now</h2><div class="faces">${live.map(face).join('')}</div></section>` : ''}
-         ${on.length > 1 ? shelf('On now', on.slice(1).map(game).join('')) : ''}
-         ${later.length ? shelf('Later today', later.slice(top === later[0] ? 1 : 0).map(game).join('')) : ''}
-         ${shelf('Sports channels', LIVE.channels.filter(c => c.sports).map(channel).join(''))}
-         ${shelf('TV channels', LIVE.channels.filter(c => !c.sports).map(channel).join(''))}`)
+      ? (!top ? `<section class="pagehead"><h1>Live sports</h1><p>${LIVE === false ? 'Could not load the games. Try again later.' : LIVE ? 'No games are on right now.' : 'Loading games…'}</p></section>`
+        : `<section class="feature"><div><div class="eyebrow"><span>Live now</span><span>· ${esc(top.league)}</span></div><h1>${esc(top.name)}</h1>
+           <p>${top.score ? esc(top.score) + ' · ' : ''}${LIVE.length} games on now.</p>
+           <button class="btn main" data-live data-u="${btoa(top.url)}" data-label="${esc(top.name)}">Watch</button></div>
+           <div class="art">${crest(top)}<span class="tag">LIVE</span></div></section>
+         ${LIVE.some(g => g.top) ? shelf('Popular', LIVE.slice(1).filter(g => g.top).map(game).join('')) : ''}
+         ${Object.entries(bySport).sort((a, b) => b[1].length - a[1].length).map(([sp, gs]) => shelf(esc(sp), gs.map(game).join(''))).join('')}`)
     : tab === 'sites'
       ? `<section class="pagehead"><h1>${tp(d("U29jaWFsIG1lZGlh"))}</h1><p>Each one opens through Tide.</p></section>
          <section><h2>Streamers</h2><div class="faces">${faces()}</div></section>
@@ -504,26 +503,20 @@ async function liveJson(path) {
   try { const r = await fetch(LIVE_API + path, { signal: AbortSignal.timeout(8000) }); if (r.ok) return await r.json(); } catch (e) {}
   return JSON.parse(new TextDecoder().decode((await tideGet(LIVE_API + path)).body));
 }
-// "2026-12-13T19:00" in New York time -> ms
-function nyTime(t) {
-  const m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(t || ''); if (!m) return NaN;
-  const utc = Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5]), at = new Date(utc);
-  return utc + (new Date(at.toLocaleString('en-US', { timeZone: 'UTC' })) - new Date(at.toLocaleString('en-US', { timeZone: 'America/New_York' })));
-}
-const livePic = u => !u ? '' : /^https?:/.test(u) ? u : LIVE_SITE + u.replace(/^\//, '');
 async function loadLive() {
   try {
-    const [ev, ch] = await Promise.all([liveJson('live-upcoming'), liveJson('channels')]);
-    const sport = {}; (ev.genres || []).forEach(g => sport[g.id] = g.name);
-    const sportsCh = new Set((ch.genres || []).filter(g => /sport/i.test(g.name)).map(g => g.id));
-    LIVE = {
-      // the site drops games once they end; its featured one goes first
-      games: (ev.events || []).filter(g => !g.vip && !QUIET_RE.test(g.name)).map(g => ({ name: g.name, sport: sport[g.genre] || 'Sports', at: nyTime(g.time), pic: livePic(g.logo), url: LIVE_SITE + 'watch/' + g.url, top: !!g.featured }))
-        .sort((a, b) => b.top - a.top || a.at - b.at),
-      channels: (ch.channels || []).filter(c => !c.vip && !QUIET_RE.test(c.name)).map(c => ({ name: c.name, pic: livePic(c.logo), url: LIVE_SITE + 'channel/' + c.url, sports: sportsCh.has(c.genre) }))
-    };
+    const [live, ok, pop] = await Promise.all([liveJson('events/live'), liveJson('events/watchable'), liveJson('events/popular')]);
+    const has = new Set((ok.data || []).map(x => x.id)), rank = new Map((pop.data || []).map((slug, i) => [slug, i]));
+    const word = s => (s || '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    LIVE = (live.data || [])
+      // only games the site has a stream for (it lists them under any of their ids)
+      .filter(g => [g.id, ...Object.entries(g.ids || {}).map(([k, v]) => k + ':' + v)].some(id => has.has(id)) && !QUIET_RE.test(g.name))
+      .map(g => ({ name: g.name, league: (g.league && g.league.name) || word(g.sport), sport: word(g.sport), url: LIVE_SITE + 'play/' + g.slug, top: rank.has(g.slug), r: rank.has(g.slug) ? rank.get(g.slug) : 1e9,
+        logos: (g.competitors || []).map(c => c.logo).filter(Boolean).slice(0, 2),
+        score: (g.competitors || []).length === 2 && g.competitors.every(c => c.score != null && c.score !== '') ? g.competitors.map(c => c.score).join(' – ') : '' }))
+      .sort((a, b) => a.r - b.r);
   } catch (e) { LIVE = false; }
-  if (tab === 'live' && results === null) render();
+  if (tab === 'live' && results === null && $('player').hidden) render();
 }
 // who is live: Kick and YouTube pages through Tide, the other site through an open status page
 const ONAIR = new Set();
@@ -535,7 +528,7 @@ const isOn = {
 async function checkOnAir() {
   const was = [...ONAIR].join();
   await Promise.all(STREAMERS.map(([, , u, , , k], i) => isOn[k](u).then(on => on ? ONAIR.add(i) : ONAIR.delete(i), () => {})));
-  if ([...ONAIR].join() !== was && (tab === 'live' || tab === 'sites') && results === null && $('player').hidden) render();
+  if ([...ONAIR].join() !== was && tab === 'sites' && results === null && $('player').hidden) render();
 }
 document.addEventListener('error', e => {
   const img = e.target;
@@ -556,7 +549,26 @@ function tideFrame(url) {
 }
 function clearStage() { clearInterval(watcher); $('p-stage').innerHTML = ''; $('p-status').hidden = true; }
 function openPlayer(label) { textPic($('p-title'), label); $('p-next').hidden = false; $('player').hidden = false; document.body.style.overflow = 'hidden'; showBar(); }
-function openTide(url, label) { clearStage(); openPlayer(label); $('p-next').hidden = true; tideFrame(url).classList.add('shown'); hideBar(2500); }
+function openTide(url, label, live) {
+  clearStage(); openPlayer(label); $('p-next').hidden = true;
+  const f = tideFrame(url); f.classList.add('shown'); hideBar(2500);
+  if (live) liveServers(f);
+}
+// a live game: the site's first server often stalls through Tide, so after 12 s without
+// a picture press its next server; once one plays, fill the screen with it
+function liveServers(f) {
+  let waited = 0, tries = 0;
+  const t = setInterval(() => {
+    if (!f.isConnected) return clearInterval(t);
+    let docs = []; try { docs = siteDocs(f); } catch (e) {}
+    if (docs.some(dd => [...dd.querySelectorAll('video')].some(v => v.readyState >= 3 && v.videoWidth))) { clearInterval(t); try { fill(f, true); } catch (e) {} return; }
+    if ((waited += 2) < 12 || !docs[0]) return;
+    const list = [...docs[0].querySelectorAll('button')].filter(b => /^Server \d+\D/.test(b.textContent.trim()) && !/\d+\/\d+$/.test(b.textContent.trim()));
+    const now = list.findIndex(b => /Playing/.test(b.textContent)), next = list[now + 1];
+    if (!next || ++tries > 6) return clearInterval(t);
+    next.click(); waited = 0;
+  }, 2000);
+}
 // The page can't see the mouse over the site (it's in a frame), so a thin strip along the top brings the bar back.
 function showBar() { clearTimeout(showBar.timer); $('player').classList.remove('idle'); }
 function hideBar(ms = 700) { clearTimeout(showBar.timer); showBar.timer = setTimeout(() => { if ($('p-status').hidden) $('player').classList.add('idle'); }, ms); }
@@ -674,10 +686,11 @@ function play(a, from = 0) {
   }, 1000);
 }
 // Makes the part of the site that holds the film (its player, or the frame it plays in) fill the whole screen.
-function fill(frame) {
+// live: a live stream has no real length, so any video showing a picture counts
+function fill(frame, live) {
   const top = siteDocs(frame)[0];
   if (!top) return;
-  const long = v => v.duration > 600;
+  const long = live ? v => v.videoWidth > 0 : v => v.duration > 600;
   const holds = f => { try { const dd = f.contentDocument; return !!dd && ([...dd.querySelectorAll('video')].some(long) || [...dd.querySelectorAll('iframe')].some(holds)); } catch (e) { return false; } };
   // the biggest one on screen (sites keep hidden spare players too)
   const area = n => { const q = n.getBoundingClientRect(); return q.width * q.height; };
@@ -748,7 +761,7 @@ document.addEventListener('click', e => {
   if (u) {
     playing = null;
     const label = u.dataset.label || (u.dataset.kind === 'service' ? SERVICES : STREAMERS)[+u.dataset.n][0];
-    return openTide(atob(u.dataset.u), label);
+    return openTide(atob(u.dataset.u), label, 'live' in u.dataset);
   }
   const p = e.target.closest('#main [data-a], #hero [data-a]');
   if (p) play(+p.dataset.a);
