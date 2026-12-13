@@ -202,6 +202,10 @@ engine.then(() => { if (framed) try { window.parent.postMessage({ tide: 'ready' 
 /* Firefox can't hand a stream between pages, so there each answer goes over whole */
 const CHUNK = 4 * 1024 * 1024;
 const MEDIA_FILE = /\.(mp4|m4v|webm|mov|ogv|mp3|m4a|ogg|oga|wav|flac|opus)$/i;
+/* Ad and tracking networks: every request goes the long way through a tide server, and one ad
+   script can pull in hundreds more (Krillion's: ~500), which slows the site's own requests and
+   its animation. They get an empty answer instead. */
+const ADS = /(^|\.)(doubleclick\.net|googlesyndication\.com|googletagservices\.com|googletagmanager\.com|google-analytics\.com|googleadservices\.com|adservice\.google\.com|2mdn\.net|mediavine\.com|pubnation\.com|journeymv\.com|pubmatic\.com|rubiconproject\.com|amazon-adsystem\.com|adnxs\.com|criteo\.(com|net)|openx\.net|casalemedia\.com|indexww\.com|3lift\.com|yellowblue\.io|admanmedia\.com|onetag-sys\.com|creativecdn\.com|sharethrough\.com|smartadserver\.com|adsrvr\.org|teads\.tv|lijit\.com|sovrn\.com|gumgum\.com|bidswitch\.net|yieldmo\.com|media\.net|contextweb\.com|sonobi\.com|33across\.com|id5-sync\.com|adform\.net|rlcdn\.com|demdex\.net|everesttech\.net|bluekai\.com|crwdcntrl\.net|doubleverify\.com|adsafeprotected\.com|moatads\.com|scorecardresearch\.com|quantserve\.com|taboola\.com|outbrain\.com|mgid\.com|connatix\.com|hotjar\.com|clarity\.ms|ezoic\.net|adsco\.re|btloader\.com|liadm\.com|tapad\.com|smilewanted\.com|richaudience\.com|seedtag\.com|e-planning\.net|risecodes\.com|ad\.gt|omnitagjs\.com|sitescout\.com|mathtag\.com|agkn\.com|turn\.com|exelator\.com|eyeota\.net|dotomi\.com|zeotap\.com|lkqd\.net|springserve\.com|undertone\.com|kargo\.com|nativo\.com|adition\.com|imrworldwide\.com)$/i;
 const moved = new Map();   // a video's address -> where it redirected
 const warming = new Set();
 /* While the player page sets up, ask for the file's first byte: the connections are open and any
@@ -372,6 +376,7 @@ function frameFor(t) {
   Tap.tap(f.hooks.fetch.request, (ctx, props) => {
     const dest = ctx.parsed.destination || ctx.request.rawDestination;
     const url = String(props.url);
+    if (ADS.test(new URL(url).hostname)) { props.earlyResponse = new Response(null, { status: 204 }); return; }
     /* A video or song opened as a page: answer with a small player page right here. Otherwise the
        page request downloads the whole file while the player asks for it again on a second connection. */
     if ((dest === 'document' || dest === 'iframe') && MEDIA_FILE.test(new URL(url).pathname)) {
