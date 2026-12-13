@@ -129,13 +129,6 @@
   .chan:hover { background: #1f1f1f; transform: translateY(-3px); }
   .chan .cn { font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; }
   .chan .tag { position: absolute; left: 12px; top: 12px; }
-  .offline { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px var(--pad) 10px; }
-  .person { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: var(--r); background: none; text-align: left; transition: background-color .15s; }
-  .offline .person { width: auto; padding-right: 18px; background: #141414; }
-  .person:hover { background: #1c1c1c; }
-  .person .dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); flex: none; }
-  .person > span:nth-child(2) { min-width: 0; }
-  .person .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .services { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 4px var(--pad) 10px 0; }
   @media (max-width: 1000px) { .services { grid-template-columns: repeat(2, 1fr); } }
   .service { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 18px; border: 0; border-radius: var(--r); background: #161616; text-align: left; transition: background-color .2s, transform .2s; }
@@ -144,14 +137,13 @@
   .service .sm img { width: 24px; height: 24px; }
   .service .n { font-size: 1.1rem; }
   .service .go { margin-top: 12px; font-size: .78rem; font-weight: 700; color: var(--ink); border-bottom: 1px solid var(--pencil); }
-  .split { display: grid; grid-template-columns: 270px 1fr; gap: 10px; align-items: start; }
-  .split aside { position: sticky; top: 10px; padding: 18px 0 16px var(--pad); }
-  .split aside h2 { padding: 0 0 0 8px; }
-  .split > div { min-width: 0; }
-  .split .streams { padding-left: 0; }
-  .split section h2 { padding-left: 0; }
-  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } .split aside { position: static; padding-right: var(--pad); } .split > div { padding-left: var(--pad); } }
-  .stream, .chan, .person, .service, .sc { animation: pop .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px var(--pad); align-items: start; padding: 0 var(--pad); }
+  @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
+  .split section { min-width: 0; }
+  .split h2, .split .streams, .split .services { padding-left: 0; padding-right: 0; }
+  .split .streams { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .split .services { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .stream, .chan, .service, .sc { animation: pop .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 
   footer { padding: 40px var(--pad) 60px; color: var(--pencil); font-size: .8rem; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--paper-2); font-size: .9rem; z-index: 9; }
@@ -371,7 +363,6 @@ const avatar = p => `<span class="av"><img src="${p}" alt=""></span>`;
 const card = ([n, on, u, p, logo], i) => `<button class="stream" style="--i:${i}" data-u="${btoa(u)}" data-n="${i}" data-kind="streamer">
   <span class="shot${logo ? ' logo' : ''}"><img src="${p}" alt=""></span>
   <span class="info">${avatar(p)}<span><span class="n">${tp(n)}</span><span class="d">${tp(on, { weight: 400 })}</span></span></span></button>`;
-const person = ([n, on, u, p], i) => `<button class="person" style="--i:${i}" data-u="${btoa(u)}" data-n="${i}" data-kind="streamer">${avatar(p)}<span><span class="n">${tp(n)}</span><span class="d">${tp(on, { weight: 400 })}</span></span></button>`;
 const league = (name, logo) => logo ? `<img class="lg" src="tv/img/sports/${logo}.svg" alt="">` : `<span class="lg txt">${name}</span>`;
 const sport = ([lg, logo, p], i) => `<button class="sc ev" style="--i:${i}" data-u="${btoa(LIVE_SITE)}" data-label="${esc(lg)}">
   <span class="gpic"><img src="tv/img/sports/${p}.webp" alt="" loading="lazy"><span class="tag">LIVE</span></span>
@@ -408,14 +399,13 @@ function render() {
   }
   showHero(FEATURED[tab]);
   main.innerHTML = tab === 'live'
-      ? `<section class="pagehead"><h1>Live</h1><p>${SPORTS.length} sports, ${CHANNELS.length} channels, ${STREAMERS.length} streamers</p></section>
+      ? `<section class="pagehead"><h1>Live</h1><p>${SPORTS.length} sports, ${CHANNELS.length} channels</p></section>
          <section><h2>Live sports</h2><div class="scs">${SPORTS.map(sport).join('')}</div></section>
-         <section><h2>Live channels</h2><div class="chans">${CHANNELS.map(channel).join('')}</div></section>
-         <section><h2>Streamers</h2><div class="streams small">${STREAMERS.map(card).join('')}</div></section>`
+         <section><h2>Live channels</h2><div class="chans">${CHANNELS.map(channel).join('')}</div></section>`
     : tab === 'sites'
-      ? `<section class="pagehead"><h1>${tp(d("U29jaWFsIG1lZGlh"))}</h1><p>${SERVICES.length} services. Each one opens through Tide.</p></section>
-         <div class="split"><aside><h2>Streamers</h2>${STREAMERS.map(person).join('')}</aside>
-         <div><section><div class="services">${SERVICES.map(service).join('')}</div></section></div></div>`
+      ? `<section class="pagehead"><h1>${tp(d("U29jaWFsIG1lZGlh"))}</h1><p>${STREAMERS.length} streamers and ${SERVICES.length} services. Each one opens through Tide.</p></section>
+         <div class="split"><section><h2>Streamers</h2><div class="streams small">${STREAMERS.map(card).join('')}</div></section>
+         <section><h2>Services</h2><div class="services">${SERVICES.map(service).join('')}</div></section></div>`
     : CATALOG[tab].map(r => row(...r)).join('');
   draw();
 }
