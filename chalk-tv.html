@@ -238,7 +238,7 @@
 
 <main id="main"></main>
 <footer>Everything opens through Tide.</footer>
-<div id="player" hidden><div class="bar"><b id="p-title"></b><button class="btn" id="p-close">Close</button></div><div id="p-hot"></div><div id="p-stage"></div><div id="p-status" hidden></div></div>
+<div id="player" hidden><div class="bar"><b id="p-title"></b><button class="btn" id="p-next" hidden>Next source</button><button class="btn" id="p-close">Close</button></div><div id="p-hot"></div><div id="p-stage"></div><div id="p-status" hidden></div></div>
 
 <script src="tv/catalog.js"></script>
 <script src="tv/posters.js" onerror="window.POSTERS = {}"></script>
@@ -535,8 +535,8 @@ function tideFrame(url) {
   return f;
 }
 function clearStage() { clearInterval(watcher); $('p-stage').innerHTML = ''; $('p-status').hidden = true; }
-function openPlayer(label) { textPic($('p-title'), label); $('player').hidden = false; document.body.style.overflow = 'hidden'; showBar(); }
-function openTide(url, label) { clearStage(); openPlayer(label); tideFrame(url).classList.add('shown'); hideBar(2500); }
+function openPlayer(label) { textPic($('p-title'), label); $('p-next').hidden = false; $('player').hidden = false; document.body.style.overflow = 'hidden'; showBar(); }
+function openTide(url, label) { clearStage(); openPlayer(label); $('p-next').hidden = true; tideFrame(url).classList.add('shown'); hideBar(2500); }
 // The page can't see the mouse over the site (it's in a frame), so a thin strip along the top brings the bar back.
 function showBar() { clearTimeout(showBar.timer); $('player').classList.remove('idle'); }
 function hideBar(ms = 700) { clearTimeout(showBar.timer); showBar.timer = setTimeout(() => { if ($('p-status').hidden) $('player').classList.add('idle'); }, ms); }
@@ -554,17 +554,19 @@ function siteDocs(frame) {
   return out;
 }
 
-/* Films, shows and anime: five sites tried in this order, each by the title's TMDB id (tv/tmdb.js).
+/* Films, shows and anime: seven sites tried in this order, each by the title's TMDB id (tv/tmdb.js).
    [name, front page, the title's watch page there]. Opened straight in Tide, some of their watch pages
    come up empty; reached by a link from their front page they play. So: front page, then the link. */
 const slug = t => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const SOURCES = [
   [d("UmFjeg=="), d("aHR0cHM6Ly93d3cucmFjei50by8="), (type, id) => type === 'movie' ? `/movie/${id}?play=true` : `/tv/${id}/1/1?play=true`],
   // true: it shows the film small inside its page, so the player is made to fill the screen once it plays
+  [d("Q25v"), d("aHR0cHM6Ly9jbm8udG8v"), (type, id, t) => type === 'movie' ? `/watch/${id}-${slug(t)}` : `/watch/show/${id}-${slug(t)}/1/1`],
   [d("VnVtZXRv"), d("aHR0cHM6Ly92dW1ldG8ubGl2ZS8="), (type, id) => `#/watch/${type === 'movie' ? 'movies' : 'series'}/${id}?type=${type}&season=1&episode=1`, true],
   [d("Q2F0ZmxpeA=="), d("aHR0cHM6Ly9jYXRmbGl4Lm1vdi8="), (type, id, t) => `/media/tmdb-${type}-${id}-${slug(t)}`],
   [d("Vml2YXJpdW0="), d("aHR0cHM6Ly92aXZhcml1bS5zdC8="), (type, id, t) => `/${type === 'movie' ? 'm' : 's'}/${slug(t)}-${id}?w=1`],
-  [d("Rmx5c3RyZWFt"), d("aHR0cHM6Ly9mbHlzdHJlYW0ubmV0Lw=="), (type, id) => `/${type}/${id}?play=1`]
+  [d("Rmx5c3RyZWFt"), d("aHR0cHM6Ly9mbHlzdHJlYW0ubmV0Lw=="), (type, id) => `/${type}/${id}?play=1`],
+  [d("QWV0aGVy"), d("aHR0cHM6Ly9hZXRoZXIuc3Qv"), (type, id, t) => `/media/tmdb-${type}-${id}-${slug(t)}`]
 ];
 const NO_STREAM = /isn.t available|not available|no (working )?(streams?|sources?|servers?|results)|something went wrong|not found|couldn.t (load|find)/i;
 // 'playing' = a film or episode long enough not to be a trailer. 'dead' = the site's own page says it
@@ -608,8 +610,9 @@ function step(x, id, t) {
 // most: all four at once slowed each one down so much that working ones timed out); one that fails is
 // replaced at once. Shows the first in order that plays; if a later one plays first, those ahead of it
 // get 6 more seconds, unless they have already tried for 20.
-// a is an ALL index, or a spot Home saved from "chalk-tv.continue" ({ key, title })
-function play(a) {
+// a is an ALL index, or a spot Home saved from "chalk-tv.continue" ({ key, title }); from: the first source to try
+let race = null;   // the sources being tried now
+function play(a, from = 0) {
   if (typeof a === 'object') { a = ALL.findIndex(x => a && (x.w === a.key || x.t === a.title)); if (a < 0) return; }
   const { t, w } = ALL[a];
   clearStage(); openPlayer(t);
@@ -617,7 +620,8 @@ function play(a) {
   const id = TMDB[w];
   if (!id) return noSources();
   let ticks = 0, firstWin = 0, lastStart = 0;
-  const tests = SOURCES.map((_, i) => ({ i, f: null, state: 'waiting', secs: 0, shown: 0, boot: 0, retries: 0, at: 0 }));
+  const tests = race = SOURCES.map((_, i) => ({ i, f: null, state: 'waiting', secs: 0, shown: 0, boot: 0, retries: 0, at: 0 })).filter(x => x.i >= from);
+  if (!tests.length) return noSources();
   const WORD = { waiting: 'Up next', testing: 'Testing', failed: 'Failed', playing: 'Works' };
   const startMore = () => {
     const busy = tests.filter(o => o.state === 'testing').length, next = tests.find(o => o.state === 'waiting');
@@ -706,9 +710,16 @@ function statusCard(a, body, eyebrow = 'Finding a source') {
   $('p-status').hidden = false;
 }
 function noSources() {
-  clearStage();
+  clearStage(); $('p-next').hidden = true;
   statusCard(playing.a, '<p class="none">No sources are showing this.</p>', 'Nothing found');
 }
+// Next source: while sources are being tried, gives up on the one ahead; once one plays, tries the ones after it
+$('p-next').onclick = () => {
+  if (!playing) return;
+  const ahead = $('p-status').hidden ? null : race && race.find(x => x.state === 'testing');
+  if (ahead) { ahead.state = 'failed'; return; }
+  play(playing.a, playing.at + 1);
+};
 $('p-close').onclick = () => { clearStage(); document.body.classList.remove('playing'); $('player').hidden = true; document.body.style.overflow = ''; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('player').hidden) $('p-close').click(); });
 
