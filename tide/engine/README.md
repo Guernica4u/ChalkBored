@@ -25,3 +25,7 @@ streamed. Search it for `}, 10);`.
 And in `net.js`, libcurl.js's wasm is no longer inside the file as base64: it is `net.wasm`
 next to it, loaded by a `load_wasm(scriptDirectory + "net.wasm")` call before `return api;`.
 The browser compiles it while it downloads and keeps the compiled copy.
+
+And in `net.js`, requests get an `Accept-Language` header (from `navigator.languages`) when the
+page didn't set one. A browser adds it itself, so pages never do; without it some sites' APIs turn
+the request away (a film site's stream lookup answered 403 until it was added). Search it for `Tide: a browser adds`.

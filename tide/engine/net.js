@@ -6452,6 +6452,9 @@ var LibcurlClient = class {
     for (let [key, value] of headers) {
       headersObj[key] = value;
     }
+    // Tide: a browser adds Accept-Language itself, so pages never set it; some sites turn away requests without it
+    if (!Object.keys(headersObj).some((k) => k.toLowerCase() === "accept-language"))
+      headersObj["Accept-Language"] = (self.navigator && navigator.languages && navigator.languages.length ? navigator.languages.slice(0, 3).map((l, i) => i ? l + ";q=" + (1 - i / 10) : l).join(",") : "en-US,en;q=0.9");
     let payload = await this.session.fetch(remote.href, {
       method,
       headers: headersObj,
