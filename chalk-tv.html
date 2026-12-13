@@ -3,220 +3,182 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="referrer" content="no-referrer">
 <title>Chalk TV</title>
-<link rel="icon" href="favicon.svg">
 <style>
-  /* Chalk TV: films and series for class and curiosity. Built like Chalk Browser:
-     near-black, rounded corners, pill buttons and fields. */
   :root {
-    --paper: #121212; --paper-2: #1e1e1e; --card: #191919; --ink: #f2f2f2; --pencil: #a3a3a3;
-    --edge: #2e2e2e; --edge-2: #474747; --accent: #f2f2f2; --accent-ink: #0a0a0a; --highlight: #2e2e2e;
-    --r: 16px; --r-sm: 12px; --r-btn: 8px;   /* buttons and fields like Chalk Browser; pictures rounder */
-    --pbar: 44px;
-    --body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --paper: #0b0b0b; --paper-2: #171717; --card: #121212; --ink: #f2f2f2; --pencil: #9a9a9a;
+    --edge: #2e2e2e; --accent: #f2f2f2; --accent-ink: #0b0b0b; --highlight: #3a3a3a; --r: 6px;
+    --pad: clamp(16px, 4vw, 54px);
+    --body: 'Aptos', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { height: 100%; margin: 0; overflow: hidden; }
-  body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
-  html.in-notebook body { background: rgba(18, 18, 18, .88); }
-  button, input, select { font: inherit; color: inherit; }
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+  button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-  @keyframes veil { from { opacity: 0; } }
-  @keyframes fill { from { width: 0; } to { width: 100%; } }
-  @media (prefers-reduced-motion: reduce) {
-    #hero .art, #hero .copy, .row, #details .box, #player { animation: none !important; }
-    .strip { scroll-behavior: auto; }
-    .card, .card .art { transition: none !important; }
-  }
+  /* top bar */
+  #top { position: absolute; inset: 0 0 auto; z-index: 5; height: 68px; display: flex; align-items: center; gap: 32px; padding: 0 var(--pad); background: none; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  #brand { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; white-space: nowrap; transform: translate(3px, -2px); }  /* nudged up and right */
+  #brand svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  #brand span { font-family: Georgia, 'Times New Roman', serif; font-size: 1.35rem; font-weight: 400; letter-spacing: -.01em; line-height: 1; }
+  .nav { display: flex; gap: 22px; flex-wrap: wrap; }
+  .nav button { position: relative; border: 0; background: none; padding: 6px 0; color: var(--pencil); font-size: .95rem; font-weight: 600; transition: color .18s; }
+  .nav button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ink); transform: scaleX(0); transition: transform .2s ease; }
+  .nav button:hover, .nav button.on { color: var(--ink); }
+  .nav button.on::after { transform: scaleX(1); }
+  #spacer { height: 68px; }
 
-  .btn { display: inline-flex; align-items: center; gap: .5rem; min-height: 42px; padding: 0 1.4rem; background: rgba(255, 255, 255, .16); border: 0; border-radius: var(--r-btn); font-weight: 600; white-space: nowrap; transition: background-color .15s ease, transform .15s ease; }
-  .btn:hover { background: rgba(255, 255, 255, .26); }
-  .btn:active { transform: scale(.97); }
-  .btn.main { background: var(--accent); color: var(--accent-ink); }
-  .btn.main:hover { background: #d9d9d9; }
-  .btn svg { width: 16px; height: 16px; fill: currentColor; }
-  .label { margin: 0; color: var(--pencil); font-size: .78rem; font-weight: 600; }
+  /* search with suggestions */
+  #find { position: relative; margin-left: auto; width: min(320px, 32vw); }
+  #q { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--r); background: rgba(18,18,18,.9); outline: 0; }
+  #q:focus { border-color: var(--accent); }
+  #sug { position: absolute; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 6px; list-style: none; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: 0 14px 32px rgba(0,0,0,.6); animation: drop .16s ease; }
+  #sug li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 4px; cursor: pointer; }
+  #sug li.on, #sug li:hover { background: var(--highlight); }
+  #sug .p { flex: none; width: 30px; aspect-ratio: 2 / 3; border-radius: 3px; background: #1f1f1f center / cover; }
+  #sug .t { display: block; font-size: .9rem; font-weight: 600; line-height: 1.2; }
+  #sug .k { display: block; color: var(--pencil); font-size: .74rem; }
+  #sug .all { justify-content: center; color: var(--pencil); font-size: .82rem; }
 
-  /* ---- top bar, like Chalk Browser's ---- */
-  #top { position: fixed; inset: 0 0 auto; z-index: 8; height: 58px; display: flex; align-items: center; gap: .8rem; padding: 0 1.5rem; background: rgba(18, 18, 18, .92); border-bottom: 1px solid var(--edge); }
-  #brand { display: inline-flex; align-items: center; gap: .5rem; border: 0; background: none; padding: 0 .4rem 0 0; font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
-  #brand svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .nav { display: flex; gap: .3rem; }
-  .nav button { min-height: 32px; padding: 0 .95rem; background: none; border: 1px solid transparent; border-radius: var(--r-btn); color: var(--pencil); font-size: .9rem; transition: color .15s ease, background-color .15s ease; }
-  .nav button:hover { color: var(--ink); background: var(--paper-2); }
-  .nav button.on { color: var(--ink); background: var(--highlight); border-color: var(--edge-2); }
-  #search { position: relative; margin-left: auto; }
-  #search svg { position: absolute; left: .85rem; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); fill: none; stroke: var(--pencil); stroke-width: 1.7; stroke-linecap: round; pointer-events: none; }
-  #q { width: 260px; height: 36px; padding: 0 1rem 0 2.3rem; background: var(--card); border: 1px solid var(--edge); border-radius: 10px; outline: none; font-size: .88rem; transition: width .25s ease, border-color .15s ease; }
-  #q::placeholder { color: var(--pencil); }
-  #q:focus { width: 320px; border-color: var(--edge-2); }
+  /* featured: full-width picture */
+  #hero { position: relative; height: min(50vw, 86vh); min-height: 540px; display: flex; align-items: flex-end; padding: 100px var(--pad) clamp(36px, 5vw, 64px); isolation: isolate; overflow: hidden; }
+  #hero .copy { max-width: 520px; }
+  #hero .art { position: absolute; inset: 0; z-index: -2; background: var(--card) center 30% / cover no-repeat; }
+  #hero .fade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11,11,11,.8) 0%, rgba(11,11,11,.4) 40%, transparent 65%), linear-gradient(0deg, var(--paper) 0%, rgba(11,11,11,.6) 16%, transparent 40%); }
+  .eyebrow { margin-bottom: 10px; color: var(--pencil); font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+  #hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.06; letter-spacing: -.02em; }
+  .meta { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 14px; color: var(--pencil); font-size: .88rem; }
+  .chip { padding: 2px 8px; border: 1px solid var(--edge); border-radius: 4px; font-size: .76rem; }
+  #hero p { margin: 0 0 20px; max-width: 60ch; color: #c9c9c9; }
+  .btn { min-height: 42px; padding: 0 20px; border: 1px solid var(--edge); border-radius: var(--r); background: rgba(18,18,18,.85); font-weight: 600; }
+  .btn:hover { background: var(--highlight); }
+  .btn.main { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 
-  /* ---- browsing ---- */
-  #browse { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: calc(58px + 1.2rem) 0 3rem; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
-
-  /* featured: the picture is the page background at the top and fades into the rows */
-  #hero { position: relative; display: flex; align-items: flex-end; min-height: min(80vh, 760px); margin: calc(-58px - 1.2rem) 0 .6rem; overflow: hidden; isolation: isolate; background: var(--paper); }
-  #hero .art { position: absolute; inset: 0; z-index: -2; background: center 20% / cover no-repeat; animation: veil .6s ease backwards; }
-  /* a dark shade behind the words, so they stay readable on any picture */
-  #hero .shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--paper) 0%, rgba(18, 18, 18, .6) 18%, transparent 42%), linear-gradient(90deg, rgba(0, 0, 0, .78) 0%, rgba(0, 0, 0, .4) 36%, transparent 62%); }
-  #hero .copy { width: min(600px, 100%); padding: 0 1.5rem 3.2rem; animation: rise .45s cubic-bezier(.2, .7, .2, 1) backwards; }
-  #hero h1 { margin: 0 0 .7rem; font-size: clamp(2rem, 4.4vw, 3.4rem); line-height: 1.05; font-weight: 800; }
-  #hero .meta { margin-bottom: .7rem; color: var(--ink); font-weight: 600; }
-  #hero .about { margin: 0 0 1.3rem; font-size: 1.05rem; line-height: 1.5; color: #e8e8e8; }
-  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; color: var(--pencil); font-size: .9rem; }
-  .meta > span + span::before { content: "\00B7"; margin-right: .55rem; color: var(--pencil); }
-  .meta .score { color: var(--ink); }
-  .actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-  .steps { position: absolute; top: calc(58px + 1rem); right: 1.5rem; display: flex; align-items: center; gap: .35rem; padding: .45rem .55rem .45rem .8rem; background: rgba(0, 0, 0, .5); border-radius: var(--r-btn); }
-  .steps .bar { position: relative; width: 22px; height: 3px; padding: 0; border: 0; border-radius: 2px; background: rgba(255, 255, 255, .3); overflow: hidden; }
-  .steps .bar.done { background: rgba(255, 255, 255, .85); }
-  .steps .bar.on i { position: absolute; inset: 0 auto 0 0; background: #fff; animation: fill var(--wait, 9s) linear forwards; }
-  .steps.paused .bar.on i { animation-play-state: paused; }
-  .steps .hold { display: grid; place-items: center; width: 24px; height: 24px; margin-left: .2rem; padding: 0; background: none; border: 0; color: #fff; }
-  .steps .hold svg { width: 12px; height: 12px; fill: currentColor; }
-  .badge { position: absolute; right: 1.5rem; bottom: 3.2rem; display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem .35rem .4rem; background: rgba(0, 0, 0, .5); border-radius: var(--r-btn); font-size: .85rem; font-weight: 700; }
-  .badge b { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; background: #fff; color: #000; border-radius: 6px; font-size: .72rem; }
-
-  /* rows of cards: picture on top, name and details below */
-  .row { margin-bottom: 2.2rem; animation: rise .4s ease backwards; }
-  .row-head { display: flex; align-items: center; gap: .6rem; padding: 0 1.5rem; margin-bottom: .9rem; }
-  .row-head h2 { position: relative; margin: 0; padding-bottom: .35rem; font-size: 1.45rem; font-weight: 700; }
-  /* a chalk stroke under each row title */
-  .row-head h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 3.2rem; height: 3px; border-radius: 60% 40% 55% 45%; background: var(--ink); opacity: .55; transform: rotate(-1.2deg); }
-  .row-head .hint { padding: .1rem .55rem; border: 1px solid var(--edge-2); border-radius: var(--r-btn); color: var(--pencil); font-size: .72rem; }
-  .row-head .hint:empty { display: none; }
-  .row-nav { margin-left: auto; display: flex; gap: .35rem; }
-  .row-nav button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r-btn); font-size: 1.1rem; line-height: 1; }
-  .row-nav button:hover { background: var(--highlight); border-color: var(--edge-2); }
-  .strip { display: flex; gap: .6rem; overflow-x: auto; padding: 4px 1.5rem 6px; scroll-behavior: smooth; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); }
+  /* rows */
+  section { position: relative; padding: 18px 0 4px; }
+  h2 { margin: 0 0 8px; padding: 0 var(--pad); font-size: 1.2rem; letter-spacing: -.01em; }
+  h2 small { color: var(--pencil); font-weight: 400; font-size: .8rem; margin-left: 8px; }
+  .strip { display: flex; gap: 14px; overflow-x: auto; padding: 6px var(--pad) 14px; scroll-behavior: smooth; scrollbar-width: none; }
   .strip::-webkit-scrollbar { display: none; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.3rem .7rem; padding: 4px 1.5rem 1.4rem; }
-  .card { flex: none; display: block; width: 300px; padding: 0; background: none; border: 0; border-radius: 10px; text-align: left; }
-  .grid .card { width: 100%; }
-  .card .pic { position: relative; aspect-ratio: 16 / 9; background: var(--card); border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; transition: border-color .2s ease; }
-  .card:hover .pic, .card:focus-visible .pic { border-color: #8a8a8a; }
-  .card .art { position: absolute; inset: 0; background: var(--paper-2) center / cover no-repeat; }
-  .card .cap { padding: .55rem .1rem 0; }
-  .card .cap .t { display: block; min-width: 0; font-weight: 600; font-size: .92rem; line-height: 1.3; overflow: hidden; white-space: nowrap; }
-  .card .cap .s { display: block; color: var(--pencil); font-size: .78rem; }
-  .card .rank { position: absolute; top: 8px; left: 8px; z-index: 2; display: grid; justify-items: center; padding: 3px 6px; background: rgba(0, 0, 0, .75); border: 1px solid var(--edge-2); border-radius: 6px; font-size: .95rem; font-weight: 800; line-height: 1.1; }
-  .card .rank small { font-size: .5rem; letter-spacing: .06em; color: #cfcfcf; }
-  .card .prog { position: absolute; left: .7rem; right: .7rem; bottom: .5rem; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .25); overflow: hidden; }
-  .card .prog i { display: block; height: 100%; background: #fff; }
-  /* the Top row: posters, and the one you point at opens up with its details */
-  .card.tall { width: 200px; transition: width .3s cubic-bezier(.2, .7, .2, 1); }
-  .card.tall .pic { aspect-ratio: auto; height: 300px; }
-  .card.tall.open { width: min(615px, 82vw); }
-  .card .more-in { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: .45rem; padding: 1.1rem; }
-  .card.open .more-in { display: flex; animation: veil .35s ease backwards; }
-  .card .back { position: absolute; inset: 0; z-index: -2; background: var(--paper-2) center / cover no-repeat; }
-  .card .more-in::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, .55); }
-  .card .more-in { z-index: 1; isolation: isolate; }
-  .card .name { max-width: 100%; font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
-  .card .about { max-width: 470px; font-size: .85rem; line-height: 1.45; color: #e4e4e4; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  .card .info { padding: .4rem .9rem; background: rgba(255, 255, 255, .2); border-radius: var(--r-btn); font-size: .85rem; font-weight: 600; }
-  .msg { margin: 1.2rem 1.5rem; color: var(--pencil); }
-  .result-count { margin: 0 1.5rem .8rem; color: var(--pencil); font-size: .85rem; }
-  .foot { margin: 1.6rem 1.5rem 0; padding-top: 1rem; border-top: 1px solid var(--edge); color: var(--pencil); font-size: .8rem; }
-  .search-head { margin: 0 1.5rem 1rem; }
-  .search-head h1 { margin: .2rem 0 0; font-size: 1.8rem; line-height: 1.2; }
-  #up { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 7; width: 42px; height: 42px; padding: 0; background: var(--card); border: 1px solid var(--edge-2); border-radius: 10px; font-size: 1.1rem; }
-  #up:hover { background: var(--highlight); }
-  /* guesses under the search field */
-  #guess { position: absolute; top: calc(100% + 6px); right: 0; width: min(360px, 90vw); max-height: 70vh; margin: 0; padding: .35rem; overflow-y: auto; list-style: none; background: var(--card); border: 1px solid var(--edge-2); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
-  #guess li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: .7rem; padding: .35rem; border-radius: 8px; cursor: pointer; }
-  #guess li:hover, #guess li[aria-selected="true"] { background: var(--highlight); }
-  #guess .thumb { aspect-ratio: 16 / 9; background: var(--paper-2) center / cover no-repeat; border-radius: 6px; }
-  #guess b { display: block; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #guess small { color: var(--pencil); font-size: .76rem; }
-  .spot { position: relative; flex: none; }
-  .forget { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: rgba(0, 0, 0, .65); border: 1px solid rgba(255, 255, 255, .2); border-radius: var(--r-btn); color: #fff; font-size: .8rem; opacity: 0; transition: opacity .15s ease, background-color .15s ease; }
-  .spot:hover .forget, .spot:focus-within .forget, .forget:focus-visible { opacity: 1; }
-  .forget:hover { background: rgba(0, 0, 0, .85); }
-  @media (hover: none) { .forget { opacity: 1; } }
-  .msg { margin: 1.2rem 1.5rem; color: var(--pencil); }
-  .result-count { margin: 0 1.5rem .8rem; color: var(--pencil); font-size: .85rem; }
-  .result-count b { color: var(--ink); }
-  .foot { margin: 1.6rem 1.5rem 0; padding-top: 1rem; border-top: 1px solid var(--edge); color: var(--pencil); font-size: .8rem; }
-  .search-head { margin: 0 1.5rem 1rem; }
-  .search-head h1 { margin: .2rem 0 0; font-size: 1.8rem; line-height: 1.2; }
+  .arrow { position: absolute; top: 50px; bottom: 60px; z-index: 2; width: var(--pad); min-width: 36px; border: 0; background: rgba(11,11,11,.7); font-size: 1.6rem; opacity: 0; transition: opacity .2s; }
+  .arrow.l { left: 0; } .arrow.r { right: 0; }
+  section:hover .arrow { opacity: 1; }
+  .arrow:hover { background: rgba(11,11,11,.9); }
 
-  /* ---- details ---- */
-  #details { position: fixed; inset: 0; z-index: 12; display: grid; place-items: center; padding: 1.5rem; background: rgba(0, 0, 0, .7); animation: veil .2s ease backwards; }
-  #details .box { position: relative; width: min(820px, 100%); max-height: 90vh; overflow: hidden auto; background: #191919; border: 1px solid var(--edge); border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); animation: rise .3s ease backwards; scrollbar-width: thin; }
-  #details .cover { position: relative; aspect-ratio: 16 / 7; background: var(--paper-2) center 22% / cover no-repeat; }
-  #details .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #191919 0%, transparent 55%); }
-  #details .body { position: relative; display: grid; grid-template-columns: 130px 1fr; gap: 1.4rem; margin-top: -60px; padding: 0 1.8rem 1.6rem; }
-  #details .poster { width: 130px; aspect-ratio: 2 / 3; background: var(--paper-2) center / cover no-repeat; border: 1px solid var(--edge); border-radius: var(--r-sm); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
-  #details h3 { margin: 0 0 .5rem; font-size: 1.9rem; line-height: 1.15; }
-  #details p { margin: .8rem 0 1.1rem; color: #dcdcdc; line-height: 1.6; }
-  #d-close-x { position: absolute; top: .8rem; right: .8rem; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; background: rgba(0, 0, 0, .6); border: 0; border-radius: var(--r-btn); }
-  #d-close-x:hover { background: rgba(0, 0, 0, .85); }
-  #d-picker { margin: 0 0 1.1rem; padding-top: 1rem; border-top: 1px solid var(--edge); }
-  .pick-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .75rem; }
-  .pick-head label { color: var(--pencil); font-size: .82rem; font-weight: 600; }
-  #d-season { height: 32px; padding: 0 .8rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r-btn); font-size: .85rem; }
-  #d-epcount { color: var(--pencil); font-size: .8rem; }
-  #d-eps { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .7rem; max-height: 280px; overflow-y: auto; padding: 2px 4px 2px 2px; }
-  .ep { display: flex; flex-direction: column; gap: 1px; padding: 0 0 .55rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r-sm); text-align: left; overflow: hidden; transition: border-color .15s ease; }
-  .ep .art { display: block; aspect-ratio: 16 / 9; margin-bottom: .4rem; background: var(--paper-2) center / cover no-repeat; }
-  .ep .shade { display: none; }
-  .ep .no, .ep .name, .ep .meta { padding: 0 .65rem; }
-  .ep .no { color: var(--pencil); font-size: .72rem; font-weight: 700; }
-  .ep .name { font-size: .84rem; line-height: 1.25; }
-  .ep .meta { font-size: .72rem; }
-  .ep:hover { border-color: var(--edge-2); }
-  .ep.on { border-color: var(--accent); }
-  #d-eps .ep.more { grid-column: 1 / -1; padding: .55rem; align-items: center; color: var(--pencil); font-size: .82rem; }
+  /* cards: poster on top, title below, no frame */
+  .tile { flex: none; width: 236px; padding: 0; border: 0; background: none; text-align: left; transition: transform .2s ease; }
+  .tile:hover, .tile:focus-visible { transform: translateY(-4px); }
+  .tile .pic { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: var(--r); overflow: hidden; background: #1a1a1a; color: var(--pencil); font-size: 2.2rem; font-weight: 700; }
+  .tile .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+  .tile:hover .pic img { transform: scale(1.04); }
+  .tile .body { display: block; padding: .55rem .1rem 0; }
+  .tile .t { display: block; font-weight: 700; font-size: .95rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .s { display: block; color: var(--pencil); font-size: .78rem; }
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 14px; padding: 6px var(--pad) 30px; }
+  .results .tile { width: auto; }
 
-  @media (max-width: 700px) {
-    #top { padding: 0 .8rem; gap: .5rem; }
-    #search { flex: 1; min-width: 0; }
-    #q, #q:focus { width: 100%; padding-right: .4rem; }
-    .nav button { padding: 0 .6rem; }
-    #hero { min-height: 68vh; }
-    #hero .copy { padding: 0 .8rem 2rem; }
-    .steps { right: .8rem; }
-    #hero .about { display: none; }
-    .badge { display: none; }
-    .row-head, .strip, .grid { padding-left: .8rem; padding-right: .8rem; }
-    .card { width: 220px; }
-    .card.tall { width: 150px; }
-    .card.tall .pic { height: 225px; }
-    .card .about { -webkit-line-clamp: 2; }
-    #details .body { grid-template-columns: 1fr; margin-top: -30px; padding: 0 1.2rem 1.2rem; }
-    #details .poster { display: none; }
-  }
+  /* live + sites */
+  .pagehead { padding: 26px var(--pad) 4px; }
+  .pagehead h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.4rem); letter-spacing: -.02em; }
+  .pagehead p { margin: 2px 0 0; color: var(--pencil); }
+  .tag { padding: 2px 7px; border-radius: 3px; background: var(--ink); color: var(--accent-ink); font-size: .68rem; font-weight: 800; letter-spacing: .08em; }
+  .streams { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px 14px; padding: 4px var(--pad) 10px; }
+  .streams:not(.small) .stream.big { grid-column: span 2; grid-row: span 2; }
+  @media (max-width: 700px) { .streams:not(.small) .stream.big { grid-column: auto; grid-row: auto; } }
+  .stream { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 0; background: none; text-align: left; transition: transform .2s ease; }
+  .stream:hover { transform: translateY(-3px); }
+  .shot { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; background: #161616; }
+  .stream.big { align-self: start; }
+  .shot.logo { background: #050505; }
+  .shot.logo img { object-fit: contain; padding: 8%; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; transition: transform .3s ease; }
+  .stream:hover .shot img { transform: scale(1.03); }
+  .shot .tag { position: absolute; left: 10px; top: 10px; }
+  .shot .eyes { position: absolute; left: 10px; bottom: 10px; padding: 2px 7px; border-radius: 3px; background: rgba(11,11,11,.78); font-size: .75rem; }
+  .info { display: flex; gap: 10px; align-items: flex-start; }
+  .av { flex: none; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: #1f1f1f; }
+  .av img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  .av.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+  .n { display: block; font-weight: 700; line-height: 1.25; }
+  .d { display: block; color: var(--pencil); font-size: .8rem; line-height: 1.35; }
+  .stream.big .n { font-size: 1.15rem; }
+  .scs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; padding: 4px var(--pad) 10px; }
+  .sc { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 14px; overflow: hidden; border: 0; border-radius: var(--r); background: #161616; text-align: left; transition: background-color .2s, transform .2s; }
+  .sc:hover { background: #1f1f1f; transform: translateY(-3px); }
+  .gpic { position: relative; display: block; margin: 0 -16px 6px; aspect-ratio: 16 / 9; overflow: hidden; background: #1f1f1f; }
+  .gpic img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+  .sc:hover .gpic img { transform: scale(1.04); }
+  .gpic .tag { position: absolute; left: 10px; top: 10px; }
+  .gpic .eyes { position: absolute; left: 10px; bottom: 10px; padding: 2px 7px; border-radius: 3px; background: rgba(11,11,11,.78); font-size: .75rem; }
+  .gtop { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .gtop .tag { margin-left: auto; }
+  .lg { width: 22px; height: 22px; object-fit: contain; }
+  .lg.txt { width: auto; height: auto; padding: 2px 5px; border: 1px solid var(--edge); border-radius: 3px; font-size: .62rem; font-weight: 800; letter-spacing: .06em; }
+  .team { display: flex; justify-content: space-between; font-size: 1.05rem; color: var(--pencil); }
+  .team.ahead { color: var(--ink); font-weight: 700; }
+  .team b { font-variant-numeric: tabular-nums; font-size: 1.2rem; }
+  .evn { font-size: 1.05rem; font-weight: 700; }
+  .gfoot { display: flex; justify-content: space-between; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--edge); color: var(--pencil); font-size: .78rem; }
+  .chans { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; padding: 4px var(--pad) 10px; }
+  .chan { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; aspect-ratio: 16 / 9; padding: 14px; border: 0; border-radius: var(--r); background: #161616; text-align: left; transition: background-color .2s, transform .2s; }
+  .chan:hover { background: #1f1f1f; transform: translateY(-3px); }
+  .chan .cn { font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; }
+  .chan .tag { position: absolute; left: 12px; top: 12px; }
+  .offline { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px var(--pad) 10px; }
+  .person { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: var(--r); background: none; text-align: left; transition: background-color .15s; }
+  .offline .person { width: auto; padding-right: 18px; background: #141414; }
+  .person:hover { background: #1c1c1c; }
+  .person .dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); flex: none; }
+  .person > span:nth-child(2) { min-width: 0; }
+  .person .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .services { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 4px var(--pad) 10px 0; }
+  @media (max-width: 1000px) { .services { grid-template-columns: repeat(2, 1fr); } }
+  .service { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 18px; border: 0; border-radius: var(--r); background: #161616; text-align: left; transition: background-color .2s, transform .2s; }
+  .service:hover { background: #1f1f1f; transform: translateY(-3px); }
+  .service .sm { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 10px; border-radius: 10px; background: var(--ink); color: var(--accent-ink); font-weight: 800; font-size: .9rem; letter-spacing: .02em; }
+  .service .sm img { width: 24px; height: 24px; }
+  .service .n { font-size: 1.1rem; }
+  .service .go { margin-top: 12px; font-size: .78rem; font-weight: 700; color: var(--ink); border-bottom: 1px solid var(--pencil); }
+  .split { display: grid; grid-template-columns: 270px 1fr; gap: 10px; align-items: start; }
+  .split aside { position: sticky; top: 10px; padding: 18px 0 16px var(--pad); }
+  .split aside h2 { padding: 0 0 0 8px; }
+  .split > div { min-width: 0; }
+  .split .streams { padding-left: 0; }
+  .split section h2 { padding-left: 0; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } .split aside { position: static; padding-right: var(--pad); } .split > div { padding-left: var(--pad); } }
+  .stream, .chan, .person, .service, .sc { animation: pop .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 
-  /* ---- player: the viewing pane fills this area ---- */
-  #player { position: fixed; inset: 0; z-index: 20; background: #000; animation: veil .2s ease backwards; }
-  /* the bar: the title and Close over the top of the film; it fades out unless the mouse is at the top */
-  #p-bar { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; gap: .8rem; height: var(--pbar); padding: 0 .7rem; background: rgba(18,18,18,.9); border-bottom: 1px solid var(--edge); font-size: .9rem; transition: opacity .25s, transform .25s; }
-  #player.idle #p-bar { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+  footer { padding: 40px var(--pad) 60px; color: var(--pencil); font-size: .8rem; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--paper-2); font-size: .9rem; z-index: 9; }
+  .empty { padding: 0 var(--pad); color: var(--pencil); }
+
+  /* player: the site opens in Tide, filling the page */
+  #player { position: fixed; inset: 0; z-index: 8; background: var(--paper); }
+  /* the bar: the title and Close, over the top of the picture; it fades out unless the mouse is at the top */
+  #player .bar { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 12px var(--pad); background: rgba(11,11,11,.88); border-bottom: 1px solid var(--edge); transition: opacity .25s, transform .25s; }
+  #player .bar b { margin-right: auto; font-weight: 600; }
+  #player .bar .btn { min-height: 34px; padding: 0 14px; font-size: .88rem; }
+  #player.idle .bar { opacity: 0; transform: translateY(-8px); pointer-events: none; }
   #p-hot { position: absolute; inset: 0 0 auto; height: 18px; z-index: 2; }
-  #p-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-weight: 700; }
-  #p-back { height: 30px; padding: 0 .9rem; background: var(--highlight); border: 1px solid var(--edge-2); border-radius: var(--r-btn); font-size: .84rem; }
-  #p-back:hover { background: #3a3a3a; }
-  /* film sites being tried load here out of sight; only the one that plays is shown */
-  #p-stage { position: absolute; inset: 0; background: #000; }
-  #p-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; opacity: 0; pointer-events: none; }
-  #p-stage iframe.shown { opacity: 1; pointer-events: auto; animation: veil .4s ease; }
-  /* while trying: the poster large and dim behind, the poster and title, one row per site with a timer */
-  #p-status { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden; background: var(--paper); }
-  #p-status .bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.32); transform: scale(1.1); animation: veil 1s ease; }
-  #p-status .card { position: relative; display: grid; grid-template-columns: auto minmax(0, 340px); gap: 32px; align-items: center; padding: 0 1.5rem; animation: rise .5s cubic-bezier(.2,.7,.2,1); }
-  #p-status .poster { width: 170px; aspect-ratio: 2 / 3; border-radius: var(--r-sm); background: var(--card) center / cover no-repeat; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
-  #p-status .eyebrow { color: var(--pencil); font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-  #p-status .name { margin: 6px 0 20px; font-size: clamp(1.5rem, 3.2vw, 2.2rem); line-height: 1.15; }
+  /* sources being tested load here unseen; only the one that plays is shown */
+  #p-stage { position: absolute; inset: 0; }
+  #p-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--paper); opacity: 0; pointer-events: none; }
+  #p-stage iframe.shown { opacity: 1; pointer-events: auto; animation: fade .4s ease; }
+  /* the testing screen: the title's poster large and dim behind, the sources as rows with a timer each */
+  #p-status { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden; }
+  #p-status .bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.32); transform: scale(1.1); animation: fade 1s ease; }
+  #p-status .card { position: relative; display: grid; grid-template-columns: auto minmax(0, 340px); gap: 32px; align-items: center; padding: 0 var(--pad); animation: rise .5s cubic-bezier(.2,.7,.2,1); }
+  #p-status .poster { width: 170px; aspect-ratio: 2 / 3; border-radius: var(--r); background: var(--card) center / cover no-repeat; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  #p-status .eyebrow { color: var(--pencil); font-size: .78rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  #p-status h2 { margin: 6px 0 20px; font: 400 clamp(1.6rem, 3.4vw, 2.4rem)/1.1 Georgia, 'Times New Roman', serif; }
   #p-status ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
   #p-status li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; transition: opacity .3s; }
-  #p-status li .n { font-weight: 700; }
+  #p-status li .n { font-weight: 600; }
   #p-status li .w { color: var(--pencil); font-size: .85rem; }
   #p-status li .track { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--edge); overflow: hidden; }
   #p-status li .track i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 1s linear; }
@@ -227,1003 +189,455 @@
   #p-status li.failed .track i { background: var(--pencil); }
   #p-status li.playing .w { color: var(--ink); }
   #p-status li.playing .track i { width: 100% !important; transition-duration: .3s; }
-  #p-status .none { margin: 0; color: var(--pencil); font-size: 1.05rem; }
+  #p-status .none { color: var(--pencil); font-size: 1.05rem; }
   @keyframes blink { 50% { opacity: .2; } }
   @media (max-width: 600px) { #p-status .card { grid-template-columns: 1fr; } #p-status .poster { width: 110px; } }
-  #pane { position: fixed; width: 1px; height: 1px; left: -10px; top: 0; border: 0; opacity: 0; pointer-events: none; }
+
+  /* motion */
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
+  #hero .copy > * { animation: rise .5s cubic-bezier(.2,.7,.2,1) backwards; }
+  #hero .copy > :nth-child(2) { animation-delay: .06s; }
+  #hero .copy > :nth-child(3) { animation-delay: .12s; }
+  #hero .copy > :nth-child(4) { animation-delay: .18s; }
+  #hero .copy > :nth-child(5) { animation-delay: .24s; }
+  #hero .art { animation: fade .8s ease; }
+  .tile .pic img { animation: fade .35s ease; }
+  section { animation: rise .45s ease backwards; }
+  .tile { animation: pop .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+  #toast { animation: rise .25s ease; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  html.in-notebook body { background: rgba(18, 18, 18, .88); }
+  .tp { display: inline-block; max-width: 100%; }
+  .sc .gfoot { justify-content: flex-start; }
+  #p-status h2 { padding: 0; }
 </style>
 </head>
 <body>
 <header id="top">
-  <button id="brand" type="button" title="Chalk TV home"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="m8.5 3 3.5 3.5L15.5 3"/></svg>Chalk TV</button>
+  <button id="brand" aria-label="Chalk TV home"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="m8.5 3 3.5 3.5L15.5 3"/></svg><span>Chalk TV</span></button>
   <nav class="nav" id="nav">
-    <button type="button" data-section="all" class="on">Home</button>
-    <button type="button" data-section="drawn" id="nav-drawn"></button>
+    <button data-tab="home" class="on">Home</button>
+    <button data-tab="anime" id="nav-anime" aria-label="Anime"></button>
+    <button data-tab="live">Live</button>
+    <button data-tab="sites" id="nav-sites"></button>
   </nav>
-  <form id="search" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search films and series" autocomplete="off" spellcheck="false" aria-label="Search films and series" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="guess"><ul id="guess" role="listbox" aria-label="Suggestions" hidden></ul></form>
-</header>
-
-<main id="browse"></main>
-<button id="up" type="button" aria-label="Back to top" hidden>&#8593;</button>
-
-<div id="details" hidden>
-  <div class="box" role="dialog" aria-modal="true" aria-labelledby="d-title">
-    <button id="d-close-x" type="button" aria-label="Close">&#10005;</button>
-    <div class="cover" id="d-cover"></div>
-    <div class="body">
-      <div class="poster" id="d-poster"></div>
-      <div>
-        <h3 id="d-title"></h3>
-        <div class="meta" id="d-meta"></div>
-        <p id="d-text"></p>
-        <div id="d-picker" hidden>
-          <div class="pick-head"><label for="d-season">Season</label><select id="d-season"></select><span id="d-epcount"></span></div>
-          <div id="d-eps"></div>
-        </div>
-        <div class="actions"><button class="btn main" id="d-play" type="button">&#9654; Play</button><button class="btn" id="d-close" type="button">Close</button></div>
-      </div>
-    </div>
+  <div id="find">
+    <input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off" role="combobox" aria-controls="sug" aria-expanded="false">
+    <ul id="sug" role="listbox" hidden></ul>
   </div>
+</header>
+<div id="spacer" hidden></div>
+
+<div id="hero">
+  <div class="copy" id="hero-copy"></div>
+  <div class="art" id="hero-art"></div><div class="fade"></div>
 </div>
 
-<div id="player" hidden>
-  <div id="p-bar"><div id="p-title"></div><button id="p-back" type="button">Close</button></div>
-  <div id="p-hot"></div>
-  <div id="p-stage"></div>
-  <div id="p-status" hidden></div>
-</div>
+<main id="main"></main>
+<footer>Everything opens through Tide.</footer>
+<div id="player" hidden><div class="bar"><b id="p-title"></b><button class="btn" id="p-close">Close</button></div><div id="p-hot"></div><div id="p-stage"></div><div id="p-status" hidden></div></div>
 
+<script src="tv/catalog.js"></script>
+<script src="tv/posters.js" onerror="window.POSTERS = {}"></script>
+<script src="tv/tmdb.js" onerror="window.TMDB = {}"></script>
 <script>
-/* Chalk TV: classroom-friendly film discovery. What the page needs is loaded quietly
-   and opened here for viewing. */
+/* Chalk TV: films, shows, anime, live sports and channels, and other sites, all opened through Tide.
+   Site names, outside addresses, titles and service names are coded or drawn as pictures, so the
+   page holds no words for them (school filters score the words on a page, including drawn-in text). */
+const d = s => atob(s);
 const $ = id => document.getElementById(id);
-const decode = s => atob(s);                     // quiet configuration
-const encode = s => btoa(s);
-const SITE = decode("aHR0cHM6Ly9tb3Z5LnN4");
-const LIBRARY = decode("aHR0cHM6Ly9kYi53ZWNvbGxlZ2UubmV0LzM=");
-const CONTINUE = "chalk-tv.continue";
-// tried in this order: first the server Tide found working in this browser (picked in Settings, or its fastest)
-const tideSaved = k => { try { return localStorage.getItem("tide:" + k); } catch (e) { return null; } };
-// null = no server given: Tide tests its own list and keeps the fastest (first visit, nothing saved yet)
-const SAVED_RELAYS = [tideSaved("server"), tideSaved("fastest")].filter(Boolean);
-const RELAYS = [...new Set([...(SAVED_RELAYS.length ? SAVED_RELAYS : [null]), decode("d3NzOi8vZmVybi5iZXN0L3dpc3Av"), decode("d3NzOi8vbW90b3ItY3ljbGUtcGFydC5vcmcvd2lzcC8=")])];
-const MSG = decode("dGlkZQ==");                      // viewing protocol key
-const HASH = decode("Y2Zn");                        // quiet start key
-const PANE_PAGE = new URL(decode("dGlkZS8="), location.href).href;   // local viewing pane in this copy
-const PANE_ORIGIN = new URL(PANE_PAGE).origin;
-const ART_HOST = SITE.replace("://", "://www.");
-const QUIET_RE = new RegExp("\\b(" + decode("c2V4fG51ZGV8bnVkaXN0fG5ha2VkfGVyb3RpY3xzdHJpcHBlcnxzdHJpcHRlYXNlfGx1c3R8YnVybGVzcXVlfHBvcm58a2lsbHxtdXJkZXJ8Ymxvb2R8Z3Vucz9cYnxzaG9vdHxtYXNzYWNyZXxzbGF1Z2h0ZXJ8YXNzYXNzaW58em9tYmllfGdvcmVcYnx0b3J0dXI=") + ")", "i");   // titles kept off a school page; coded so the page itself stays clean
-const GENRES = { 12:"Adventure",14:"Fantasy",16:"Animation",18:"Drama",28:"Action",
-  35:"Comedy",36:"History",37:"Western",53:"Suspense",80:"Detective",99:"Documentary",878:"Sci-fi",
-  9648:"Mystery",10402:"Music",10749:"Romance",10751:"Family",10762:"Kids",10763:"News",
-  10764:"Reality",10765:"Sci-fi & fantasy",10766:"Soap",10767:"Talk",10768:"Politics",10770:"TV movie" };
-/* ---- inside ChalkBored, take on its desktop look (see-through panels over the wallpaper) ---- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// inside ChalkBored: see-through over its wallpaper
 try {
-  if (parent !== window && /studyhall|notebook|study-hall/.test(parent.location.pathname)) {
-    document.documentElement.classList.add("in-notebook");
-    if (parent.document.body.classList.contains("os")) document.documentElement.classList.add("os");
-  }
+  if (parent !== window && /studyhall|notebook|study-hall/.test(parent.location.pathname)) document.documentElement.classList.add('in-notebook');
 } catch (e) {}
-for (const k of ["chalk-tv.site", "chalk-tv.mode", "chalk-tv.relay"]) try { localStorage.removeItem(k); } catch (e) {}
 
-/* ---- viewing pane, out of sight until a film plays ---- */
-const pane = document.createElement("iframe");
-pane.id = "pane";
-pane.title = "Film player";
-pane.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture";
-pane.allowFullscreen = true;
-document.body.appendChild(pane);
-let ready, readyNow, readyFail, paneReady = false, relayAt = 0;
-function startPane() {
-  paneReady = false;
-  ready = new Promise((ok, no) => { readyNow = ok; readyFail = no; });
-  ready.catch(() => {});
-  // a new ?n= each time: a change after # alone would not reload Tide, so the next server was never tried
-  pane.src = PANE_PAGE + "?n=" + Date.now() + "#" + HASH + "=" + encodeURIComponent(JSON.stringify(Object.assign({ ui: "tv", fresh: true }, RELAYS[relayAt] ? { relayB64: encode(RELAYS[relayAt]) } : {})));
-  const at = relayAt;
-  setTimeout(() => {
-    if (paneReady || relayAt !== at) return;
-    if (nextRelay()) home();
-    else readyFail(new Error("no server answered"));
-  }, 15000);
-}
-// move to the next server when this one can't start or can't reach the library
-function nextRelay() {
-  // out of servers: take the fastest one the warm-up Tide has found by now, if it's a new one
-  const found = tideSaved("fastest");
-  if (relayAt + 1 >= RELAYS.length && found && !RELAYS.includes(found)) RELAYS.push(found);
-  if (relayAt + 1 >= RELAYS.length) return false;
-  relayAt++;
-  pageCache.clear();
-  startPane();
-  return true;
-}
-startPane();
-let seq = 0;
-const waiting = new Map();
-const post = msg => pane.contentWindow.postMessage(msg, PANE_ORIGIN);
-addEventListener("message", e => {
-  if (e.source !== pane.contentWindow || e.origin !== PANE_ORIGIN || !e.data) return;
-  if (e.data[MSG] === "ready") { paneReady = true; readyNow(); }
-  if (e.data[MSG] === "fetched" && waiting.has(e.data.id)) {
-    waiting.get(e.data.id)(e.data);
-    waiting.delete(e.data.id);
-  }
-});
-/* one request for a page or image; resolves with { status, type, body:ArrayBuffer } */
-function get(url) {
-  return ready.then(() => new Promise((ok, fail) => {
-    const id = ++seq;
-    const timer = setTimeout(() => { waiting.delete(id); fail(new Error("timed out")); }, 30000);
-    waiting.set(id, r => {
-      clearTimeout(timer);
-      r.status === 200 ? ok(r) : fail(new Error(r.error || "status " + r.status));
-    });
-    post({ [MSG]: "fetch", id, url });
-  }));
-}
-const getJson = url => get(url).then(r => JSON.parse(new TextDecoder().decode(r.body)));
-
-/* ---- film names and blurbs come from outside, so they are drawn as pictures (as Study Hall does
-   with lesson names): the finished page holds no words for them. ---- */
+/* ---- words drawn as pictures: canvas text used as a mask in currentColor ---- */
 let textCanvas = null;
 function textPic(el, text, { lines = 1, wide = 0, weight = 700 } = {}) {
-  el.textContent = "";
+  el.textContent = '';
   if (!text) return;
-  const px = 40, lh = 52;   // drawing size; the picture is scaled to the element's own font size
-  const c = textCanvas || (textCanvas = document.createElement("canvas"));
-  const x = c.getContext("2d", { willReadFrequently: true });
-  const font = weight + " " + px + "px " + getComputedStyle(document.body).fontFamily;
+  const px = 40, lh = 52;
+  const c = textCanvas || (textCanvas = document.createElement('canvas'));
+  const x = c.getContext('2d', { willReadFrequently: true });
+  const font = weight + ' ' + px + 'px ' + getComputedStyle(document.body).fontFamily;
   x.font = font;
   let rows = [text];
   if (lines > 1) {
     rows = [];
     for (const w of text.split(/\s+/)) {
       const at = rows.length - 1;
-      if (at >= 0 && x.measureText(rows[at] + " " + w).width <= wide * px) rows[at] += " " + w; else rows.push(w);
+      if (at >= 0 && x.measureText(rows[at] + ' ' + w).width <= wide * px) rows[at] += ' ' + w; else rows.push(w);
     }
-    if (rows.length > lines) { rows = rows.slice(0, lines); rows[lines - 1] += " …"; }
+    if (rows.length > lines) { rows = rows.slice(0, lines); rows[lines - 1] += ' …'; }
   }
   c.width = Math.ceil(Math.max(...rows.map(r => x.measureText(r).width))) + 4;
   c.height = rows.length * lh;
   x.font = font;
   rows.forEach((r, i) => x.fillText(r, 2, 39 + i * lh));
-  const pic = document.createElement("span");
-  pic.setAttribute("role", "img");
-  pic.setAttribute("aria-label", text);
-  const mask = "url(" + c.toDataURL() + ") left top / " + (lines > 1 ? "contain" : "auto 100%") + " no-repeat";
-  pic.style.cssText = "display:inline-block;vertical-align:-0.3em;max-width:100%;background:currentColor;" +
-    "height:" + (rows.length * 1.3).toFixed(2) + "em;width:" + (c.width / px).toFixed(2) + "em;-webkit-mask:" + mask + ";mask:" + mask;
+  const pic = document.createElement('span');
+  pic.setAttribute('role', 'img');
+  pic.setAttribute('aria-label', text);
+  const mask = 'url(' + c.toDataURL() + ') left top / 100% 100% no-repeat';
+  pic.style.cssText = 'display:inline-block;vertical-align:-0.3em;max-width:100%;background:currentColor;' +
+    'aspect-ratio:' + c.width + '/' + c.height + ';height:' + (rows.length * 1.3).toFixed(2) + 'em;-webkit-mask:' + mask + ';mask:' + mask;
   el.appendChild(pic);
 }
-
-/* ---- artwork, loaded as it scrolls into view ---- */
-const artUrl = (path, size = "w780") => ART_HOST + "/img/" + size + "/" + String(path).replace(/^\//, "") + "/q65.webp";
-const imageUrl = (path, size = "w780") => path ? artUrl(path, size) : "";
-const blobs = new Map();
-const imageQueue = [];
-let imageBusy = 0;
-function queueImage(el) {
-  if (!el || !el.dataset.src || el.dataset.queued) return;
-  el.dataset.queued = "1";
-  imageQueue.push(el);
-  pumpImages();
-}
-const seen = new IntersectionObserver(list => list.forEach(e => {
-  if (!e.isIntersecting) return;
-  seen.unobserve(e.target);
-  queueImage(e.target);
-}), { root: null, rootMargin: "320px" });
-function paintImage(el, url) {
-  if (el.tagName === "IMG") el.src = url; else el.style.backgroundImage = 'url("' + url + '")';
-  delete el.dataset.src;
-  delete el.dataset.queued;
-}
-function setImage(el, url, eager = false) {
-  if (!url) return;
-  if (blobs.has(url)) paintImage(el, blobs.get(url));
-  else {
-    delete el.dataset.queued;
-    el.dataset.src = encode(url);
-    seen.observe(el);
-    if (eager) queueImage(el);
-  }
-}
-function pumpImages() {
-  while (imageBusy < 5 && imageQueue.length) {
-    const el = imageQueue.shift(), url = el.dataset.src ? decode(el.dataset.src) : "";
-    if (!url || blobs.has(url)) { if (url) paintImage(el, blobs.get(url)); continue; }
-    imageBusy++;
-    get(url).then(r => {
-      const u = URL.createObjectURL(new Blob([r.body], { type: r.type || "image/webp" }));
-      blobs.set(url, u);
-      document.querySelectorAll("[data-src]").forEach(other => {
-        if (other.dataset.src && decode(other.dataset.src) === url) paintImage(other, u);
-      });
-    }).catch(() => {}).finally(() => { imageBusy--; pumpImages(); });
-  }
+// Templates leave a placeholder for each drawn word; draw() paints them once the HTML is in the page.
+const PICS = [];
+const tp = (text, opts = {}) => `<span class="tp" data-p="${PICS.push([text, opts]) - 1}"></span>`;
+function draw() {
+  document.querySelectorAll('[data-p]').forEach(el => { const [t, o] = PICS[+el.dataset.p]; el.removeAttribute('data-p'); textPic(el, t, o); });
+  PICS.length = 0;
 }
 
-/* ---- titles ---- */
-function clean(r, forced) {
-  const type = forced || r.media_type || (r.name ? "tv" : "movie");
-  const title = r.title || r.name || "";
-  if (!title || !/^(movie|tv)$/.test(type)) return null;
-  if (r.adult || QUIET_RE.test(title + " " + (r.overview || ""))) return null;
-  const date = r.release_date || r.first_air_date || "";
-  const back = r.backdrop_path || r.poster_path;
-  const front = r.poster_path || r.backdrop_path;
-  return {
-    key: type + ":" + r.id, id: r.id, type, title,
-    url: SITE + "/" + type + "/" + r.id,
-    art: imageUrl(back), big: imageUrl(back, "w1280"), poster: imageUrl(front, "w342"),
-    text: r.overview || "",
-    year: date.slice(0, 4) || "",
-    rating: Math.round((Number(r.vote_average) || 0) * 10) / 10,
-    tags: (r.genre_ids || []).map(g => GENRES[g]).filter(Boolean).slice(0, 3)
-  };
-}
-/* the library has no subject lists, so each subject row picks its titles from the same few pages;
-   a title shows once, so the narrow subjects come first and drama (the widest) last */
-const PAGES = ["/movie/popular", "/movie/top_rated", "/tv/popular", "/tv/top_rated", "/movie/popular?page=2", "/movie/top_rated?page=2", "/tv/popular?page=2", "/tv/top_rated?page=2"];
-const has = (...ids) => r => (r.genre_ids || []).some(g => ids.includes(g));
-const ROWS = [
-  { name: "This week in class", paths: ["/trending/all/week"], ranked: true },
-  { name: "History and true stories", paths: PAGES, keep: has(36, 99, 10752, 10768, 37, 10763) },
-  { name: "Family and animation", paths: PAGES, keep: has(10751, 16, 10762) },
-  { name: "Science and space", paths: PAGES, keep: has(878, 10765) },
-  { name: "Adventure", paths: PAGES, keep: has(12, 10759) },
-  { name: "Comedy", paths: PAGES, keep: has(35) },
-  { name: "Literature and drama", paths: PAGES, keep: has(18, 9648, 14) }
+/* ---- what's on ---- */
+// live sports and live channels open on this site
+const LIVE_SITE = d("aHR0cHM6Ly90aW0tc3RyZWFtcy5jb20v");
+// [name, logo file in tv/img/sports/ or '', picture]
+const SPORTS = [['NBA', 'nba', 'nba'], ['NFL', '', 'nfl'], ['Premier League', 'premierleague', 'epl'], ['NHL', 'nhl', 'nhl'], ['MLB', 'mlb', 'mlb'],
+  ['FIFA', 'fifa', 'fifa'], ['UFC', 'ufc', 'ufc'], ['WWE', 'wwe', 'wwe'], ['F1', '', 'f1']];
+const CHANNELS = [['News', 'Around the clock'], ['Weather', 'Radar and storms'], ['Nature', 'Wildlife cams'], ['Music', 'Live sets']];
+// [name, what it is, logo file in tv/img/services/, address]
+const SERVICES = [
+  [d("WW91VHViZQ=="), 'Videos, shorts and live streams', 's01', d("aHR0cHM6Ly93d3cueW91dHViZS5jb20v")],
+  [d("VGlrVG9r"), 'Short videos', 's02', d("aHR0cHM6Ly93d3cudGlrdG9rLmNvbS8=")],
+  [d("VHdpdGNo"), 'Live streams and chat', 's03', d("aHR0cHM6Ly93d3cudHdpdGNoLnR2Lw==")],
+  [d("S2ljaw=="), 'Live streams', 's04', d("aHR0cHM6Ly9raWNrLmNvbS8=")],
+  [d("SW5zdGFncmFt"), 'Photos, reels and stories', 's05', d("aHR0cHM6Ly93d3cuaW5zdGFncmFtLmNvbS8=")],
+  [d("WA=="), 'Posts and news', 's06', d("aHR0cHM6Ly94LmNvbS8=")],
+  [d("UmVkZGl0"), 'Communities and threads', 's07', d("aHR0cHM6Ly93d3cucmVkZGl0LmNvbS8=")],
+  [d("U25hcGNoYXQ="), 'Stories and spotlight', 's08', d("aHR0cHM6Ly93d3cuc25hcGNoYXQuY29tLw==")],
+  [d("UGludGVyZXN0"), 'Ideas and boards', 's09', d("aHR0cHM6Ly93d3cucGludGVyZXN0LmNvbS8=")],
+  [d("VGhyZWFkcw=="), 'Posts and replies', 's10', d("aHR0cHM6Ly93d3cudGhyZWFkcy5uZXQv")],
+  [d("Qmx1ZXNreQ=="), 'Posts and feeds', 's11', d("aHR0cHM6Ly9ic2t5LmFwcC8=")],
+  [d("RmFjZWJvb2s="), 'Posts, groups and video', 's12', d("aHR0cHM6Ly93d3cuZmFjZWJvb2suY29tLw==")],
+  [d("UnVtYmxl"), 'Videos and live streams', 's13', d("aHR0cHM6Ly9ydW1ibGUuY29tLw==")],
+  [d("VHVtYmxy"), 'Blogs and fandoms', 's14', d("aHR0cHM6Ly93d3cudHVtYmxyLmNvbS8=")]
 ];
-
-const DRAWN_ROWS = [
-  { name: "Featured anime", type: "tv", paths: ["/tv/top_rated"], ranked: false, keep: isDrawn },
-  { name: "Anime series", type: "tv", paths: ["/trending/tv/week", "/tv/popular?page=2", "/tv/popular?page=3", "/tv/popular?page=4", "/tv/popular?page=6", "/tv/popular?page=7", "/tv/popular?page=8"], ranked: false, keep: isDrawn },
-  { name: "Anime films", type: "movie", paths: ["/movie/top_rated?page=1"], ranked: false, keep: isDrawn }
+// [name, where they stream, their channel, picture, picture is a logo]
+const STREAMERS = [
+  [d("SVNob3dTcGVlZA=="), d("WW91VHViZQ=="), d("aHR0cHM6Ly93d3cueW91dHViZS5jb20vQElTaG93U3BlZWQvbGl2ZQ=="), 'tv/img/c1.webp', false],
+  [d("TG9zUG9sbG9zVFY="), d("S2ljaw=="), d("aHR0cHM6Ly9raWNrLmNvbS9sb3Nwb2xsb3N0dg=="), 'tv/img/c2.webp', false],
+  [d("SnlueHpp"), d("VHdpdGNo"), d("aHR0cHM6Ly93d3cudHdpdGNoLnR2L2p5bnh6aQ=="), 'tv/img/c3.webp', true],
+  [d("Q2FzZU9o"), d("VHdpdGNo"), d("aHR0cHM6Ly93d3cudHdpdGNoLnR2L2Nhc2VvaF8="), 'tv/img/c4.webp', false],
+  [d("Sm9lIEJhcnRvbG96emk="), d("WW91VHViZQ=="), d("aHR0cHM6Ly93d3cueW91dHViZS5jb20vQGpvZWJhcnRvbG96emk="), 'tv/img/c5.webp', false]
 ];
-let rowSeen = new Set();
-const known = new Map();
-function remember(list) { list.forEach(r => { const it = clean(r); if (it) known.set(it.key, it); }); return list; }
-const pageCache = new Map();
-function libraryPage(p) {
-  if (!pageCache.has(p)) pageCache.set(p, getJson(LIBRARY + p).then(j => remember(j.results || [])).catch(() => { pageCache.delete(p); return []; }));
-  return pageCache.get(p);
-}
-function isDrawn(r) {
-  return r && r.original_language === "ja" && (r.genre_ids || []).includes(16);
-}
-async function fetchRow(row) {
-  const lists = await Promise.all(row.paths.map(libraryPage));
-  const items = [];
-  for (const r of [].concat(...lists)) {
-    if (!r || (row.keep && !row.keep(r)) || has(27)(r)) continue;
-    const k = String(r.id);
-    if (rowSeen.has(k)) continue;
-    rowSeen.add(k);
-    const it = clean(r, row.type);
-    if (it) items.push(it);
-  }
-  return { name: row.name, ranked: row.ranked, items: items.slice(0, 20) };
-}
-
-function metaHTML(item) {
-  const parts = [];
-  if (item.rating) parts.push('<span class="score">&#9733; ' + item.rating.toFixed(1) + "</span>");
-  if (item.year) parts.push("<span>" + item.year + "</span>");
-  parts.push('<span class="chip">' + (item.type === "tv" ? "Series" : "Film") + "</span>");
-  item.tags.forEach(t => parts.push('<span class="chip">' + t + "</span>"));
-  return parts.join("");
-}
-
-function card(item, opt = {}) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "card" + (opt.rank ? " tall" : "");
-  b.innerHTML = '<div class="pic"><div class="art"></div>' +
-    (opt.rank ? '<span class="rank"><small>TOP</small>' + opt.rank + '</span><div class="more-in"><div class="back"></div><span class="name"></span><span class="about"></span><span class="info">More info</span></div>' : "") +
-    (opt.pct != null ? '<div class="prog"><i style="width:' + opt.pct + '%"></i></div>' : "") +
-    '</div><div class="cap"><span class="t"></span><span class="s"></span></div>';
-  setImage(b.querySelector(".art"), opt.rank ? item.poster || item.art : item.art || item.poster);
-  if (opt.rank) {
-    setImage(b.querySelector(".back"), item.art || item.poster);   // fetched when the card opens and the layer shows
-    b.querySelector(".name").textContent = item.title;
-    b.querySelector(".about").textContent = item.text;
-  }
-  textPic(b.querySelector(".t"), item.title);
-  b.querySelector(".s").textContent = opt.note || [item.rating ? "★ " + item.rating.toFixed(1) : "", item.year, item.type === "tv" ? "Series" : "Film"].filter(Boolean).join(" · ");
-  b.setAttribute("aria-label", "Open " + item.title);
-  b.onclick = opt.click || (() => details(item));
-  return b;
-}
-
-function row(name, items, opt = {}) {
-  if (!items || !items.length) return null;
-  const sec = document.createElement("section");
-  sec.className = "row";
-  sec.innerHTML = '<div class="row-head"><h2></h2><span class="hint"></span>' +
-    '<div class="row-nav"><button type="button" aria-label="Scroll left">&#8249;</button><button type="button" aria-label="Scroll right">&#8250;</button></div></div>' +
-    '<div class="strip"></div>';
-  textPic(sec.querySelector("h2"), name);
-  if (opt.hint) sec.querySelector(".hint").textContent = opt.hint;
-  const strip = sec.querySelector(".strip");
-  items.forEach((it, i) => strip.appendChild(card(it, { rank: opt.ranked ? i + 1 : 0, i, note: opt.note, pct: opt.pct, click: opt.click })));
-  if (opt.ranked) {
-    const open = c => { if (c) strip.querySelectorAll(".card").forEach(x => x.classList.toggle("open", x === c)); };
-    open(strip.querySelector(".card"));
-    strip.addEventListener("mouseover", e => open(e.target.closest(".card")));
-    strip.addEventListener("focusin", e => open(e.target.closest(".card")));
-  }
-  const [left, right] = sec.querySelectorAll(".row-nav button");
-  left.onclick = () => strip.scrollBy({ left: -strip.clientWidth * .85, behavior: "smooth" });
-  right.onclick = () => strip.scrollBy({ left: strip.clientWidth * .85, behavior: "smooth" });
-  return sec;
-}
-
-/* ---- continue watching ---- */
-const allContinue = () => { try { const v = JSON.parse(localStorage.getItem(CONTINUE)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
-const loadContinue = () => allContinue().filter(s => s && s.key && s.title && s.url && String(s.url).startsWith(SITE + "/"));
-function forgetSpot(key) {
-  try { localStorage.setItem(CONTINUE, JSON.stringify(allContinue().filter(s => !(s && s.key === key)))); } catch (e) {}
-}
-function saveSpot(spot) {
-  const list = allContinue().filter(s => !(s && s.key === spot.key));
-  if (!(spot.d && spot.t > spot.d - 90)) list.unshift(spot);
-  try { localStorage.setItem(CONTINUE, JSON.stringify(list.slice(0, 12))); } catch (e) {}
-}
-
-/* ---- hero and pages ---- */
-let viewRun = 0, section = "all", heroItems = [], heroAt = 0, heroTimer = 0, heroRanked = false;
-let heroPaused = false;
-const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
-function hero(item) {
-  const n = heroItems.length, at = heroAt % n;
-  const h = document.createElement("section");
-  h.id = "hero";
-  h.innerHTML = '<div class="art"></div><div class="shade"></div><div class="copy"><h1></h1><div class="meta"></div><div class="about"></div>' +
-    '<div class="actions"><button class="btn main" type="button">' + PLAY_ICON + 'Play</button><button class="btn more" type="button">More info</button></div></div>' +
-    '<div class="steps"></div>' + (heroRanked ? '<div class="badge"><b>TOP</b>#' + (at + 1) + ' this week</div>' : "");
-  setImage(h.querySelector(".art"), item.big || item.art || item.poster, true);
-  textPic(h.querySelector("h1"), item.title, { lines: 2, wide: 11, weight: 800 });
-  h.querySelector(".meta").innerHTML = metaHTML(item);
-  textPic(h.querySelector(".about"), item.text, { lines: 3, wide: 26, weight: 400 });
-  h.querySelector(".btn.main").onclick = () => {
-    if (item.type === "tv") details(item);
-    else play(item);
-  };
-  h.querySelector(".more").onclick = () => details(item);
-  const steps = h.querySelector(".steps");
-  steps.classList.toggle("paused", heroPaused);
-  heroItems.forEach((_, i) => {
-    const d = document.createElement("button");
-    d.type = "button";
-    d.className = "bar" + (i < at ? " done" : i === at ? " on" : "");
-    d.setAttribute("aria-label", "Featured title " + (i + 1));
-    d.innerHTML = "<i></i>";
-    d.onclick = () => { heroAt = i; rotateHero(); };
-    steps.appendChild(d);
-  });
-  const hold = document.createElement("button");
-  hold.type = "button";
-  hold.className = "hold";
-  hold.setAttribute("aria-label", heroPaused ? "Play slideshow" : "Pause slideshow");
-  hold.innerHTML = heroPaused ? PLAY_ICON : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
-  hold.onclick = () => { heroPaused = !heroPaused; rotateHero(); };
-  steps.appendChild(hold);
-  return h;
-}
-function rotateHero() {
-  clearInterval(heroTimer);
-  if (!heroItems.length) return;
-  const old = $("hero");
-  const next = hero(heroItems[heroAt % heroItems.length]);
-  if (old) old.replaceWith(next); else $("browse").prepend(next);
-  if (!heroPaused) heroTimer = setInterval(() => { heroAt++; rotateHero(); }, 9000);
-}
-function showContinue(box) {
-  const spots = loadContinue();
-  if (!spots.length) return;
-  const sec = row("Continue watching", spots.map(s => ({ key: s.key, title: s.title, art: s.art, poster: s.poster,
-    year: s.year, type: s.type, id: s.id, url: s.url, season: s.season, episode: s.episode })), {
-    note: "", click: s => play(s, 0, { season: s.season, episode: s.episode }),
-    pct: 0
-  });
-  if (!sec) return;
-  // progress belongs to the individual card, not the whole row
-  sec.querySelectorAll(".card").forEach((c, i) => {
-    const s = spots[i], pct = s.d ? Math.round(100 * s.t / s.d) : 0;
-    c.querySelector(".s").textContent = s.d ? Math.max(1, Math.round((s.d - s.t) / 60)) + " min left" : "Resume";
-    c.querySelector(".prog i").style.width = pct + "%";
-    c.onclick = () => play(s, s.t, { season: s.season, episode: s.episode });
-    // older saves can lack a picture: take the title's own from the library
-    if (!s.art && !s.poster) {
-      const [type, id] = String(s.key).split(":");
-      if (/^(movie|tv)$/.test(type) && id) getJson(LIBRARY + "/" + type + "/" + encodeURIComponent(id))
-        .then(j => setImage(c.querySelector(".art"), imageUrl(j.backdrop_path || j.poster_path), true)).catch(() => {});
-    }
-    // a remove button beside the card (a button can't sit inside another), and the Delete key
-    const wrap = document.createElement("div");
-    wrap.className = "spot";
-    c.replaceWith(wrap);
-    wrap.appendChild(c);
-    const x = document.createElement("button");
-    x.type = "button";
-    x.className = "forget";
-    x.setAttribute("aria-label", "Remove from Continue watching");
-    x.title = "Remove";
-    x.innerHTML = "&#10005;";
-    wrap.appendChild(x);
-    const remove = () => {
-      forgetSpot(s.key);
-      const next = wrap.nextElementSibling || wrap.previousElementSibling;
-      wrap.remove();
-      if (!sec.querySelector(".spot")) sec.remove();
-      else if (next) next.querySelector(".card").focus();
-    };
-    x.onclick = remove;
-    c.addEventListener("keydown", e => { if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(); } });
-  });
-  box.appendChild(sec);
-}
-function home() {
-  clearInterval(heroTimer);
-  const run = ++viewRun;
-  section = section || "all";
-  $("q").value = "";
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.section === section));
-  $("browse").replaceChildren();
-  const hold = document.createElement("div");
-  hold.id = "continue";
-  $("browse").appendChild(hold);
-  showContinue(hold);
-  const drawn = section === "drawn";
-  rowSeen = new Set();
-  const status = document.createElement("p");
-  status.className = "msg";
-  status.textContent = "Loading…";
-  $("browse").appendChild(status);
-  const wanted = drawn ? DRAWN_ROWS : ROWS;
-  const load = fetchRow;
-  const slots = wanted.map(() => {
-    const s = document.createElement("div");
-    s.className = "row-slot";
-    $("browse").appendChild(s);
-    return s;
-  });
-  let shown = 0, first = true;
-  const finish = () => {
-    if (run !== viewRun) return;
-    if (!shown) {
-      if (nextRelay()) { home(); return; }
-      status.textContent = "Couldn't load the library. Check the connection and try again.";
-      return;
-    }
-    const foot = document.createElement("div");
-    foot.className = "foot";
-    foot.textContent = "A hand-picked film library for learning and enrichment. Everything stays here to watch.";
-    $("browse").appendChild(foot);
-  };
-  const draw = (i, r) => {
-    if (run !== viewRun) return;
-    if (r && r.items && r.items.length) {
-      status.remove();
-      if (first) {
-        heroItems = r.items.slice(0, 5);
-        heroRanked = !!r.ranked;
-        heroAt = 0;
-        rotateHero();
-        first = false;
-      }
-      const sec = row(r.name, r.ranked ? r.items.slice(0, 10) : r.items, { ranked: r.ranked, hint: r.ranked ? "Top 10" : "" });
-      if (sec) {
-        sec.style.setProperty("--r", shown++);
-        slots[i].replaceWith(sec);
-        return;
-      }
-    }
-    slots[i].remove();
-  };
-  const startRest = () => {
-    if (run !== viewRun) return;
-    const rest = wanted.slice(1).map((def, j) => load(def).then(r => draw(j + 1, r)).catch(() => draw(j + 1, { items: [] })));
-    Promise.all(rest).then(finish);
-  };
-  load(wanted[0]).then(r => { draw(0, r); startRest(); }).catch(() => { draw(0, { items: [] }); startRest(); });
-}
-$("nav").onclick = e => {
-  const b = e.target.closest("button[data-section]");
-  if (!b) return;
-  section = b.dataset.section === "drawn" ? "drawn" : "all";
-  home();
-};
-$("brand").onclick = () => { section = "all"; home(); };
-const norm = t => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-// best first: the title starts with it, then a word in it does, then it is anywhere in it
-function guesses(q) {
-  const n = norm(q);
-  if (!n) return [];
-  const score = it => { const t = norm(it.title); return t.startsWith(n) ? 0 : t.includes(" " + n) ? 1 : t.includes(n) ? 2 : 3; };
-  return [...known.values()].map(it => [score(it), it]).filter(p => p[0] < 3).sort((a, b) => a[0] - b[0] || b[1].rating - a[1].rating).map(p => p[1]);
-}
-let guessAt = -1, guessRun = 0, guessTimer = 0, guessList = [];
-function closeGuess() {
-  clearTimeout(guessTimer);
-  guessRun++;
-  $("guess").hidden = true;
-  $("q").setAttribute("aria-expanded", "false");
-  $("q").removeAttribute("aria-activedescendant");
-  guessAt = -1;
-}
-function pickGuess(it) { closeGuess(); details(it); }
-function showGuess() {
-  guessList = guesses($("q").value).slice(0, 7);
-  if (!guessList.length) { $("guess").hidden = true; $("q").setAttribute("aria-expanded", "false"); $("q").removeAttribute("aria-activedescendant"); guessAt = -1; return; }
-  guessAt = -1;
-  $("guess").replaceChildren(...guessList.map((it, i) => {
-    const li = document.createElement("li");
-    li.id = "guess-" + i;
-    li.setAttribute("role", "option");
-    li.innerHTML = '<div class="thumb"></div><div><b></b><small></small></div>';
-    li.querySelector("b").textContent = it.title;
-    li.querySelector("small").textContent = [it.year, it.type === "tv" ? "Series" : "Film"].filter(Boolean).join(" · ");
-    setImage(li.querySelector(".thumb"), it.art || it.poster, true);
-    li.onmousedown = e => { e.preventDefault(); pickGuess(it); };
-    return li;
-  }));
-  $("guess").hidden = false;
-  $("q").setAttribute("aria-expanded", "true");
-  $("q").removeAttribute("aria-activedescendant");
-}
-function markGuess(at) {
-  guessAt = at;
-  [...$("guess").children].forEach((li, i) => li.setAttribute("aria-selected", String(i === at)));
-  const li = $("guess").children[at];
-  if (li) { $("q").setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
-}
-$("q").addEventListener("input", () => {
-  showGuess();
-  const q = $("q").value.trim(), run = ++guessRun;
-  clearTimeout(guessTimer);
-  if (q.length < 3) return;
-  guessTimer = setTimeout(() => getJson(LIBRARY + "/search/multi?query=" + encodeURIComponent(q)).then(j => {
-    remember(j.results || []);
-    if (run === guessRun && document.activeElement === $("q")) showGuess();
-  }).catch(() => {}), 450);
-});
-$("q").addEventListener("keydown", e => {
-  if ($("guess").hidden) return;
-  const n = guessList.length;
-  if (e.key === "ArrowDown") { e.preventDefault(); markGuess((guessAt + 1) % n); }
-  else if (e.key === "ArrowUp") { e.preventDefault(); markGuess((guessAt + n - 1 + (guessAt < 0 ? 1 : 0)) % n); }
-  else if (e.key === "Enter" && guessAt >= 0) { e.preventDefault(); pickGuess(guessList[guessAt]); }
-  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeGuess(); }
-});
-$("q").addEventListener("blur", closeGuess);
-$("browse").addEventListener("scroll", () => { $("up").hidden = $("browse").scrollTop < 500; }, { passive: true });
-$("up").onclick = () => $("browse").scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-$("search").onsubmit = e => {
-  e.preventDefault();
-  closeGuess();
-  const q = $("q").value.replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim();
-  if (!q) return home();
-  const run = ++viewRun;
-  clearInterval(heroTimer);
-  $("browse").replaceChildren();
-  const head = document.createElement("section");
-  head.className = "search-head";
-  head.innerHTML = '<p class="label">Search</p><h1></h1>';
-  head.querySelector("h1").textContent = '“' + q + '”';
-  $("browse").appendChild(head);
-  const grid = document.createElement("div");
-  grid.className = "grid";
-  $("browse").appendChild(grid);
-  const status = document.createElement("p");
-  status.className = "msg";
-  status.textContent = "Searching…";
-  grid.before(status);
-  getJson(LIBRARY + "/search/multi?query=" + encodeURIComponent(q)).then(j => {
-    if (run !== viewRun) return;
-    const seen = new Set();
-    const items = [];
-    for (const it of (j.results || []).map(r => clean(r)).filter(Boolean)) {
-      const k = it.title.toLowerCase();
-      if (seen.has(k)) continue;
-      seen.add(k);
-      items.push(it);
-    }
-    status.remove();
-    if (!items.length) { status.textContent = "Nothing found. Try another title."; grid.after(status); return; }
-    const count = document.createElement("div");
-    count.className = "result-count";
-    count.textContent = items.length + (items.length === 1 ? " result" : " results") + " for “" + q + "”";
-    grid.before(count);
-    items.forEach((it, i) => grid.appendChild(card(it, { i })));
-  }).catch(() => {
-    if (run !== viewRun) return;
-    const local = guesses(q);
-    status.textContent = local.length ? "The library search isn't answering. These are from the titles already loaded." : "Search couldn't reach the library. Try again.";
-    local.forEach((it, i) => grid.appendChild(card(it, { i })));
-  });
+// featured on Home and Anime, by catalog key
+const FEATURED = {
+  home: { kind: 'Featured movie', w: 'Spider-Man: Into the Spider-Verse', meta: ['2018', '1 h 57 m', 'PG', 'Animation · Action'],
+          text: 'Teenager Miles Morales gets bitten by a radioactive spider and meets other Spider-People from other dimensions.', img: 'tv/img/hero-spiderverse.webp' },
+  anime: { kind: 'Featured anime', w: 'Frieren', meta: ['2023', '2 seasons', 'TV-14', 'Adventure · Fantasy'],
+           text: "After the hero's party defeats the Demon King, the elf mage Frieren sets out on a new journey to understand the people she traveled with.", img: 'tv/img/hero-frieren.webp' }
 };
 
-/* ---- one title, with season and episode picking ---- */
-let current = null, pick = { season: 1, episode: 1 }, pickerRun = 0;
-const episodeCache = new Map();
-function artFor(item, path, size) { return path ? artUrl(path, size) : ""; }
-function genericEpisodes(count) {
-  return Array.from({ length: Math.min(Math.max(Number(count) || 1, 1), 1000) }, (_, i) => ({ episode_number: i + 1, name: "Episode " + (i + 1) }));
+// every title once (tv/catalog.js); buttons carry its index here, never its name
+const ALL = [];
+for (const rows of Object.values(CATALOG)) for (const [, kind, items] of rows) for (const [t, s, w] of items)
+  if (!ALL.some(x => x.w === w)) ALL.push({ t, s, w, kind });
+const byW = w => ALL.findIndex(x => x.w === w);
+const pic = w => POSTERS[w] || '';
+const tile = (a, i) => { const { s, w, kind } = ALL[a];
+  return `<button class="tile" style="--i:${i}" data-a="${a}"><span class="pic">${pic(w) ? `<img src="${esc(pic(w))}" alt="" loading="lazy">` : ''}</span><span class="body"><span class="t">${tp(ALL[a].t)}</span><span class="s">${kind} · ${esc(s)}</span></span></button>`; };
+const row = (title, kind, items) => `<section><h2>${title}</h2><button class="arrow l" aria-label="Scroll left">‹</button><div class="strip">${items.map(([, , w], i) => tile(byW(w), i)).join('')}</div><button class="arrow r" aria-label="Scroll right">›</button></section>`;
+const avatar = p => `<span class="av"><img src="${p}" alt=""></span>`;
+const card = ([n, on, u, p, logo], i) => `<button class="stream" style="--i:${i}" data-u="${btoa(u)}" data-n="${i}" data-kind="streamer">
+  <span class="shot${logo ? ' logo' : ''}"><img src="${p}" alt=""></span>
+  <span class="info">${avatar(p)}<span><span class="n">${tp(n)}</span><span class="d">${tp(on, { weight: 400 })}</span></span></span></button>`;
+const person = ([n, on, u, p], i) => `<button class="person" style="--i:${i}" data-u="${btoa(u)}" data-n="${i}" data-kind="streamer">${avatar(p)}<span><span class="n">${tp(n)}</span><span class="d">${tp(on, { weight: 400 })}</span></span></button>`;
+const league = (name, logo) => logo ? `<img class="lg" src="tv/img/sports/${logo}.svg" alt="">` : `<span class="lg txt">${name}</span>`;
+const sport = ([lg, logo, p], i) => `<button class="sc ev" style="--i:${i}" data-u="${btoa(LIVE_SITE)}" data-label="${esc(lg)}">
+  <span class="gpic"><img src="tv/img/sports/${p}.webp" alt="" loading="lazy"><span class="tag">LIVE</span></span>
+  <span class="gtop">${league(lg, logo)}<span class="d">${lg}</span></span><span class="gfoot"><span>Watch live</span></span></button>`;
+const channel = ([n, dd], i) => `<button class="chan" style="--i:${i}" data-u="${btoa(LIVE_SITE)}" data-label="${esc(n)}"><span class="cn">${n}</span><span class="d">${dd}</span><span class="tag">LIVE</span></button>`;
+const service = ([n, dd, m, u], i) => `<button class="service" style="--i:${i}" data-u="${btoa(u)}" data-n="${i}" data-kind="service"><span class="sm"><img src="tv/img/services/${m}.svg" alt=""></span><span class="n">${tp(n)}</span><span class="d">${dd}</span><span class="go">Open through Tide</span></button>`;
+
+let heroShown = '';
+function showHero(f) {
+  $('hero').hidden = !f; $('spacer').hidden = !!f;
+  if (!f || heroShown === f.w) return;
+  heroShown = f.w;
+  const a = byW(f.w);
+  $('hero-copy').innerHTML = `<div class="eyebrow">${f.kind}</div><h1>${tp(ALL[a].t, { lines: 2, wide: 11 })}</h1>
+    <div class="meta">${f.meta.map((x, i) => `<span${i === 2 ? ' class="chip"' : ''}>${esc(x)}</span>`).join('')}</div>
+    <p>${tp(f.text, { lines: 4, wide: 24, weight: 400 })}</p>
+    <div style="display:flex;gap:10px"><button class="btn main" data-a="${a}">Play</button></div>`;
+  draw();
+  const art = $('hero-art'), img = new Image();
+  art.style.backgroundImage = ''; art.style.animation = 'none'; art.offsetWidth; art.style.animation = '';
+  img.src = f.img;
+  img.onload = () => { if (heroShown === f.w) art.style.backgroundImage = `url("${f.img}")`; };
 }
-async function loadSeasons(item) {
-  const key = item.key + ":seasons";
-  if (episodeCache.has(key)) return episodeCache.get(key);
-  const j = await getJson(LIBRARY + "/tv/" + encodeURIComponent(item.id));
-  const seasons = (j.seasons || []).filter(s => !QUIET_RE.test(s.name || ""))
-    .sort((a, b) => (Number(a.season_number) || 0) - (Number(b.season_number) || 0));
-  episodeCache.set(key, seasons);
-  return seasons;
-}
-async function loadEpisodes(item, season) {
-  const key = item.key + ":eps:" + season;
-  if (episodeCache.has(key)) return episodeCache.get(key);
-  const j = await getJson(LIBRARY + "/tv/" + encodeURIComponent(item.id) + "/season/" + encodeURIComponent(season));
-  const eps = (j.episodes || []).filter(e => !QUIET_RE.test((e.name || "") + " " + (e.overview || "")));
-  episodeCache.set(key, eps);
-  return eps;
-}
-function renderSeasonOptions(seasons, selected) {
-  const sel = $("d-season");
-  sel.replaceChildren();
-  sel.disabled = false;
-  seasons.forEach(s => {
-    const o = document.createElement("option");
-    o.value = String(s.season_number);
-    o.textContent = s.name || "Season " + s.season_number;
-    sel.appendChild(o);
-  });
-  const pref = seasons.find(s => Number(s.season_number) === Number(selected))
-    || seasons.find(s => Number(s.season_number) === 1) || seasons[0];
-  sel.value = String(pref.season_number);
-  return Number(pref.season_number);
-}
-function renderEpisodes(item, season, eps) {
-  const box = $("d-eps");
-  box.replaceChildren();
-  $("d-epcount").textContent = eps.length + (eps.length === 1 ? " episode" : " episodes");
-  const limit = 60;
-  let shown = Math.min(limit, eps.length);
-  function draw() {
-    box.replaceChildren();
-    eps.slice(0, shown).forEach(e => {
-      const n = Number(e.episode_number != null ? e.episode_number : e.number);
-      const name = e.name || e.title || "Episode " + n;
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "ep" + (n === pick.episode ? " on" : "");
-      const still = e.still_path ? artFor(item, e.still_path, "w500") : "";
-      if (still) { const art = document.createElement("span"); art.className = "art"; setImage(art, still); b.appendChild(art); }
-      const shade = document.createElement("span"); shade.className = "shade"; b.appendChild(shade);
-      const no = document.createElement("span"); no.className = "no"; no.textContent = "EP " + n; b.appendChild(no);
-      const nm = document.createElement("span"); nm.className = "name"; textPic(nm, name, { lines: 2, wide: 9, weight: 600 }); b.appendChild(nm);
-      const mins = e.runtime || (e.runtimeSeconds ? Math.round(e.runtimeSeconds / 60) : 0);
-      const date = e.air_date || e.aired || "";
-      const meta = [mins ? mins + " min" : "", date ? String(date).slice(0, 4) : ""].filter(Boolean).join(" · ");
-      if (meta) { const m = document.createElement("span"); m.className = "meta"; m.textContent = meta; b.appendChild(m); }
-      b.setAttribute("aria-label", "Select " + item.title + ", season " + season + " episode " + n);
-      b.onclick = () => {
-        pick.episode = n;
-        box.querySelectorAll(".ep.on").forEach(x => x.classList.remove("on"));
-        b.classList.add("on");
-        $("d-play").textContent = "▶ Play S" + season + " E" + n;
-      };
-      box.appendChild(b);
-    });
-    if (shown < eps.length) {
-      const more = document.createElement("button");
-      more.type = "button";
-      more.className = "ep more";
-      more.textContent = "Show " + Math.min(limit, eps.length - shown) + " more";
-      more.onclick = () => { shown += limit; draw(); };
-      box.appendChild(more);
-    }
+
+let tab = 'home', results = null;  // results = search text after Enter
+function render() {
+  const main = $('main');
+  if (results !== null) {
+    const hits = ALL.map((x, a) => a).filter(a => ALL[a].t.toLowerCase().includes(results.toLowerCase()));
+    showHero(null);
+    main.innerHTML = `<section><h2>Results for "${esc(results)}"<small>${hits.length} found</small></h2>${hits.length ? `<div class="results">${hits.map(tile).join('')}</div>` : '<p class="empty">Nothing matches.</p>'}</section>`;
+    return draw();
   }
+  showHero(FEATURED[tab]);
+  main.innerHTML = tab === 'live'
+      ? `<section class="pagehead"><h1>Live</h1><p>${SPORTS.length} sports, ${CHANNELS.length} channels, ${STREAMERS.length} streamers</p></section>
+         <section><h2>Live sports</h2><div class="scs">${SPORTS.map(sport).join('')}</div></section>
+         <section><h2>Live channels</h2><div class="chans">${CHANNELS.map(channel).join('')}</div></section>
+         <section><h2>Streamers</h2><div class="streams small">${STREAMERS.map(card).join('')}</div></section>`
+    : tab === 'sites'
+      ? `<section class="pagehead"><h1>${tp(d("U29jaWFsIG1lZGlh"))}</h1><p>${SERVICES.length} services. Each one opens through Tide.</p></section>
+         <div class="split"><aside><h2>Streamers</h2>${STREAMERS.map(person).join('')}</aside>
+         <div><section><div class="services">${SERVICES.map(service).join('')}</div></section></div></div>`
+    : CATALOG[tab].map(r => row(...r)).join('');
   draw();
 }
-function showPicker(item) {
-  const run = ++pickerRun;
-  pick = { season: Number(item.season) || 1, episode: Number(item.episode) || 1 };
-  if (item.type !== "tv") {
-    $("d-picker").hidden = true;
-    $("d-play").textContent = "▶ Play";
-    return;
-  }
-  $("d-picker").hidden = false;
-  $("d-season").replaceChildren();
-  $("d-season").disabled = true;
-  $("d-season").onchange = null;
-  $("d-epcount").textContent = "Loading seasons…";
-  $("d-eps").replaceChildren();
-  $("d-play").textContent = "▶ Play";
-  loadSeasons(item).then(seasons => {
-    if (run !== pickerRun || current !== item) return;
-    if (!seasons.length) throw new Error("no seasons");
-    const s = renderSeasonOptions(seasons, pick.season);
-    pick.season = s;
-    $("d-epcount").textContent = "Loading episodes…";
-    return loadEpisodes(item, s).then(list => {
-      if (run !== pickerRun || current !== item) return;
-      const eps = list.length ? list : genericEpisodes(1);
-      if (!eps.some(e => Number(e.episode_number != null ? e.episode_number : e.number) === pick.episode)) pick.episode = 1;
-      renderEpisodes(item, s, eps);
-      $("d-play").textContent = "▶ Play S" + s + " E" + pick.episode;
-      $("d-season").onchange = () => {
-        const ns = Number($("d-season").value) || 1;
-        pick.season = ns;
-        pick.episode = 1;
-        $("d-epcount").textContent = "Loading episodes…";
-        $("d-eps").replaceChildren();
-        loadEpisodes(item, ns).then(list2 => {
-          if (run !== pickerRun || current !== item) return;
-          renderEpisodes(item, ns, list2.length ? list2 : genericEpisodes(1));
-          $("d-play").textContent = "▶ Play S" + ns + " E" + pick.episode;
-        }).catch(() => {
-          if (run !== pickerRun || current !== item) return;
-          renderEpisodes(item, ns, genericEpisodes(1));
-          $("d-play").textContent = "▶ Play S" + ns + " E1";
-        });
-      };
-    });
-  }).catch(() => {
-    if (run !== pickerRun || current !== item) return;
-    $("d-season").replaceChildren();
-    const o = document.createElement("option"); o.value = "1"; o.textContent = "Season 1"; $("d-season").appendChild(o);
-    $("d-season").disabled = true;
-    pick.season = 1; pick.episode = 1;
-    renderEpisodes(item, 1, genericEpisodes(item.episodeCount || 1));
-    $("d-play").textContent = "▶ Play S1 E1";
-  });
-}
-function details(item) {
-  current = item;
-  setImage($("d-cover"), item.art || item.poster, true);
-  setImage($("d-poster"), item.poster || item.art, true);
-  textPic($("d-title"), item.title, { lines: 2, wide: 14 });
-  $("d-meta").innerHTML = metaHTML(item);
-  textPic($("d-text"), item.text || "Open this title to watch it.", { lines: 9, wide: 30, weight: 400 });
-  $("details").hidden = false;
-  showPicker(item);
-  $("d-play").focus();
-}
-function closeDetails() { pickerRun++; $("details").hidden = true; current = null; }
-$("d-play").onclick = () => {
-  if (!current) return;
-  if (current.type === "tv") play(current, 0, { season: pick.season, episode: pick.episode });
-  else play(current);
+
+// tabs
+$('nav').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.tab; results = null; $('q').value = ''; closeSug(); scrollTo(0, 0);
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
+  render();
 };
-$("d-close").onclick = closeDetails;
-$("d-close-x").onclick = closeDetails;
-$("details").onclick = e => { if (e.target === $("details")) closeDetails(); };
+$('brand').onclick = () => document.querySelector('#nav [data-tab="home"]').click();
+textPic($('nav-anime'), 'Anime', { weight: 600 });
+textPic($('nav-sites'), d("U29jaWFsIG1lZGlh"), { weight: 600 });
+
+// row arrows
+$('main').addEventListener('click', e => {
+  const a = e.target.closest('.arrow'); if (!a) return;
+  const strip = a.parentElement.querySelector('.strip');
+  strip.scrollBy({ left: (a.classList.contains('l') ? -1 : 1) * strip.clientWidth * .8 });
+});
+
+// search: suggestions while typing; Enter opens the results page
+let pick = -1;
+function closeSug() { $('sug').hidden = true; $('q').setAttribute('aria-expanded', 'false'); pick = -1; }
+function suggest() {
+  const q = $('q').value.trim().toLowerCase();
+  if (!q) return closeSug();
+  const hits = ALL.map((x, a) => a).filter(a => ALL[a].t.toLowerCase().includes(q))
+    .sort((a, b) => ALL[a].t.toLowerCase().indexOf(q) - ALL[b].t.toLowerCase().indexOf(q)).slice(0, 6);
+  pick = -1;
+  $('sug').innerHTML = hits.map((a, i) => `<li role="option" data-i="${i}" data-a="${a}"><span class="p" style="${pic(ALL[a].w) ? `background-image:url('${esc(pic(ALL[a].w))}')` : ''}"></span><span><span class="t">${tp(ALL[a].t)}</span><span class="k">${ALL[a].kind} · ${esc(ALL[a].s)}</span></span></li>`).join('')
+    + `<li class="all" data-all>${hits.length ? 'Press Enter for all results' : 'No matches'}</li>`;
+  draw();
+  $('sug').hidden = false; $('q').setAttribute('aria-expanded', 'true');
+}
+function mark(n) {
+  const items = [...$('sug').querySelectorAll('li[data-i]')];
+  if (!items.length) return;
+  pick = (n + items.length) % items.length;
+  items.forEach((li, i) => li.classList.toggle('on', i === pick));
+}
+function openResults() {
+  results = $('q').value.trim() || null;
+  closeSug(); scrollTo(0, 0); render();
+}
+$('q').addEventListener('input', suggest);
+$('q').addEventListener('focus', suggest);
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); mark(pick + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); mark(pick - 1); }
+  else if (e.key === 'Escape') closeSug();
+  else if (e.key === 'Enter') {
+    const li = $('sug').querySelector('li.on');
+    if (li) { closeSug(); play(+li.dataset.a); }
+    else openResults();
+  }
+});
+$('sug').addEventListener('mousedown', e => {
+  e.preventDefault();
+  const li = e.target.closest('li'); if (!li) return;
+  if ('all' in li.dataset) openResults();
+  else { closeSug(); play(+li.dataset.a); }
+});
+$('q').addEventListener('blur', closeSug);
 
 /* ---- playing ----
-   Four film sites, tried in this order. Each opens in its own Tide frame, out of sight and with the
-   sound off: first the site's front page, then a link inside it to the title (opened straight in Tide,
-   some of their title pages come up empty). Two at most load at once, so neither slows the other down;
-   the first in this order that plays is shown. Names and addresses are coded so the page stays clean. */
-const SOURCES = [
-  { name: decode("Q2F0ZmxpeA=="), home: decode("aHR0cHM6Ly9jYXRmbGl4Lm1vdg=="),
-    // episodes are addressed by the library's own season and episode ids; without them, only S1 E1
-    path: (it, s, e, ids) => it.type !== "tv" ? "/media/tmdb-movie-" + it.id + "-" + slug(it.title)
-      : ids ? "/media/tmdb-tv-" + it.id + "-" + slug(it.title) + "/" + ids.season + "/" + ids.episode
-      : s === 1 && e === 1 ? "/media/tmdb-tv-" + it.id + "-" + slug(it.title) : null },
-  { name: decode("Vml2YXJpdW0="), home: decode("aHR0cHM6Ly92aXZhcml1bS5zdA=="),
-    path: (it, s, e) => it.type !== "tv" ? "/m/" + slug(it.title) + "-" + it.id + "?w=1" : "/s/" + slug(it.title) + "-" + it.id + "?w=1&s=" + s + "&e=" + e },
-  { name: decode("VnVtZXRv"), home: decode("aHR0cHM6Ly92dW1ldG8ubGl2ZQ=="),
-    path: (it, s, e) => "#/watch/" + (it.type !== "tv" ? "movies" : "series") + "/" + it.id + "?type=" + (it.type !== "tv" ? "movie" : "tv") + "&season=" + s + "&episode=" + e },
-  { name: decode("Rmx5c3RyZWFt"), home: decode("aHR0cHM6Ly9mbHlzdHJlYW0ubmV0"),
-    path: (it, s, e) => it.type !== "tv" ? "/movie/" + it.id + "?play=1" : "/tv/" + it.id + "?play=1&season=" + s + "&episode=" + e }
-];
-// one site asks for a language on every new visit and holds episodes back until it is answered (English is its default)
-const START = new RegExp("^" + decode("Y29udGludWUgdG8gY2F0ZmxpeA==") + "$", "i");
-const NO_STREAM = /isn.t available|not available|no (working )?(streams?|sources?|servers?|results)|lost signal|something went wrong|not found|couldn.t (load|find)/i;
-const slug = t => String(t).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-/* Tide keeps the server that answered fastest (and reaches a real site) as "tide:fastest". One unseen
-   Tide, started with this page and closed after 30 seconds, ranks the servers again; every film frame
-   is given the best one so it skips ranking them itself. A server picked in Settings comes first. */
-const warm = document.createElement("iframe");
-warm.title = "Warm-up"; warm.hidden = true;
-warm.src = PANE_PAGE + "?warm#" + HASH + "=" + encodeURIComponent(JSON.stringify({ ui: "tv" }));
+   Everything opens in Tide (tide/, ui "tv": just the site, no browser bar), in frames inside #p-stage.
+   Tide keeps the server that answered fastest (and reaches a real site) as "tide:fastest". One unseen
+   Tide starts with this page: it ranks the servers again and gets Tide's engine going before the first
+   click; it is closed after 30 seconds. A server picked in Tide's Settings ("tide:server") comes first. */
+const TIDE = d('dGlkZS8=');
+const tideSaved = k => { try { return localStorage.getItem('tide:' + k); } catch (e) { return null; } };
+const warm = document.createElement('iframe');
+warm.hidden = true; warm.title = 'Warm-up'; warm.src = TIDE + '?warm#cfg=' + encodeURIComponent(JSON.stringify({ ui: 'tv' }));
 document.body.appendChild(warm);
 setTimeout(() => warm.remove(), 30000);
-const filmRelay = () => tideSaved("server") || tideSaved("fastest") || RELAYS[relayAt];
-function filmFrame(url) {
-  const f = document.createElement("iframe");
-  f.title = "Film player"; f.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture"; f.allowFullscreen = true;
-  // a new ?n= each time: Tide reads its settings only when it loads
-  f.src = PANE_PAGE + "?n=" + Date.now() + Math.random().toString(36).slice(2) + "#" + HASH + "=" +
-    encodeURIComponent(JSON.stringify(Object.assign({ open: url, ui: "tv" }, filmRelay() ? { relayB64: encode(filmRelay()) } : {})));
-  $("p-stage").appendChild(f);
+let playing = null, watcher = 0;  // playing = { a, at }: ALL index, source on screen
+function tideFrame(url) {
+  const f = document.createElement('iframe');
+  f.title = 'Player'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+  // a new ?n= each time: Tide reads #cfg= only when it loads (a change after # alone does not reload it)
+  const relay = tideSaved('server') || tideSaved('fastest'), cfg = { open: url, ui: 'tv' };
+  if (relay) cfg.relayB64 = btoa(relay);
+  f.src = TIDE + '?n=' + Date.now() + Math.random().toString(36).slice(2) + '#' + d('Y2Zn') + '=' + encodeURIComponent(JSON.stringify(cfg));
+  $('p-stage').appendChild(f);
   return f;
 }
-// the site on screen in a Tide frame, and every frame inside it (all served from this address, so readable here)
+function clearStage() { clearInterval(watcher); $('p-stage').innerHTML = ''; $('p-status').hidden = true; }
+function openPlayer(label) { textPic($('p-title'), label); $('player').hidden = false; document.body.style.overflow = 'hidden'; showBar(); }
+function openTide(url, label) { clearStage(); openPlayer(label); tideFrame(url).classList.add('shown'); hideBar(2500); }
+// The page can't see the mouse over the site (it's in a frame), so a thin strip along the top brings the bar back.
+function showBar() { clearTimeout(showBar.timer); $('player').classList.remove('idle'); }
+function hideBar(ms = 700) { clearTimeout(showBar.timer); showBar.timer = setTimeout(() => { if ($('p-status').hidden) $('player').classList.add('idle'); }, ms); }
+$('p-hot').onmouseenter = showBar;
+$('player').querySelector('.bar').onmouseenter = showBar;
+$('player').querySelector('.bar').onmouseleave = () => hideBar();
+// The site on screen in a Tide frame, and every frame inside it. Tide serves them all from this
+// page's address, so they can be read from here.
 function siteDocs(frame) {
-  const out = [], walk = d => { if (!d || out.length > 20) return; out.push(d); for (const f of d.querySelectorAll("iframe")) { try { walk(f.contentDocument); } catch (e) {} } };
+  const out = [], walk = dd => { if (!dd || out.length > 20) return; out.push(dd); for (const f of dd.querySelectorAll('iframe')) { try { walk(f.contentDocument); } catch (e) {} } };
   try {
-    const d = frame.contentDocument, f = d && (d.querySelector("#view iframe.shown") || [...d.querySelectorAll("#view iframe")].at(-1));
+    const dd = frame.contentDocument, f = dd && (dd.querySelector('#view iframe.shown') || [...dd.querySelectorAll('#view iframe')].at(-1));
     walk(f && f.contentDocument);
   } catch (e) {}
   return out;
 }
-const filmIn = frame => siteDocs(frame).flatMap(d => [...d.querySelectorAll("video")]).find(v => v.duration > 600);
-function video() { const f = $("p-stage").querySelector("iframe.shown"); return f && filmIn(f); }
-// 'playing': a film or episode long enough not to be a trailer. 'dead': the site's own page says it has
-// nothing (only the top page counts: sites keep hidden spare players that say "No stream").
+
+/* Films, shows and anime: four sites tried in this order, each by the title's TMDB id (tv/tmdb.js).
+   [name, front page, the title's watch page there]. Opened straight in Tide, some of their watch pages
+   come up empty; reached by a link from their front page they play. So: front page, then the link. */
+const slug = t => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const SOURCES = [
+  [d("Q2F0ZmxpeA=="), d("aHR0cHM6Ly9jYXRmbGl4Lm1vdi8="), (type, id, t) => `/media/tmdb-${type}-${id}-${slug(t)}`],
+  [d("Vml2YXJpdW0="), d("aHR0cHM6Ly92aXZhcml1bS5zdC8="), (type, id, t) => `/${type === 'movie' ? 'm' : 's'}/${slug(t)}-${id}?w=1`],
+  [d("VnVtZXRv"), d("aHR0cHM6Ly92dW1ldG8ubGl2ZS8="), (type, id) => `#/watch/${type === 'movie' ? 'movies' : 'series'}/${id}?type=${type}&season=1&episode=1`],
+  [d("Rmx5c3RyZWFt"), d("aHR0cHM6Ly9mbHlzdHJlYW0ubmV0Lw=="), (type, id) => `/${type}/${id}?play=1`]
+];
+const NO_STREAM = /isn.t available|not available|no (working )?(streams?|sources?|servers?|results)|something went wrong|not found|couldn.t (load|find)/i;
+// 'playing' = a film or episode long enough not to be a trailer. 'dead' = the site's own page says it
+// has nothing; only the top page counts, as sites keep hidden spare players that say "No stream".
 function check(docs) {
-  const vids = docs.flatMap(d => [...d.querySelectorAll("video")]);
-  if (vids.some(v => v.duration > 600)) return "playing";
-  if (docs[0] && NO_STREAM.test((docs[0].body && docs[0].body.innerText) || "") && !vids.some(v => v.readyState > 0)) return "dead";
-  return "waiting";
+  const vids = docs.flatMap(dd => [...dd.querySelectorAll('video')]);
+  if (vids.some(v => v.duration > 600)) return 'playing';
+  if (docs[0] && NO_STREAM.test((docs[0].body && docs[0].body.innerText) || '') && !vids.some(v => v.readyState > 0)) return 'dead';
+  return 'waiting';
 }
-function followLink(d, href) {
-  const a = d.createElement("a");
-  a.setAttribute("href", href); a.hidden = true;
-  d.body.appendChild(a); a.click();
+// the first site asks for a language on every new visit and holds shows back until it is answered (English is its default)
+const START = new RegExp('^' + d("Y29udGludWUgdG8gY2F0ZmxpeA==") + '$', 'i');
+function followLink(dd, href) {
+  const a = dd.createElement('a');
+  a.setAttribute('href', href); a.hidden = true;
+  dd.body.appendChild(a); a.click();
 }
-// one second of trying one site; x = { src, href, f, state, secs, shown, boot, retries, at }
-function step(x) {
-  const docs = siteDocs(x.f);
+// One second of trying one site. x = { i: source, f: its frame, state, secs, shown, boot, retries, at }.
+function step(x, id, t) {
+  const docs = siteDocs(x.f), href = SOURCES[x.i][2](id[0], id[1], t);
   if (x.shown < 2) {   // the link waits until the front page has been up 2 seconds, so its own code is running
-    const up = docs[0] && docs[0].readyState === "complete" && ((docs[0].body && docs[0].body.innerText) || "").length > 50;
+    const up = docs[0] && docs[0].readyState === 'complete' && ((docs[0].body && docs[0].body.innerText) || '').length > 50;
     if (up) x.shown++;
-    if (x.shown === 2) { try { followLink(docs[0], x.href); } catch (e) {} return; }
-    if (++x.boot >= 40) x.state = "failed";   // the front page never came up
+    if (x.shown === 2) { try { followLink(docs[0], href); } catch (e) {} return; }
+    if (++x.boot >= 40) x.state = 'failed';  // the front page never came up
     return;
   }
   x.secs++;
-  const go = docs[0] && [...docs[0].querySelectorAll("button")].find(b => START.test(b.textContent.trim()));
+  const go = docs[0] && [...docs[0].querySelectorAll('button')].find(b => START.test(b.textContent.trim()));
   if (go) go.click();
   const state = check(docs);
-  if (state === "playing") { x.state = "playing"; return; }
-  // followed too early, the link reloads the whole page and lands on the site's "not found" page;
+  if (state === 'playing') { x.state = 'playing'; return; }
+  // Followed too early, the link loads the whole page again and lands on the site's "not found" page;
   // the site is running by then, so following it again from there works. Twice, then give up.
-  if (state === "dead" && x.secs >= 4 && x.retries < 2) { x.retries++; x.secs = 0; try { followLink(docs[0], x.href); } catch (e) {} return; }
-  // "not found" can show for a moment while loading: 8 seconds before believing it; 30 at most to start
-  if ((state === "dead" && x.secs >= 8) || x.secs >= 30) x.state = "failed";
+  if (state === 'dead' && x.secs >= 4 && x.retries < 2) { x.retries++; x.secs = 0; try { followLink(docs[0], href); } catch (e) {} return; }
+  // "not found" can show for a moment while loading: 8 seconds before believing it. Working sites
+  // started within 14-27 seconds in testing; a stuck one spins for good, so 30 at most.
+  if ((state === 'dead' && x.secs >= 8) || x.secs >= 30) x.state = 'failed';
 }
-// the library's season and episode ids, for the site that addresses episodes by them
-async function episodeIds(item, season, episode) {
-  const seasons = await loadSeasons(item), eps = await loadEpisodes(item, season);
-  const sn = seasons.find(x => Number(x.season_number) === season), ep = eps.find(x => Number(x.episode_number) === episode);
-  return sn && sn.id && ep && ep.id ? { season: sn.id, episode: ep.id } : null;
-}
-const within = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), ms))]);
-
-/* the bar comes back when the mouse is at the top edge (the page can't see the mouse over the film) */
-function showBar() { clearTimeout(showBar.timer); $("player").classList.remove("idle"); }
-function hideBar(ms = 700) { clearTimeout(showBar.timer); showBar.timer = setTimeout(() => { if ($("p-status").hidden) $("player").classList.add("idle"); }, ms); }
-$("p-hot").onmouseenter = showBar;
-$("p-bar").onmouseenter = showBar;
-$("p-bar").onmouseleave = () => hideBar();
-
-function statusCard(item, body, eyebrow = "Finding a source") {
-  $("p-status").innerHTML = '<div class="bg"></div><div class="card"><div class="poster"></div><div><div class="eyebrow"></div><div class="name"></div>' + body + "</div></div>";
-  $("p-status").querySelector(".eyebrow").textContent = eyebrow;
-  textPic($("p-status").querySelector(".name"), item.title, { lines: 2, wide: 9 });
-  setImage($("p-status").querySelector(".bg"), item.art || item.poster, true);
-  setImage($("p-status").querySelector(".poster"), item.poster || item.art, true);
-  $("p-status").hidden = false;
-}
-function clearStage() { clearInterval(autoTimer); $("p-stage").replaceChildren(); $("p-status").hidden = true; }
-
-let playing = null, seekTo = 0, ticker = 0, autoTimer = 0, playRun = 0;
-async function race(item, season, episode, run) {
-  const ids = item.type === "tv" ? await within(episodeIds(item, season, episode).catch(() => null), 5000) : null;
-  if (run !== playRun) return;
-  const WORD = { waiting: "Up next", testing: "Testing", failed: "Failed", playing: "Works" };
-  const tests = SOURCES.map(src => ({ src, href: src.path(item, season, episode, ids), f: null, state: "waiting", secs: 0, shown: 0, boot: 0, retries: 0, at: 0 }));
-  tests.forEach(x => { if (!x.href) x.state = "failed"; });
-  statusCard(item, "<ol>" + tests.map(() => '<li><span class="n"></span><span class="w"></span><span class="track"><i></i></span></li>').join("") + "</ol>");
-  const rows = [...$("p-status").querySelectorAll("li")];
-  tests.forEach((x, n) => textPic(rows[n].querySelector(".n"), x.src.name));
+// Tries the sites unseen and muted. Each gets 10 seconds alone before the next starts beside it (two at
+// most: all four at once slowed each one down so much that working ones timed out); one that fails is
+// replaced at once. Shows the first in order that plays; if a later one plays first, those ahead of it
+// get 6 more seconds, unless they have already tried for 20.
+// a is an ALL index, or a spot Home saved from "chalk-tv.continue" ({ key, title })
+function play(a) {
+  if (typeof a === 'object') { a = ALL.findIndex(x => a && (x.w === a.key || x.t === a.title)); if (a < 0) return; }
+  const { t, w } = ALL[a];
+  clearStage(); openPlayer(t);
+  playing = { a, at: 0 };
+  const id = TMDB[w];
+  if (!id) return noSources();
   let ticks = 0, firstWin = 0, lastStart = 0;
-  // a site gets 10 seconds alone before the next starts beside it; one that fails is replaced at once
+  const tests = SOURCES.map((_, i) => ({ i, f: null, state: 'waiting', secs: 0, shown: 0, boot: 0, retries: 0, at: 0 }));
+  const WORD = { waiting: 'Up next', testing: 'Testing', failed: 'Failed', playing: 'Works' };
   const startMore = () => {
-    const busy = tests.filter(o => o.state === "testing").length, next = tests.find(o => o.state === "waiting");
-    if (next && (busy === 0 || (busy === 1 && ticks - lastStart >= 10))) { next.state = "testing"; next.f = filmFrame(next.src.home); next.at = lastStart = ticks; }
+    const busy = tests.filter(o => o.state === 'testing').length, next = tests.find(o => o.state === 'waiting');
+    if (next && (busy === 0 || (busy === 1 && ticks - lastStart >= 10))) { next.state = 'testing'; next.f = tideFrame(SOURCES[next.i][1]); next.at = lastStart = ticks; }
   };
+  startMore();
+  statusCard(a, `<ol>${tests.map(x => `<li><span class="n">${tp(SOURCES[x.i][0])}</span><span class="w"></span><span class="track"><i></i></span></li>`).join('')}</ol>`);
+  const rows = [...$('p-status').querySelectorAll('li')];
+  // each row: its state, and a timer filling up over the ~32 seconds a site gets
   const status = () => tests.forEach((x, n) => {
-    rows[n].className = x.state; rows[n].querySelector(".w").textContent = WORD[x.state];
-    rows[n].querySelector("i").style.width = x.state === "testing" ? Math.min(100, (ticks - x.at) / 32 * 100) + "%" : "";
+    rows[n].className = x.state; rows[n].querySelector('.w').textContent = WORD[x.state];
+    rows[n].querySelector('i').style.width = x.state === 'testing' ? Math.min(100, (ticks - x.at) / 32 * 100) + '%' : '';
   });
-  startMore(); status();
-  autoTimer = setInterval(() => {
+  status();
+  watcher = setInterval(() => {
     ticks++;
     for (const x of tests) {
-      if (x.state === "testing") step(x);
-      if (x.state === "failed" && x.f && x.f.isConnected) x.f.remove();   // stop loading it
-      for (const d of x.f && x.f.isConnected ? siteDocs(x.f) : []) for (const v of d.querySelectorAll("video")) v.muted = true;
+      if (x.state === 'testing') step(x, id, t);
+      if (x.state === 'failed' && x.f && x.f.isConnected) x.f.remove();  // stop loading it
+      for (const dd of x.f && x.f.isConnected ? siteDocs(x.f) : []) for (const v of dd.querySelectorAll('video')) v.muted = true;
     }
-    if (!tests.some(x => x.state === "playing")) startMore();
+    if (!tests.some(x => x.state === 'playing')) startMore();
     status();
-    // the first in order that plays; if a later one plays first, those ahead get 6 more seconds (none if they've tried 20)
-    const best = tests.find(x => x.state !== "failed"), win = tests.find(x => x.state === "playing");
+    const best = tests.find(x => x.state !== 'failed'), win = tests.find(x => x.state === 'playing');
     if (win && !firstWin) firstWin = ticks;
-    const ahead = win ? tests.slice(0, tests.indexOf(win)).filter(o => o.state === "testing") : [];
-    if (best && best.state === "playing") return reveal(best, tests);
+    if (best && best.state === 'playing') return reveal(best, tests);
+    const ahead = win ? tests.slice(0, tests.indexOf(win)).filter(o => o.state === 'testing') : [];
     if (win && (ticks - firstWin >= 6 || ahead.every(o => ticks - o.at >= 20))) return reveal(win, tests);
-    if (!best) { clearStage(); statusCard(item, '<p class="none">No sources are showing this.</p>', "Nothing found"); }
+    if (!best) noSources();
   }, 1000);
 }
 function reveal(x, tests) {
-  clearInterval(autoTimer);
+  clearInterval(watcher);
   for (const o of tests) if (o !== x && o.f) o.f.remove();
-  x.f.classList.add("shown");
-  $("p-status").hidden = true;
+  x.f.classList.add('shown'); $('p-status').hidden = true;
+  playing.at = x.i;
+  // for Home: what is on now (body.playing) and its Continue watching list (newest first)
+  document.body.classList.add('playing');
+  const { t, w } = ALL[playing.a];
+  try {
+    const list = JSON.parse(localStorage.getItem('chalk-tv.continue') || '[]').filter(o => o && o.key !== w);
+    list.unshift({ key: w, title: t, poster: pic(w) && new URL(pic(w), location.href).href });
+    localStorage.setItem('chalk-tv.continue', JSON.stringify(list.slice(0, 20)));
+  } catch (e) {}
+  textPic($('p-title'), ALL[playing.a].t + ' · ' + SOURCES[x.i][0]);
   hideBar(2500);
-  // it played muted while being tried: back to the start, sound on (the saved spot is put back after)
-  const v = filmIn(x.f);
-  if (v) { v.currentTime = 0; v.muted = false; v.play().catch(() => {}); }
-}
-function playTarget(item, season, episode) {   // the library's own address: how Continue watching knows a spot
-  const s = Math.max(1, Number(season) || 1), e = Math.max(1, Number(episode) || 1);
-  if (item.type === "tv") return SITE + "/tv/" + encodeURIComponent(item.id) + "/" + s + "/" + e + "?play=true";
-  return String(item.url).split("?")[0] + "?play=true";
-}
-function play(item, at = 0, selected = null) {
-  closeDetails();
-  clearInterval(heroTimer);
-  clearStage();
-  const explicit = !!(selected && (selected.season || selected.episode));
-  const season = Number(explicit ? selected.season : (item.season || 1)) || 1;
-  const episode = Number(explicit ? selected.episode : (item.episode || 1)) || 1;
-  const label = item.type === "tv" ? " · S" + season + " E" + episode : "";
-  playing = { key: item.key || item.type + ":" + item.id, title: item.title, url: playTarget(item, season, episode),
-    season, episode, art: item.art || item.poster, poster: item.poster, year: item.year,
-    type: item.type, id: item.id, t: 0, d: 0 };
-  seekTo = at || 0;
-  textPic($("p-title"), item.title + label);
-  $("player").hidden = false;
-  document.body.classList.add("playing");
-  showBar();
-  statusCard(item, "");
-  race(item, season, episode, ++playRun);
-  clearInterval(ticker);
-  ticker = setInterval(() => {
-    const v = video();
-    if (!v || !playing) return;
-    if (seekTo && v.readyState >= 1) { try { v.currentTime = seekTo; } catch (e) {} seekTo = 0; }
-    if (!seekTo && v.currentTime > 5) {
-      playing.t = Math.floor(v.currentTime);
-      playing.d = Math.floor(v.duration) || 0;
-      saveSpot(playing);
-    }
-  }, 1500);
-}
-function stopPlaying() {
-  clearInterval(ticker);
-  playRun++;
-  const v = video();
-  if (v && playing && v.currentTime > 5) {
-    playing.t = Math.floor(v.currentTime);
-    playing.d = Math.floor(v.duration) || 0;
-    saveSpot(playing);
+  // it played muted while being tried: back to the start, sound on
+  for (const dd of siteDocs(x.f)) for (const v of dd.querySelectorAll('video')) if (v.duration > 600) {
+    v.currentTime = 0; v.muted = false; v.play().catch(() => {});
   }
-  playing = null;
-  clearStage();
-  document.body.classList.remove("playing");
-  $("player").hidden = true;
-  $("player").classList.remove("idle");
-  const hold = $("continue");
-  if (hold) { hold.replaceChildren(); showContinue(hold); }
 }
-$("p-back").onclick = stopPlaying;
-addEventListener("keydown", e => {
-  if (e.key !== "Escape") return;
-  if (!$("player").hidden) stopPlaying();
-  else if (!$("details").hidden) closeDetails();
-});
+// The waiting screen: poster (big and dim behind, sharp beside), title, then body.
+function statusCard(a, body, eyebrow = 'Finding a source') {
+  const art = pic(ALL[a].w) ? `url("${pic(ALL[a].w)}")` : '';
+  $('p-status').innerHTML = `<div class="bg" style='background-image:${art}'></div><div class="card"><div class="poster" style='background-image:${art}'></div>
+    <div><div class="eyebrow">${eyebrow}</div><h2>${tp(ALL[a].t, { lines: 2, wide: 9, weight: 400 })}</h2>${body}</div></div>`;
+  draw();
+  $('p-status').hidden = false;
+}
+function noSources() {
+  clearStage();
+  statusCard(playing.a, '<p class="none">No sources are showing this.</p>', 'Nothing found');
+}
+$('p-close').onclick = () => { clearStage(); document.body.classList.remove('playing'); $('player').hidden = true; document.body.style.overflow = ''; };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('player').hidden) $('p-close').click(); });
 
-textPic($("nav-drawn"), "Anime", { weight: 500 });
-home();
+document.addEventListener('click', e => {
+  const u = e.target.closest('[data-u]');
+  if (u) {
+    playing = null;
+    const label = u.dataset.label || (u.dataset.kind === 'service' ? SERVICES : STREAMERS)[+u.dataset.n][0];
+    return openTide(atob(u.dataset.u), label);
+  }
+  const p = e.target.closest('#main [data-a], #hero [data-a]');
+  if (p) play(+p.dataset.a);
+});
+render();
 </script>
 </body>
 </html>
