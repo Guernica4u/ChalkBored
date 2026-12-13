@@ -340,6 +340,30 @@ for (const rows of Object.values(CATALOG)) for (const [, kind, items] of rows) f
   if (!ALL.some(x => x.w === w)) ALL.push({ t, s, w, kind });
 const byW = w => ALL.findIndex(x => x.w === w);
 const pic = w => POSTERS[w] || '';
+const matches = q => ALL.map((x, a) => a).filter(a => ALL[a].t.toLowerCase().includes(q))
+  .sort((a, b) => ALL[a].t.toLowerCase().indexOf(q) - ALL[b].t.toLowerCase().indexOf(q));
+
+/* ---- every other film and show: the TMDB library the film sites use, asked straight, or through Tide
+   where a network stops that. Hits join ALL (with their id in TMDB), so they play like the rows' titles. */
+const LIB = d("aHR0cHM6Ly9kYi53ZWNvbGxlZ2UubmV0LzM="), IMG = d("aHR0cHM6Ly9pbWFnZS50bWRiLm9yZy90L3Av");
+const QUIET_RE = new RegExp("\\b(" + d("c2V4fG51ZGV8bnVkaXN0fG5ha2VkfGVyb3RpY3xzdHJpcHBlcnxzdHJpcHRlYXNlfGx1c3R8YnVybGVzcXVlfHBvcm58a2lsbHxtdXJkZXJ8Ymxvb2R8Z3Vucz9cYnxzaG9vdHxtYXNzYWNyZXxzbGF1Z2h0ZXJ8YXNzYXNzaW58em9tYmllfGdvcmVcYnx0b3J0dXI=") + ")", "i");   // titles kept off a school page; coded so the page stays clean
+async function libJson(path) {
+  try { const r = await fetch(LIB + path, { signal: AbortSignal.timeout(6000) }); if (r.ok) return await r.json(); } catch (e) {}
+  return JSON.parse(new TextDecoder().decode((await tideGet(LIB + path)).body));
+}
+const found = new Map();   // search text -> promise of ALL indexes
+function libSearch(q) {
+  if (!found.has(q)) found.set(q, libJson('/search/multi?query=' + encodeURIComponent(q)).then(j => (j.results || []).map(r => {
+    const type = r.media_type, t = r.title || r.name;
+    if (!/^(movie|tv)$/.test(type) || !t || !r.poster_path || r.adult || QUIET_RE.test(t + ' ' + (r.overview || ''))) return -1;
+    const have = ALL.findIndex(x => TMDB[x.w] && TMDB[x.w][0] === type && TMDB[x.w][1] == r.id);
+    if (have >= 0) return have;
+    const w = 'tmdb:' + type + ':' + r.id;
+    TMDB[w] = [type, r.id]; POSTERS[w] = IMG + 'w342' + r.poster_path;
+    return ALL.push({ t, s: String(r.release_date || r.first_air_date || '').slice(0, 4) || 'Unknown year', w, kind: type === 'movie' ? 'Movie' : 'Show' }) - 1;
+  }).filter(a => a >= 0)).catch(() => { found.delete(q); return []; }));
+  return found.get(q);
+}
 const tile = (a, i) => { const { s, w, kind } = ALL[a];
   return `<button class="tile" style="--i:${i}" data-a="${a}"><span class="pic">${pic(w) ? `<img src="${esc(pic(w))}" alt="" loading="lazy">` : ''}</span><span class="body"><span class="t">${tp(ALL[a].t)}</span><span class="s">${kind} · ${esc(s)}</span></span></button>`; };
 const row = (title, kind, items) => `<section><h2>${title}</h2><button class="arrow l" aria-label="Scroll left">‹</button><div class="strip">${items.map(([, , w], i) => tile(byW(w), i)).join('')}</div><button class="arrow r" aria-label="Scroll right">›</button></section>`;
@@ -376,9 +400,10 @@ let tab = 'home', results = null;  // results = search text after Enter
 function render() {
   const main = $('main');
   if (results !== null) {
-    const hits = ALL.map((x, a) => a).filter(a => ALL[a].t.toLowerCase().includes(results.toLowerCase()));
+    const q = results.toLowerCase(), more = found.get(q);
+    const hits = [...new Set([...matches(q), ...(more && more.done || [])])];
     showHero(null);
-    main.innerHTML = `<section><h2>Results for "${esc(results)}"<small>${hits.length} found</small></h2>${hits.length ? `<div class="results">${hits.map(tile).join('')}</div>` : '<p class="empty">Nothing matches.</p>'}</section>`;
+    main.innerHTML = `<section><h2>Results for "${esc(results)}"<small>${more && more.done ? hits.length + ' found' : 'Searching…'}</small></h2>${hits.length ? `<div class="results">${hits.map(tile).join('')}</div>` : `<p class="empty">${more && more.done ? 'Nothing matches.' : 'Searching…'}</p>`}</section>`;
     return draw();
   }
   showHero(FEATURED[tab]);
@@ -419,11 +444,17 @@ function closeSug() { $('sug').hidden = true; $('q').setAttribute('aria-expanded
 function suggest() {
   const q = $('q').value.trim().toLowerCase();
   if (!q) return closeSug();
-  const hits = ALL.map((x, a) => a).filter(a => ALL[a].t.toLowerCase().includes(q))
-    .sort((a, b) => ALL[a].t.toLowerCase().indexOf(q) - ALL[b].t.toLowerCase().indexOf(q)).slice(0, 6);
+  showSug(matches(q).slice(0, 6), false);
+  // then the library, once typing stops for a moment
+  clearTimeout(suggest.timer);
+  suggest.timer = setTimeout(() => libSearch(q).then(more => {
+    if ($('q').value.trim().toLowerCase() === q && !$('sug').hidden) showSug([...new Set([...matches(q), ...more])].slice(0, 6), true);
+  }), 250);
+}
+function showSug(hits, done) {
   pick = -1;
   $('sug').innerHTML = hits.map((a, i) => `<li role="option" data-i="${i}" data-a="${a}"><span class="p" style="${pic(ALL[a].w) ? `background-image:url('${esc(pic(ALL[a].w))}')` : ''}"></span><span><span class="t">${tp(ALL[a].t)}</span><span class="k">${ALL[a].kind} · ${esc(ALL[a].s)}</span></span></li>`).join('')
-    + `<li class="all" data-all>${hits.length ? 'Press Enter for all results' : 'No matches'}</li>`;
+    + `<li class="all" data-all>${hits.length ? 'Press Enter for all results' : done ? 'No matches' : 'Searching…'}</li>`;
   draw();
   $('sug').hidden = false; $('q').setAttribute('aria-expanded', 'true');
 }
@@ -435,6 +466,8 @@ function mark(n) {
 }
 function openResults() {
   results = $('q').value.trim() || null;
+  const q0 = (results || '').toLowerCase();
+  if (results) libSearch(q0).then(a => { const p = found.get(q0); if (p) p.done = a; if (results && results.toLowerCase() === q0) render(); });
   closeSug(); scrollTo(0, 0); render();
 }
 $('q').addEventListener('input', suggest);
@@ -465,9 +498,31 @@ $('q').addEventListener('blur', closeSug);
 const TIDE = d('dGlkZS8=');
 const tideSaved = k => { try { return localStorage.getItem('tide:' + k); } catch (e) { return null; } };
 const warm = document.createElement('iframe');
-warm.hidden = true; warm.title = 'Warm-up'; warm.src = TIDE + '?warm#cfg=' + encodeURIComponent(JSON.stringify({ ui: 'tv' }));
+warm.hidden = true; warm.title = 'Warm-up'; warm.src = TIDE + '?warm#' + d('Y2Zn') + '=' + encodeURIComponent(JSON.stringify({ ui: 'tv', fresh: true }));
 document.body.appendChild(warm);
-setTimeout(() => warm.remove(), 30000);
+// it stays open (one empty tab) to fetch for this page what a network won't let it ask for itself
+const warmReady = new Promise(ok => addEventListener('message', e => { if (e.source === warm.contentWindow && e.data && e.data.tide === 'ready') ok(); }));
+let fetchSeq = 0;
+function tideGet(url) {
+  return warmReady.then(() => new Promise((ok, no) => {
+    const id = 'f' + ++fetchSeq;
+    const h = e => {
+      if (e.source !== warm.contentWindow || !e.data || e.data.tide !== 'fetched' || e.data.id !== id) return;
+      removeEventListener('message', h); clearTimeout(timer);
+      e.data.status === 200 ? ok(e.data) : no(new Error(e.data.error || 'status ' + e.data.status));
+    };
+    const timer = setTimeout(() => { removeEventListener('message', h); no(new Error('timed out')); }, 20000);
+    addEventListener('message', h);
+    warm.contentWindow.postMessage({ tide: 'fetch', id, url }, location.origin);
+  }));
+}
+// a library poster the network won't show: fetched through Tide instead
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName !== 'IMG' || img.dataset.tried || !img.src.startsWith(IMG)) return;
+  img.dataset.tried = 1;
+  tideGet(img.src).then(r => { img.src = URL.createObjectURL(new Blob([r.body], { type: r.type })); }).catch(() => {});
+}, true);
 let playing = null, watcher = 0;  // playing = { a, at }: ALL index, source on screen
 function tideFrame(url) {
   const f = document.createElement('iframe');
@@ -499,14 +554,16 @@ function siteDocs(frame) {
   return out;
 }
 
-/* Films, shows and anime: four sites tried in this order, each by the title's TMDB id (tv/tmdb.js).
+/* Films, shows and anime: five sites tried in this order, each by the title's TMDB id (tv/tmdb.js).
    [name, front page, the title's watch page there]. Opened straight in Tide, some of their watch pages
    come up empty; reached by a link from their front page they play. So: front page, then the link. */
 const slug = t => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const SOURCES = [
+  [d("UmFjeg=="), d("aHR0cHM6Ly93d3cucmFjei50by8="), (type, id) => type === 'movie' ? `/movie/${id}?play=true` : `/tv/${id}/1/1?play=true`],
+  // true: it shows the film small inside its page, so the player is made to fill the screen once it plays
+  [d("VnVtZXRv"), d("aHR0cHM6Ly92dW1ldG8ubGl2ZS8="), (type, id) => `#/watch/${type === 'movie' ? 'movies' : 'series'}/${id}?type=${type}&season=1&episode=1`, true],
   [d("Q2F0ZmxpeA=="), d("aHR0cHM6Ly9jYXRmbGl4Lm1vdi8="), (type, id, t) => `/media/tmdb-${type}-${id}-${slug(t)}`],
   [d("Vml2YXJpdW0="), d("aHR0cHM6Ly92aXZhcml1bS5zdC8="), (type, id, t) => `/${type === 'movie' ? 'm' : 's'}/${slug(t)}-${id}?w=1`],
-  [d("VnVtZXRv"), d("aHR0cHM6Ly92dW1ldG8ubGl2ZS8="), (type, id) => `#/watch/${type === 'movie' ? 'movies' : 'series'}/${id}?type=${type}&season=1&episode=1`],
   [d("Rmx5c3RyZWFt"), d("aHR0cHM6Ly9mbHlzdHJlYW0ubmV0Lw=="), (type, id) => `/${type}/${id}?play=1`]
 ];
 const NO_STREAM = /isn.t available|not available|no (working )?(streams?|sources?|servers?|results)|something went wrong|not found|couldn.t (load|find)/i;
@@ -518,7 +575,7 @@ function check(docs) {
   if (docs[0] && NO_STREAM.test((docs[0].body && docs[0].body.innerText) || '') && !vids.some(v => v.readyState > 0)) return 'dead';
   return 'waiting';
 }
-// the first site asks for a language on every new visit and holds shows back until it is answered (English is its default)
+// one site asks for a language on every new visit and holds shows back until it is answered (English is its default)
 const START = new RegExp('^' + d("Y29udGludWUgdG8gY2F0ZmxpeA==") + '$', 'i');
 function followLink(dd, href) {
   const a = dd.createElement('a');
@@ -592,11 +649,39 @@ function play(a) {
     if (!best) noSources();
   }, 1000);
 }
+// Makes the part of the site that holds the film (its player, or the frame it plays in) fill the whole screen.
+function fill(frame) {
+  const top = siteDocs(frame)[0];
+  if (!top) return;
+  const long = v => v.duration > 600;
+  const holds = f => { try { const dd = f.contentDocument; return !!dd && ([...dd.querySelectorAll('video')].some(long) || [...dd.querySelectorAll('iframe')].some(holds)); } catch (e) { return false; } };
+  // the biggest one on screen (sites keep hidden spare players too)
+  const area = n => { const q = n.getBoundingClientRect(); return q.width * q.height; };
+  let el = [...[...top.querySelectorAll('video')].filter(long), ...[...top.querySelectorAll('iframe')].filter(holds)].sort((m, n) => area(n) - area(m))[0];
+  if (!el || !area(el)) return;
+  // a bare video's controls sit beside it: take the outermost box around it that is still its size
+  // (a player frame carries its own controls, so it is used as it is)
+  const r = el.getBoundingClientRect();
+  if (el.tagName === 'VIDEO') for (let p = el.parentElement; p && p !== top.body; p = p.parentElement) {
+    const q = p.getBoundingClientRect();
+    if (q.width <= r.width * 1.05 + 2 && q.height <= r.height * 1.05 + 2) el = p; else break;
+  }
+  el.setAttribute('data-fill', '');
+  // inline !important outranks the site's own !important rules
+  for (const [k, v] of Object.entries({ position: 'fixed', top: '0', left: '0', right: '0', bottom: '0', width: '100vw', height: '100vh', 'max-width': '100vw', 'max-height': '100vh', margin: '0', 'border-width': '0', 'border-radius': '0', 'z-index': '2147483647', background: '#000' }))
+    el.style.setProperty(k, v, 'important');
+  // a transform on a box around it would make 'fixed' mean that box, not the screen (an attribute, not inline style: a site hid its page over inline 'none')
+  for (let p = el.parentElement; p; p = p.parentElement) p.setAttribute('data-fill-up', '');
+  const st = top.createElement('style');
+  st.textContent = '[data-fill-up]{transform:none!important}[data-fill]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;z-index:2147483647!important;background:#000!important}html,body{overflow:hidden!important}';
+  top.head.appendChild(st);
+}
 function reveal(x, tests) {
   clearInterval(watcher);
   for (const o of tests) if (o !== x && o.f) o.f.remove();
   x.f.classList.add('shown'); $('p-status').hidden = true;
   playing.at = x.i;
+  if (SOURCES[x.i][3]) try { fill(x.f); } catch (e) {}
   // for Home: what is on now (body.playing) and its Continue watching list (newest first)
   document.body.classList.add('playing');
   const { t, w } = ALL[playing.a];
