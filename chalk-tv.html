@@ -195,16 +195,42 @@
   }
 
   /* ---- player: the viewing pane fills this area ---- */
-  #player { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: #000; animation: veil .2s ease backwards; }
-  #p-bar { display: flex; align-items: center; gap: .8rem; flex: none; height: var(--pbar); padding: 0 .7rem; background: #121212; border-bottom: 1px solid var(--edge); font-size: .9rem; }
+  #player { position: fixed; inset: 0; z-index: 20; background: #000; animation: veil .2s ease backwards; }
+  /* the bar: the title and Close over the top of the film; it fades out unless the mouse is at the top */
+  #p-bar { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; gap: .8rem; height: var(--pbar); padding: 0 .7rem; background: rgba(18,18,18,.9); border-bottom: 1px solid var(--edge); font-size: .9rem; transition: opacity .25s, transform .25s; }
+  #player.idle #p-bar { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+  #p-hot { position: absolute; inset: 0 0 auto; height: 18px; z-index: 2; }
+  #p-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-weight: 700; }
   #p-back { height: 30px; padding: 0 .9rem; background: var(--highlight); border: 1px solid var(--edge-2); border-radius: var(--r-btn); font-size: .84rem; }
   #p-back:hover { background: #3a3a3a; }
-  #p-title { min-width: 0; overflow: hidden; white-space: nowrap; font-weight: 700; }
-  #p-stage { position: relative; flex: 1; background: #000; }
-  #p-wait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 1rem; color: var(--pencil); text-align: center; pointer-events: none; }
+  /* film sites being tried load here out of sight; only the one that plays is shown */
+  #p-stage { position: absolute; inset: 0; background: #000; }
+  #p-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; opacity: 0; pointer-events: none; }
+  #p-stage iframe.shown { opacity: 1; pointer-events: auto; animation: veil .4s ease; }
+  /* while trying: the poster large and dim behind, the poster and title, one row per site with a timer */
+  #p-status { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden; background: var(--paper); }
+  #p-status .bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.32); transform: scale(1.1); animation: veil 1s ease; }
+  #p-status .card { position: relative; display: grid; grid-template-columns: auto minmax(0, 340px); gap: 32px; align-items: center; padding: 0 1.5rem; animation: rise .5s cubic-bezier(.2,.7,.2,1); }
+  #p-status .poster { width: 170px; aspect-ratio: 2 / 3; border-radius: var(--r-sm); background: var(--card) center / cover no-repeat; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  #p-status .eyebrow { color: var(--pencil); font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  #p-status .name { margin: 6px 0 20px; font-size: clamp(1.5rem, 3.2vw, 2.2rem); line-height: 1.15; }
+  #p-status ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  #p-status li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; transition: opacity .3s; }
+  #p-status li .n { font-weight: 700; }
+  #p-status li .w { color: var(--pencil); font-size: .85rem; }
+  #p-status li .track { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--edge); overflow: hidden; }
+  #p-status li .track i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 1s linear; }
+  #p-status li.waiting { opacity: .45; }
+  #p-status li.testing .w::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--ink); animation: blink 1s ease-in-out infinite; }
+  #p-status li.failed { opacity: .4; }
+  #p-status li.failed .n { text-decoration: line-through; }
+  #p-status li.failed .track i { background: var(--pencil); }
+  #p-status li.playing .w { color: var(--ink); }
+  #p-status li.playing .track i { width: 100% !important; transition-duration: .3s; }
+  #p-status .none { margin: 0; color: var(--pencil); font-size: 1.05rem; }
+  @keyframes blink { 50% { opacity: .2; } }
+  @media (max-width: 600px) { #p-status .card { grid-template-columns: 1fr; } #p-status .poster { width: 110px; } }
   #pane { position: fixed; width: 1px; height: 1px; left: -10px; top: 0; border: 0; opacity: 0; pointer-events: none; }
-  body.playing #pane { left: 0; top: var(--pbar); width: 100%; height: calc(100% - var(--pbar)); opacity: 1; pointer-events: auto; z-index: 21; background: #000; }
-  body.playing.failed #pane { opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -241,8 +267,10 @@
 </div>
 
 <div id="player" hidden>
-  <div id="p-bar"><button id="p-back" type="button">&#8249; Back to Chalk TV</button><div id="p-title"></div></div>
-  <div id="p-stage"><div id="p-wait">Loading film…</div></div>
+  <div id="p-bar"><div id="p-title"></div><button id="p-back" type="button">Close</button></div>
+  <div id="p-hot"></div>
+  <div id="p-stage"></div>
+  <div id="p-status" hidden></div>
 </div>
 
 <script>
@@ -256,8 +284,9 @@ const LIBRARY = decode("aHR0cHM6Ly9kYi53ZWNvbGxlZ2UubmV0LzM=");
 const CONTINUE = "chalk-tv.continue";
 // tried in this order: first the server Tide found working in this browser (picked in Settings, or its fastest)
 const tideSaved = k => { try { return localStorage.getItem("tide:" + k); } catch (e) { return null; } };
-const RELAYS = [...new Set([tideSaved("server"), tideSaved("fastest"), decode("d3NzOi8vZmVybi5iZXN0L3dpc3Av"), decode("d3NzOi8vbW90b3ItY3ljbGUtcGFydC5vcmcvd2lzcC8=")].filter(Boolean))];
-const BACKUP = decode("aHR0cHM6Ly9iZXRhLmNuby50bw==");   // second library, when the first has no stream
+// null = no server given: Tide tests its own list and keeps the fastest (first visit, nothing saved yet)
+const SAVED_RELAYS = [tideSaved("server"), tideSaved("fastest")].filter(Boolean);
+const RELAYS = [...new Set([...(SAVED_RELAYS.length ? SAVED_RELAYS : [null]), decode("d3NzOi8vZmVybi5iZXN0L3dpc3Av"), decode("d3NzOi8vbW90b3ItY3ljbGUtcGFydC5vcmcvd2lzcC8=")])];
 const MSG = decode("dGlkZQ==");                      // viewing protocol key
 const HASH = decode("Y2Zn");                        // quiet start key
 const PANE_PAGE = new URL(decode("dGlkZS8="), location.href).href;   // local viewing pane in this copy
@@ -289,7 +318,8 @@ function startPane() {
   paneReady = false;
   ready = new Promise((ok, no) => { readyNow = ok; readyFail = no; });
   ready.catch(() => {});
-  pane.src = PANE_PAGE + "#" + HASH + "=" + encodeURIComponent(JSON.stringify({ ui: "tv", fresh: true, relayB64: encode(RELAYS[relayAt]) }));
+  // a new ?n= each time: a change after # alone would not reload Tide, so the next server was never tried
+  pane.src = PANE_PAGE + "?n=" + Date.now() + "#" + HASH + "=" + encodeURIComponent(JSON.stringify(Object.assign({ ui: "tv", fresh: true }, RELAYS[relayAt] ? { relayB64: encode(RELAYS[relayAt]) } : {})));
   const at = relayAt;
   setTimeout(() => {
     if (paneReady || relayAt !== at) return;
@@ -299,6 +329,9 @@ function startPane() {
 }
 // move to the next server when this one can't start or can't reach the library
 function nextRelay() {
+  // out of servers: take the fastest one the warm-up Tide has found by now, if it's a new one
+  const found = tideSaved("fastest");
+  if (relayAt + 1 >= RELAYS.length && found && !RELAYS.includes(found)) RELAYS.push(found);
   if (relayAt + 1 >= RELAYS.length) return false;
   relayAt++;
   pageCache.clear();
@@ -970,67 +1003,167 @@ $("d-close").onclick = closeDetails;
 $("d-close-x").onclick = closeDetails;
 $("details").onclick = e => { if (e.target === $("details")) closeDetails(); };
 
-/* ---- playing ---- */
-let playing = null, seekTo = 0, ticker = 0, autoTimer = 0;
-function nestedDoc() {
-  try {
-    const d = pane.contentDocument;
-    if (!d) return null;
-    // A few tabs can stay open; only .shown is the one on screen
-    const f = d.querySelector("#view iframe.shown") || [...d.querySelectorAll("#view iframe")].at(-1);
-    return f && f.contentDocument;
-  } catch (e) { return null; }
-}
-function video() { const d = nestedDoc(); return d && d.querySelector("video"); }
-const NO_STREAM = /isn.t available|no working stream|lost signal|nothing plays this|page isn.t here|something went wrong/i;
+/* ---- playing ----
+   Four film sites, tried in this order. Each opens in its own Tide frame, out of sight and with the
+   sound off: first the site's front page, then a link inside it to the title (opened straight in Tide,
+   some of their title pages come up empty). Two at most load at once, so neither slows the other down;
+   the first in this order that plays is shown. Names and addresses are coded so the page stays clean. */
+const SOURCES = [
+  { name: decode("Q2F0ZmxpeA=="), home: decode("aHR0cHM6Ly9jYXRmbGl4Lm1vdg=="),
+    // episodes are addressed by the library's own season and episode ids; without them, only S1 E1
+    path: (it, s, e, ids) => it.type !== "tv" ? "/media/tmdb-movie-" + it.id + "-" + slug(it.title)
+      : ids ? "/media/tmdb-tv-" + it.id + "-" + slug(it.title) + "/" + ids.season + "/" + ids.episode
+      : s === 1 && e === 1 ? "/media/tmdb-tv-" + it.id + "-" + slug(it.title) : null },
+  { name: decode("Vml2YXJpdW0="), home: decode("aHR0cHM6Ly92aXZhcml1bS5zdA=="),
+    path: (it, s, e) => it.type !== "tv" ? "/m/" + slug(it.title) + "-" + it.id + "?w=1" : "/s/" + slug(it.title) + "-" + it.id + "?w=1&s=" + s + "&e=" + e },
+  { name: decode("VnVtZXRv"), home: decode("aHR0cHM6Ly92dW1ldG8ubGl2ZQ=="),
+    path: (it, s, e) => "#/watch/" + (it.type !== "tv" ? "movies" : "series") + "/" + it.id + "?type=" + (it.type !== "tv" ? "movie" : "tv") + "&season=" + s + "&episode=" + e },
+  { name: decode("Rmx5c3RyZWFt"), home: decode("aHR0cHM6Ly9mbHlzdHJlYW0ubmV0"),
+    path: (it, s, e) => it.type !== "tv" ? "/movie/" + it.id + "?play=1" : "/tv/" + it.id + "?play=1&season=" + s + "&episode=" + e }
+];
+// one site asks for a language on every new visit and holds episodes back until it is answered (English is its default)
+const START = new RegExp("^" + decode("Y29udGludWUgdG8gY2F0ZmxpeA==") + "$", "i");
+const NO_STREAM = /isn.t available|not available|no (working )?(streams?|sources?|servers?|results)|lost signal|something went wrong|not found|couldn.t (load|find)/i;
 const slug = t => String(t).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-function backupTarget(item, s, e) {
-  const path = item.id + "-" + slug(item.title);
-  return item.type === "tv" ? BACKUP + "/watch/show/" + path + "/" + s + "/" + e : BACKUP + "/watch/" + path;
+
+/* Tide keeps the server that answered fastest (and reaches a real site) as "tide:fastest". One unseen
+   Tide, started with this page and closed after 30 seconds, ranks the servers again; every film frame
+   is given the best one so it skips ranking them itself. A server picked in Settings comes first. */
+const warm = document.createElement("iframe");
+warm.title = "Warm-up"; warm.hidden = true;
+warm.src = PANE_PAGE + "?warm#" + HASH + "=" + encodeURIComponent(JSON.stringify({ ui: "tv" }));
+document.body.appendChild(warm);
+setTimeout(() => warm.remove(), 30000);
+const filmRelay = () => tideSaved("server") || tideSaved("fastest") || RELAYS[relayAt];
+function filmFrame(url) {
+  const f = document.createElement("iframe");
+  f.title = "Film player"; f.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture"; f.allowFullscreen = true;
+  // a new ?n= each time: Tide reads its settings only when it loads
+  f.src = PANE_PAGE + "?n=" + Date.now() + Math.random().toString(36).slice(2) + "#" + HASH + "=" +
+    encodeURIComponent(JSON.stringify(Object.assign({ open: url, ui: "tv" }, filmRelay() ? { relayB64: encode(filmRelay()) } : {})));
+  $("p-stage").appendChild(f);
+  return f;
 }
-function waitText(t) { $("p-wait").textContent = t; $("p-wait").hidden = false; }
-function clickPlay(item, season, episode) {
-  clearInterval(autoTimer);
-  let tries = 0, backup = false, up = false;
-  const name = String(item.title || "").toLowerCase().slice(0, 12);
-  const giveUp = () => {
-    clearInterval(autoTimer);
-    document.body.classList.add("failed");
-    waitText("This title isn't playing in either library right now. Try another one.");
+// the site on screen in a Tide frame, and every frame inside it (all served from this address, so readable here)
+function siteDocs(frame) {
+  const out = [], walk = d => { if (!d || out.length > 20) return; out.push(d); for (const f of d.querySelectorAll("iframe")) { try { walk(f.contentDocument); } catch (e) {} } };
+  try {
+    const d = frame.contentDocument, f = d && (d.querySelector("#view iframe.shown") || [...d.querySelectorAll("#view iframe")].at(-1));
+    walk(f && f.contentDocument);
+  } catch (e) {}
+  return out;
+}
+const filmIn = frame => siteDocs(frame).flatMap(d => [...d.querySelectorAll("video")]).find(v => v.duration > 600);
+function video() { const f = $("p-stage").querySelector("iframe.shown"); return f && filmIn(f); }
+// 'playing': a film or episode long enough not to be a trailer. 'dead': the site's own page says it has
+// nothing (only the top page counts: sites keep hidden spare players that say "No stream").
+function check(docs) {
+  const vids = docs.flatMap(d => [...d.querySelectorAll("video")]);
+  if (vids.some(v => v.duration > 600)) return "playing";
+  if (docs[0] && NO_STREAM.test((docs[0].body && docs[0].body.innerText) || "") && !vids.some(v => v.readyState > 0)) return "dead";
+  return "waiting";
+}
+function followLink(d, href) {
+  const a = d.createElement("a");
+  a.setAttribute("href", href); a.hidden = true;
+  d.body.appendChild(a); a.click();
+}
+// one second of trying one site; x = { src, href, f, state, secs, shown, boot, retries, at }
+function step(x) {
+  const docs = siteDocs(x.f);
+  if (x.shown < 2) {   // the link waits until the front page has been up 2 seconds, so its own code is running
+    const up = docs[0] && docs[0].readyState === "complete" && ((docs[0].body && docs[0].body.innerText) || "").length > 50;
+    if (up) x.shown++;
+    if (x.shown === 2) { try { followLink(docs[0], x.href); } catch (e) {} return; }
+    if (++x.boot >= 40) x.state = "failed";   // the front page never came up
+    return;
+  }
+  x.secs++;
+  const go = docs[0] && [...docs[0].querySelectorAll("button")].find(b => START.test(b.textContent.trim()));
+  if (go) go.click();
+  const state = check(docs);
+  if (state === "playing") { x.state = "playing"; return; }
+  // followed too early, the link reloads the whole page and lands on the site's "not found" page;
+  // the site is running by then, so following it again from there works. Twice, then give up.
+  if (state === "dead" && x.secs >= 4 && x.retries < 2) { x.retries++; x.secs = 0; try { followLink(docs[0], x.href); } catch (e) {} return; }
+  // "not found" can show for a moment while loading: 8 seconds before believing it; 30 at most to start
+  if ((state === "dead" && x.secs >= 8) || x.secs >= 30) x.state = "failed";
+}
+// the library's season and episode ids, for the site that addresses episodes by them
+async function episodeIds(item, season, episode) {
+  const seasons = await loadSeasons(item), eps = await loadEpisodes(item, season);
+  const sn = seasons.find(x => Number(x.season_number) === season), ep = eps.find(x => Number(x.episode_number) === episode);
+  return sn && sn.id && ep && ep.id ? { season: sn.id, episode: ep.id } : null;
+}
+const within = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), ms))]);
+
+/* the bar comes back when the mouse is at the top edge (the page can't see the mouse over the film) */
+function showBar() { clearTimeout(showBar.timer); $("player").classList.remove("idle"); }
+function hideBar(ms = 700) { clearTimeout(showBar.timer); showBar.timer = setTimeout(() => { if ($("p-status").hidden) $("player").classList.add("idle"); }, ms); }
+$("p-hot").onmouseenter = showBar;
+$("p-bar").onmouseenter = showBar;
+$("p-bar").onmouseleave = () => hideBar();
+
+function statusCard(item, body, eyebrow = "Finding a source") {
+  $("p-status").innerHTML = '<div class="bg"></div><div class="card"><div class="poster"></div><div><div class="eyebrow"></div><div class="name"></div>' + body + "</div></div>";
+  $("p-status").querySelector(".eyebrow").textContent = eyebrow;
+  textPic($("p-status").querySelector(".name"), item.title, { lines: 2, wide: 9 });
+  setImage($("p-status").querySelector(".bg"), item.art || item.poster, true);
+  setImage($("p-status").querySelector(".poster"), item.poster || item.art, true);
+  $("p-status").hidden = false;
+}
+function clearStage() { clearInterval(autoTimer); $("p-stage").replaceChildren(); $("p-status").hidden = true; }
+
+let playing = null, seekTo = 0, ticker = 0, autoTimer = 0, playRun = 0;
+async function race(item, season, episode, run) {
+  const ids = item.type === "tv" ? await within(episodeIds(item, season, episode).catch(() => null), 5000) : null;
+  if (run !== playRun) return;
+  const WORD = { waiting: "Up next", testing: "Testing", failed: "Failed", playing: "Works" };
+  const tests = SOURCES.map(src => ({ src, href: src.path(item, season, episode, ids), f: null, state: "waiting", secs: 0, shown: 0, boot: 0, retries: 0, at: 0 }));
+  tests.forEach(x => { if (!x.href) x.state = "failed"; });
+  statusCard(item, "<ol>" + tests.map(() => '<li><span class="n"></span><span class="w"></span><span class="track"><i></i></span></li>').join("") + "</ol>");
+  const rows = [...$("p-status").querySelectorAll("li")];
+  tests.forEach((x, n) => textPic(rows[n].querySelector(".n"), x.src.name));
+  let ticks = 0, firstWin = 0, lastStart = 0;
+  // a site gets 10 seconds alone before the next starts beside it; one that fails is replaced at once
+  const startMore = () => {
+    const busy = tests.filter(o => o.state === "testing").length, next = tests.find(o => o.state === "waiting");
+    if (next && (busy === 0 || (busy === 1 && ticks - lastStart >= 10))) { next.state = "testing"; next.f = filmFrame(next.src.home); next.at = lastStart = ticks; }
   };
-  const toBackup = () => {
-    backup = true;
-    tries = 0;
-    document.body.classList.add("failed");   // keep the first library's error page out of sight
-    waitText("Trying the second library…");
-    post({ [MSG]: "go", url: backupTarget(item, season, episode) });
-  };
+  const status = () => tests.forEach((x, n) => {
+    rows[n].className = x.state; rows[n].querySelector(".w").textContent = WORD[x.state];
+    rows[n].querySelector("i").style.width = x.state === "testing" ? Math.min(100, (ticks - x.at) / 32 * 100) + "%" : "";
+  });
+  startMore(); status();
   autoTimer = setInterval(() => {
-    tries++;
-    const d = nestedDoc();
-    const text = (d && d.body && d.body.innerText) || "";
-    if (backup) {
-      if (tries < 5) return;   // the first library's page can still be on screen for a moment
-      if (NO_STREAM.test(text)) return giveUp();
-      if (tries === 8) { document.body.classList.remove("failed"); $("p-wait").hidden = true; }
-      if (tries > 60) clearInterval(autoTimer);
-      return;
+    ticks++;
+    for (const x of tests) {
+      if (x.state === "testing") step(x);
+      if (x.state === "failed" && x.f && x.f.isConnected) x.f.remove();   // stop loading it
+      for (const d of x.f && x.f.isConnected ? siteDocs(x.f) : []) for (const v of d.querySelectorAll("video")) v.muted = true;
     }
-    if (NO_STREAM.test(text)) return toBackup();
-    if (d) {
-      if ([...d.querySelectorAll("video")].some(v => v.duration > 600)) { clearInterval(autoTimer); $("p-wait").hidden = true; return; }
-      // the player is up; its "no stream" message can still come, so keep watching for a while
-      if (/QUALITY|SERVER/i.test(text)) { up = true; $("p-wait").hidden = true; if (tries > 90) clearInterval(autoTimer); return; }
-      // the trailer buttons are not .mv-btn--primary; this is the button that opens the film.
-      // Next.js paints the HTML before its handlers attach, so keep trying until the player opens.
-      // Only on this title's own page: on any other page it would start a different film.
-      const b = [...d.querySelectorAll("button.mv-btn--primary")].find(x => x.textContent.trim() === "Play");
-      if (b && String(d.title).toLowerCase().includes(name)) { b.click(); return; }
-    }
-    if (tries > 45 && !up) toBackup();
+    if (!tests.some(x => x.state === "playing")) startMore();
+    status();
+    // the first in order that plays; if a later one plays first, those ahead get 6 more seconds (none if they've tried 20)
+    const best = tests.find(x => x.state !== "failed"), win = tests.find(x => x.state === "playing");
+    if (win && !firstWin) firstWin = ticks;
+    const ahead = win ? tests.slice(0, tests.indexOf(win)).filter(o => o.state === "testing") : [];
+    if (best && best.state === "playing") return reveal(best, tests);
+    if (win && (ticks - firstWin >= 6 || ahead.every(o => ticks - o.at >= 20))) return reveal(win, tests);
+    if (!best) { clearStage(); statusCard(item, '<p class="none">No sources are showing this.</p>', "Nothing found"); }
   }, 1000);
 }
-function playTarget(item, season, episode) {
+function reveal(x, tests) {
+  clearInterval(autoTimer);
+  for (const o of tests) if (o !== x && o.f) o.f.remove();
+  x.f.classList.add("shown");
+  $("p-status").hidden = true;
+  hideBar(2500);
+  // it played muted while being tried: back to the start, sound on (the saved spot is put back after)
+  const v = filmIn(x.f);
+  if (v) { v.currentTime = 0; v.muted = false; v.play().catch(() => {}); }
+}
+function playTarget(item, season, episode) {   // the library's own address: how Continue watching knows a spot
   const s = Math.max(1, Number(season) || 1), e = Math.max(1, Number(episode) || 1);
   if (item.type === "tv") return SITE + "/tv/" + encodeURIComponent(item.id) + "/" + s + "/" + e + "?play=true";
   return String(item.url).split("?")[0] + "?play=true";
@@ -1038,29 +1171,25 @@ function playTarget(item, season, episode) {
 function play(item, at = 0, selected = null) {
   closeDetails();
   clearInterval(heroTimer);
+  clearStage();
   const explicit = !!(selected && (selected.season || selected.episode));
   const season = Number(explicit ? selected.season : (item.season || 1)) || 1;
   const episode = Number(explicit ? selected.episode : (item.episode || 1)) || 1;
-  const url = playTarget(item, season, episode);
   const label = item.type === "tv" ? " · S" + season + " E" + episode : "";
-  playing = { key: item.key || item.type + ":" + item.id, title: item.title, url,
+  playing = { key: item.key || item.type + ":" + item.id, title: item.title, url: playTarget(item, season, episode),
     season, episode, art: item.art || item.poster, poster: item.poster, year: item.year,
-    type: item.type, t: 0, d: 0 };
+    type: item.type, id: item.id, t: 0, d: 0 };
   seekTo = at || 0;
   textPic($("p-title"), item.title + label);
-  $("p-wait").textContent = item.type === "tv" ? "Loading episode…" : "Loading film…";
-  $("p-wait").hidden = false;
   $("player").hidden = false;
   document.body.classList.add("playing");
-  document.body.classList.remove("failed");
-  ready.then(() => post({ [MSG]: "go", url }));
-  clickPlay(item, season, episode);
+  showBar();
+  statusCard(item, "");
+  race(item, season, episode, ++playRun);
   clearInterval(ticker);
   ticker = setInterval(() => {
     const v = video();
-    if (!v || !playing || document.body.classList.contains("failed")) return;   // nothing to remember from a title that did not play
-    if (!v.duration || v.duration < 600) return;  // a trailer or the short preview, not the film
-    $("p-wait").hidden = true;
+    if (!v || !playing) return;
     if (seekTo && v.readyState >= 1) { try { v.currentTime = seekTo; } catch (e) {} seekTo = 0; }
     if (!seekTo && v.currentTime > 5) {
       playing.t = Math.floor(v.currentTime);
@@ -1071,7 +1200,7 @@ function play(item, at = 0, selected = null) {
 }
 function stopPlaying() {
   clearInterval(ticker);
-  clearInterval(autoTimer);
+  playRun++;
   const v = video();
   if (v && playing && v.currentTime > 5) {
     playing.t = Math.floor(v.currentTime);
@@ -1079,9 +1208,10 @@ function stopPlaying() {
     saveSpot(playing);
   }
   playing = null;
-  post({ [MSG]: "stop" });
-  document.body.classList.remove("playing", "failed");
+  clearStage();
+  document.body.classList.remove("playing");
   $("player").hidden = true;
+  $("player").classList.remove("idle");
   const hold = $("continue");
   if (hold) { hold.replaceChildren(); showContinue(hold); }
 }
