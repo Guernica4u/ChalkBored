@@ -52,8 +52,6 @@
   #hero .fade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11,11,11,.85) 0%, rgba(11,11,11,.45) 38%, transparent 62%), linear-gradient(0deg, rgba(11,11,11,.5) 0%, transparent 50%); }
   .eyebrow { margin-bottom: 10px; color: var(--pencil); font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
   #hero h1 { margin: 0 0 14px; font-size: clamp(1.8rem, 5vw, 4.2rem); line-height: 1; }
-  #hero .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: var(--ink); letter-spacing: .14em; }
-  #hero .eyebrow::before { content: ''; width: 26px; height: 2px; background: var(--ink); }
   #hero .meta { gap: 0; margin-bottom: 16px; color: #d4d4d4; font-size: .9rem; }
   #hero .meta span:not(:first-child)::before { content: '·'; margin: 0 10px; color: var(--pencil); }
   #hero p { max-width: 46ch; font-size: .95rem; line-height: 1.6; }
@@ -330,8 +328,13 @@ const matches = q => ALL.map((x, a) => a).filter(a => ALL[a].t.toLowerCase().inc
    where a network stops that. Hits join ALL (with their id in TMDB), so they play like the rows' titles. */
 const LIB = d("aHR0cHM6Ly9kYi53ZWNvbGxlZ2UubmV0LzM="), IMG = d("aHR0cHM6Ly9pbWFnZS50bWRiLm9yZy90L3Av");
 const QUIET_RE = new RegExp("\\b(" + d("c2V4fG51ZGV8bnVkaXN0fG5ha2VkfGVyb3RpY3xzdHJpcHBlcnxzdHJpcHRlYXNlfGx1c3R8YnVybGVzcXVlfHBvcm58a2lsbHxtdXJkZXJ8Ymxvb2R8Z3Vucz9cYnxzaG9vdHxtYXNzYWNyZXxzbGF1Z2h0ZXJ8YXNzYXNzaW58em9tYmllfGdvcmVcYnx0b3J0dXI=") + ")", "i");   // titles kept off a school page; coded so the page stays clean
+// asked directly while that works; after one failure (a school filter) straight through Tide, so searches don't each wait out a timeout
+let libDirect = true;
 async function libJson(path) {
-  try { const r = await fetch(LIB + path, { signal: AbortSignal.timeout(6000) }); if (r.ok) return await r.json(); } catch (e) {}
+  if (libDirect) {
+    try { const r = await fetch(LIB + path, { signal: AbortSignal.timeout(2500) }); if (r.ok) return await r.json(); } catch (e) {}
+    libDirect = false;
+  }
   return JSON.parse(new TextDecoder().decode((await tideGet(LIB + path)).body));
 }
 const found = new Map();   // search text -> promise of ALL indexes
@@ -367,7 +370,7 @@ function showHero(f) {
   if (!f || heroShown === f.w) return;
   heroShown = f.w;
   const a = byW(f.w);
-  $('hero-copy').innerHTML = `<div class="eyebrow">${f.kind}</div><h1>${tp(ALL[a].t, { lines: 2, wide: 10, weight: 400, family: "Georgia, 'Times New Roman', serif" })}</h1>
+  $('hero-copy').innerHTML = `<h1>${tp(ALL[a].t, { lines: 2, wide: 10, weight: 400, family: "Georgia, 'Times New Roman', serif" })}</h1>
     <div class="meta">${f.meta.map(x => `<span>${esc(x)}</span>`).join('')}</div>
     <p>${tp(f.text, { lines: 4, wide: 24, weight: 400 })}</p>
     <div style="display:flex;gap:10px"><button class="btn main" data-a="${a}">Play</button></div>`;
@@ -432,15 +435,16 @@ function suggest() {
   const q = $('q').value.trim().toLowerCase();
   if (!q) return closeSug();
   showSug(matches(q).slice(0, 6), false);
-  // then the library, once typing stops for a moment
+  // then the library, once typing stops for a moment (one letter matches too much to be worth asking)
   clearTimeout(suggest.timer);
+  if (q.length < 2) return;
   suggest.timer = setTimeout(() => libSearch(q).then(more => {
     if ($('q').value.trim().toLowerCase() === q && !$('sug').hidden) showSug([...new Set([...matches(q), ...more])].slice(0, 6), true);
   }), 250);
 }
 function showSug(hits, done) {
   pick = -1;
-  $('sug').innerHTML = hits.map((a, i) => `<li role="option" data-i="${i}" data-a="${a}"><span class="p" style="${pic(ALL[a].w) ? `background-image:url('${esc(pic(ALL[a].w))}')` : ''}"></span><span><span class="t">${tp(ALL[a].t)}</span><span class="k">${ALL[a].kind} · ${esc(ALL[a].s)}</span></span></li>`).join('')
+  $('sug').innerHTML = hits.map((a, i) => `<li role="option" data-i="${i}" data-a="${a}"><span class="p" style="${pic(ALL[a].w) ? `background-image:url('${esc(pic(ALL[a].w).replace('/w342/', '/w92/'))}')` : ''}"></span><span><span class="t">${tp(ALL[a].t)}</span><span class="k">${ALL[a].kind} · ${esc(ALL[a].s)}</span></span></li>`).join('')
     + `<li class="all" data-all>${hits.length ? 'Press Enter for all results' : done ? 'No matches' : 'Searching…'}</li>`;
   draw();
   $('sug').hidden = false; $('q').setAttribute('aria-expanded', 'true');
