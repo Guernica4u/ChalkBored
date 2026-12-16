@@ -615,8 +615,19 @@ const NO_STREAM = /isn.t available|not available|no (working )?(streams?|sources
 function check(docs) {
   const vids = docs.flatMap(dd => [...dd.querySelectorAll('video')]);
   if (vids.some(v => v.duration > 600)) return 'playing';
-  if (docs[0] && NO_STREAM.test((docs[0].body && docs[0].body.innerText) || '') && !vids.some(v => v.readyState > 0)) return 'dead';
+  if (docs[0] && saysNothing(docs[0]) && !vids.some(v => v.readyState > 0)) return 'dead';
   return 'waiting';
+}
+// Only short text a person can see counts: one site keeps all its messages ("We couldn't find anything" too)
+// in a block of page data, which made it look empty from its first second.
+function saysNothing(dd) {
+  const walk = dd.createTreeWalker(dd.body || dd, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const t = n.data, el = n.parentElement;
+    if (t.length > 200 || !el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName) || !NO_STREAM.test(t)) continue;
+    if (el.getClientRects().length && dd.defaultView.getComputedStyle(el).visibility !== 'hidden') return true;
+  }
+  return false;
 }
 // one site asks for a language on every new visit and holds shows back until it is answered (English is its default)
 const START = new RegExp('^' + d("Y29udGludWUgdG8gY2F0ZmxpeA==") + '$', 'i');
