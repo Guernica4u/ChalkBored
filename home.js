@@ -992,10 +992,7 @@
       const edit = el('button', 'hn-btn', 'Edit profile');
       edit.type = 'button';
       edit.addEventListener('click', () => paintEdit(card, p));
-      const chat = el('button', 'hn-btn', 'Chat settings');
-      chat.type = 'button';
-      chat.addEventListener('click', () => { closeProfile(); window.openChatSettings(); });
-      actions.append(edit, chat);
+      actions.append(edit);
     }
     if (!own && live && live.doing === 'play' && byPath(live.item)) {
       const go = el('button', 'hn-btn', 'Play too');
