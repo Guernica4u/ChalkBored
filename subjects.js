@@ -10,6 +10,14 @@
 const LESSON_HOSTS = ['https://chalkbored-lessons.guernica4u.workers.dev/', 'https://lessons.chalkbored.win/'];
 let LESSON_HOST = LESSON_HOSTS[0];
 let lessonHostCheck = null;   // a promise while the check runs, null once it's done
+let lessonHostPicked = false;   // the student chose one, so a check still running leaves it alone
+// switch to the other address and keep it (the next visit's check moves back if it stops answering)
+function useOtherLessonHost() {
+  LESSON_HOST = LESSON_HOSTS.find((h) => h !== LESSON_HOST) || LESSON_HOST;
+  lessonHostPicked = true;
+  lessonHostCheck = null;
+  try { localStorage.setItem('lesson-host', LESSON_HOST); } catch (e) {}
+}
 (function () {
   if (!LESSON_HOSTS.length) return;
   let saved = null;
@@ -24,6 +32,7 @@ let lessonHostCheck = null;   // a promise while the check runs, null once it's 
   const spare = LESSON_HOSTS.find((h) => h !== LESSON_HOST);
   const spareWorks = works(spare);   // checked at the same time, so a move doesn't take twice as long
   lessonHostCheck = works(LESSON_HOST).then(async (ok) => {
+    if (lessonHostPicked) return;
     if (!ok) {
       if (!(await spareWorks)) return;   // neither answers: stay, and save nothing
       LESSON_HOST = spare;

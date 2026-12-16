@@ -338,12 +338,17 @@
   }
   .open-menu.open { display: flex; animation: rise 0.2s ease; }
   .open-menu p { margin: 0.2rem 0.5rem 0.3rem; font-family: var(--hand); font-size: 0.85rem; color: var(--pencil); }
-  .open-menu button {
+  .open-menu button, .open-menu summary {
     padding: 0.45rem 0.6rem;
     background: none; border: 0; border-radius: var(--r);
     text-align: left; cursor: pointer;
   }
-  .open-menu button:hover, .open-menu button:focus-visible { background: var(--highlight); color: var(--highlight-ink); }
+  .open-menu button:hover, .open-menu button:focus-visible, .open-menu summary:hover, .open-menu summary:focus-visible { background: var(--highlight); color: var(--highlight-ink); }
+  .open-menu summary { list-style: none; }
+  .open-menu summary::-webkit-details-marker { display: none; }
+  .open-menu details button { display: block; width: 100%; }
+  .open-menu label { display: block; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
+  .open-menu select { display: block; width: 100%; margin-top: 0.2rem; }
 
 
   /* ---------------- tools ---------------- */
@@ -1014,6 +1019,7 @@
       disguise: 'classroom',   // what this tab pretends to be
       askCloak: true,          // always: a new tab asks which cloak when a card is picked
       cloakMode: 'classroom',  // the cloak picked last
+      openVia: 'blank',        // how a new tab is made: 'blank' or 'file'
       cloakDefaults: false,    // one-time migration for the restored cloak settings
       cloakAsked: false,       // the first-load cloak question has been shown
       gamesSetup: false,       // the one-time question on the Activities page has been shown
@@ -1061,6 +1067,9 @@
     settings.blockPopups = true;
     // 1.5: activities always open cloaked; a saved Normal tab moves to the default cloak
     if (settings.cloakMode === 'normal') settings.cloakMode = 'classroom';
+    // the Canva cloak is now Canvas, the school one
+    if (settings.cloakMode === 'canva') settings.cloakMode = 'canvas';
+    if (settings.disguise === 'canva') settings.disguise = 'canvas';
     // cloaking is back: Google Classroom by default, and ask before opening an activity
     if (!settings.cloakDefaults) {
       settings.disguise = 'classroom';
@@ -1145,7 +1154,9 @@
       drive:     { label: 'Google Drive', title: 'Home - Google Drive', icon: DRIVE_ICON },
       google:    { label: 'Google', title: 'Google', icon: 'https://www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_32dp.png' },
       schoology: { label: 'Schoology', title: 'Home | Schoology', icon: tabIcon('schoology') },
-      canva:     { label: 'Canva', title: 'Home - Canva', icon: tabIcon('canva') },
+      canvas:    { label: 'Canvas', title: 'Dashboard', icon: 'https://canvas.instructure.com/favicon.ico' },
+      clever:    { label: 'Clever', title: 'Clever | Portal', icon: 'https://clever.com/favicon.ico' },
+      classlink: { label: 'ClassLink', title: 'ClassLink LaunchPad', icon: 'https://cdn.classlink.com/production/launchpad/resources/images/favicon/favicon.ico' },
       off:       null,
     };
     const OPEN_MODES = [
@@ -1154,7 +1165,9 @@
       ['drive', 'Google Drive'],
       ['google', 'Google'],
       ['schoology', 'Schoology'],
-      ['canva', 'Canva'],
+      ['canvas', 'Canvas'],
+      ['clever', 'Clever'],
+      ['classlink', 'ClassLink'],
     ];
     const ORIGINAL_TITLE = document.title;
 
@@ -1199,7 +1212,19 @@
       frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');
       frame.setAttribute('allowfullscreen', '');
       if (blockTabs) frame.setAttribute('sandbox', NO_POPUPS_SANDBOX);
-      withLessonHost(fullUrl, (url) => { frame.src = url; doc.body.appendChild(frame); armWindow(win, blockTabs); });
+      withLessonHost(fullUrl, (url) => {
+        frame.src = url;
+        // 'file': the same cloaked page, handed to the tab as a file (a blob address) instead of a blank one.
+        // Built on a detached copy, so the activity only loads once. It lasts while this tab stays open.
+        if (settings.openVia === 'file' && !allowTabs) {
+          const page = doc.documentElement.cloneNode(true);
+          page.querySelector('body').appendChild(frame);
+          win.location.replace(URL.createObjectURL(new Blob(['<!DOCTYPE html><meta charset="utf-8">' + page.innerHTML], { type: 'text/html' })));
+          return;
+        }
+        doc.body.appendChild(frame);
+        armWindow(win, blockTabs);
+      });
       return true;
     }
 
@@ -1428,29 +1453,45 @@
         .map((w) => w[0].toUpperCase()).join('');
     }
 
+    // Three choices; "More…" holds the cloak and the ways to open a new tab. What's picked there is
+    // remembered, so a way that got through is what "Open in new tab" uses from then on.
     function buildMenu(item) {
       const menu = document.createElement('div');
       menu.className = 'open-menu';
-      const label = document.createElement('p');
-      label.textContent = 'Open as…';
-      menu.appendChild(label);
-      OPEN_MODES.forEach(([mode, text]) => {
+      const button = (to, text, act) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = text;
-        b.addEventListener('click', () => {
-          settings.cloakMode = mode;
-          saveSettings();
-          closeAllMenus();
-          launch(item, mode);
-        });
-        menu.appendChild(b);
+        b.addEventListener('click', () => { closeAllMenus(); act(); });
+        to.appendChild(b);
+        return b;
+      };
+      button(menu, 'Open in new tab', () => launch(item));
+      button(menu, 'Open here', () => launch(item, 'here'));
+      const more = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = 'More…';
+      more.appendChild(summary);
+      // filled when opened, so hundreds of cards don't each carry a list, and it shows the current picks
+      more.addEventListener('toggle', () => {
+        if (!more.open) return;
+        const label = document.createElement('label');
+        label.textContent = 'Tab looks like';
+        const cloak = document.createElement('select');
+        OPEN_MODES.forEach(([mode, text]) => cloak.add(new Option(text, mode, false, mode === settings.cloakMode)));
+        cloak.addEventListener('change', () => { settings.cloakMode = cloak.value; saveSettings(); });
+        label.appendChild(cloak);
+        const hint = document.createElement('p');
+        hint.textContent = 'Doesn’t load? Try another way:';
+        more.replaceChildren(summary, label, hint);
+        const via = (way) => () => { settings.openVia = way; saveSettings(); launch(item); };
+        button(more, 'Blank tab' + (settings.openVia === 'blank' ? ' ✓' : ''), via('blank'));
+        button(more, 'File tab' + (settings.openVia === 'file' ? ' ✓' : ''), via('file'));
+        if (item.path.startsWith('LESSONS/') && LESSON_HOSTS.length > 1) {
+          button(more, 'Other address (separate saves)', () => { useOtherLessonHost(); launch(item); });
+        }
       });
-      const here = document.createElement('button');
-      here.type = 'button';
-      here.textContent = 'Open here';
-      here.addEventListener('click', () => { closeAllMenus(); launch(item, 'here'); });
-      menu.appendChild(here);
+      menu.appendChild(more);
       return menu;
     }
 
@@ -1463,6 +1504,7 @@
         closeAllMenus(wrap);
         wrap.classList.toggle('is-open', opening);
         menu.classList.toggle('open', opening);
+        menu.querySelector('details').open = false;
         trigger.setAttribute('aria-expanded', String(opening));
         if (opening) menu.querySelector('button').focus();
       });
@@ -2108,7 +2150,7 @@
     // ---- first visit to Activities: how they open (shown once) ----
     function actsWays() {
       return [
-        ['tab', 'Open in a new tab', 'Pick a cloak each time.'],
+        ['tab', 'Open in a new tab', 'Uses your last cloak. “More…” on a card changes it.'],
         ['here', 'Open here', 'Opens right here, next to the sidebar.'],
       ];
     }
