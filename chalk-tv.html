@@ -48,10 +48,15 @@
   /* featured: full-width picture */
   #hero { position: relative; height: min(50vw, 86vh); min-height: 540px; display: flex; align-items: flex-end; padding: 100px var(--pad) clamp(36px, 5vw, 64px); isolation: isolate; overflow: hidden; }
   #hero .copy { max-width: 520px; }
-  #hero .art { position: absolute; inset: 0; z-index: -2; background: var(--card) center 30% / cover no-repeat; }
-  #hero .fade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11,11,11,.8) 0%, rgba(11,11,11,.4) 40%, transparent 65%), linear-gradient(0deg, var(--paper) 0%, rgba(11,11,11,.6) 16%, transparent 40%); }
+  #hero .art { position: absolute; inset: 0; z-index: -2; background: var(--card) center 30% / cover no-repeat; -webkit-mask: linear-gradient(0deg, transparent 0%, #000 55%); mask: linear-gradient(0deg, transparent 0%, #000 55%); }
+  #hero .fade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11,11,11,.85) 0%, rgba(11,11,11,.45) 38%, transparent 62%), linear-gradient(0deg, rgba(11,11,11,.5) 0%, transparent 50%); }
   .eyebrow { margin-bottom: 10px; color: var(--pencil); font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
-  #hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.06; letter-spacing: -.02em; }
+  #hero h1 { margin: 0 0 14px; font-size: clamp(1.8rem, 5vw, 4.2rem); line-height: 1; }
+  #hero .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: var(--ink); letter-spacing: .14em; }
+  #hero .eyebrow::before { content: ''; width: 26px; height: 2px; background: var(--ink); }
+  #hero .meta { gap: 0; margin-bottom: 16px; color: #d4d4d4; font-size: .9rem; }
+  #hero .meta span:not(:first-child)::before { content: '·'; margin: 0 10px; color: var(--pencil); }
+  #hero p { max-width: 46ch; font-size: .95rem; line-height: 1.6; }
   .meta { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 14px; color: var(--pencil); font-size: .88rem; }
   .chip { padding: 2px 8px; border: 1px solid var(--edge); border-radius: 4px; font-size: .76rem; }
   #hero p { margin: 0 0 20px; max-width: 60ch; color: #c9c9c9; }
@@ -236,13 +241,13 @@ try {
 
 /* ---- words drawn as pictures: canvas text used as a mask in currentColor ---- */
 let textCanvas = null;
-function textPic(el, text, { lines = 1, wide = 0, weight = 700 } = {}) {
+function textPic(el, text, { lines = 1, wide = 0, weight = 700, family = '' } = {}) {
   el.textContent = '';
   if (!text) return;
   const px = 40, lh = 52;
   const c = textCanvas || (textCanvas = document.createElement('canvas'));
   const x = c.getContext('2d', { willReadFrequently: true });
-  const font = weight + ' ' + px + 'px ' + getComputedStyle(document.body).fontFamily;
+  const font = weight + ' ' + px + 'px ' + (family || getComputedStyle(document.body).fontFamily);
   x.font = font;
   let rows = [text];
   if (lines > 1) {
@@ -362,8 +367,8 @@ function showHero(f) {
   if (!f || heroShown === f.w) return;
   heroShown = f.w;
   const a = byW(f.w);
-  $('hero-copy').innerHTML = `<div class="eyebrow">${f.kind}</div><h1>${tp(ALL[a].t, { lines: 2, wide: 11 })}</h1>
-    <div class="meta">${f.meta.map((x, i) => `<span${i === 2 ? ' class="chip"' : ''}>${esc(x)}</span>`).join('')}</div>
+  $('hero-copy').innerHTML = `<div class="eyebrow">${f.kind}</div><h1>${tp(ALL[a].t, { lines: 2, wide: 10, weight: 400, family: "Georgia, 'Times New Roman', serif" })}</h1>
+    <div class="meta">${f.meta.map(x => `<span>${esc(x)}</span>`).join('')}</div>
     <p>${tp(f.text, { lines: 4, wide: 24, weight: 400 })}</p>
     <div style="display:flex;gap:10px"><button class="btn main" data-a="${a}">Play</button></div>`;
   draw();
