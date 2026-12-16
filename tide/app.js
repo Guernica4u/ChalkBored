@@ -15,7 +15,7 @@ if (framed) html.classList.add('framed');
 const SERVERS = [
   'wss://fern.best/wisp/', 'wss://lichology.com/wisp/', 'wss://wisp.mercurywork.shop/', 'wss://wisp.terbiumon.top/wisp/',
   'wss://gointospace.app/wisp/', 'wss://definitelyscience.com/wisp/', 'wss://anura.pro/', 'wss://motor-cycle-part.org/wisp/',
-  'wss://wisp.freewisp.org/', 'wss://purnhab68-gitea.hf.space/', 'wss://wisp.webmc.xyz/'
+  'wss://wisp.freewisp.org/', 'wss://wisp.webmc.xyz/'
 ];
 const LIMITED = 'wss://wisp.freewisp.org/';   // 20 new sessions a minute per address, and a school can share one address: only used when no other server works
 const ENGINES = {
