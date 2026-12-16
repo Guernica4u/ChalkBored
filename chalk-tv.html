@@ -600,7 +600,9 @@ function siteDocs(frame) {
    come up empty; reached by a link from their front page they play. So: front page, then the link. */
 const slug = t => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const SOURCES = [
-  [d("UmFjeg=="), d("aHR0cHM6Ly93d3cucmFjei50by8="), (type, id) => type === 'movie' ? `/movie/${id}?play=true` : `/tv/${id}/1/1?play=true`],
+  // its own server pick can sit on a video host a tide server won't reach (the film never starts), so its others get a turn: see step()
+  [d("UmFjeg=="), d("aHR0cHM6Ly93d3cucmFjei50by8="), (type, id) => type === 'movie' ? `/movie/${id}?play=true` : `/tv/${id}/1/1?play=true`, false,
+    dd => { const h = [...dd.querySelectorAll('p')].find(p => p.textContent.trim() === 'Server'); return h && h.nextElementSibling ? [...h.nextElementSibling.querySelectorAll('button')] : []; }],
   // true: it shows the film small inside its page, so the player is made to fill the screen once it plays
   [d("Q25v"), d("aHR0cHM6Ly9jbm8udG8v"), (type, id, t) => type === 'movie' ? `/watch/${id}-${slug(t)}` : `/watch/show/${id}-${slug(t)}/1/1`],
   [d("VnVtZXRv"), d("aHR0cHM6Ly92dW1ldG8ubGl2ZS8="), (type, id) => `#/watch/${type === 'movie' ? 'movies' : 'series'}/${id}?type=${type}&season=1&episode=1`, true],
@@ -651,6 +653,13 @@ function step(x, id, t) {
   if (go) go.click();
   const state = check(docs);
   if (state === 'playing') { x.state = 'playing'; return; }
+  // a site with a server list: after 10 seconds with no film, its next server every 5 (the one it picked itself is skipped)
+  const servers = SOURCES[x.i][4] && docs[0] ? SOURCES[x.i][4](docs[0]) : [];
+  if (servers.length && x.secs >= 10 && x.secs % 5 === 0) {
+    if (!x.order) { const was = servers.map(b => b.className), odd = was.find(c => was.filter(o => o === c).length === 1); x.order = servers.filter(b => b.className !== odd).map(b => b.textContent.trim()); }
+    const name = x.order.shift(), b = name && servers.find(b => b.textContent.trim() === name);
+    if (b) b.click();
+  }
   // Followed too early, the link loads the whole page again and lands on the site's "not found" page;
   // the site is running by then, so following it again from there works. Twice, then give up.
   if (state === 'dead' && x.secs >= 4 && x.retries < 2) { x.retries++; x.secs = 0; try { followLink(docs[0], href); } catch (e) {} return; }
