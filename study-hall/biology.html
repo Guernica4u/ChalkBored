@@ -872,6 +872,20 @@
             </div>
 
             <div class="group">
+              <h2>Chalk Chat</h2>
+              <p>Your chat account. Sign in to Chalk Chat first.</p>
+              <div class="setting">
+                <div><h3>Chat settings</h3><p>Your chat profile, friends and friend requests, people you bl0cked, and Log out.</p></div>
+                <div class="choice" id="chat-settings">
+                  <button type="button" data-chat-tab="profile">Profile</button>
+                  <button type="button" data-chat-tab="friends">Friends</button>
+                  <button type="button" data-chat-tab="hidden">Bl0cked</button>
+                  <button type="button" data-chat-tab="account">Account</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="group">
               <h2>Connection</h2>
               <div class="setting">
                 <div><h3>Connection check</h3><p>See which ChalkBored addresses work on the network you are on, and get a code to send us.</p></div>
@@ -1895,6 +1909,8 @@
     }
 
     $('fast-mode').addEventListener('click', () => change('fast', !settings.fast));
+    // Chalk Chat's own settings pages (notify.js opens them once Chat has signed in)
+    document.querySelectorAll('[data-chat-tab]').forEach((b) => b.addEventListener('click', () => { if (window.openChatSettings) window.openChatSettings(b.dataset.chatTab); }));
     $('cloak-now').addEventListener('click', () => {
       const url = new URL(location.href);
       url.searchParams.set('blank', '1');
