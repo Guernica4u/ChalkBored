@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tide</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23121826'/%3E%3Cmask id='m'%3E%3Crect width='64' height='64' fill='%23fff'/%3E%3Ccircle cx='40' cy='24' r='20'/%3E%3C/mask%3E%3Ccircle cx='28' cy='34' r='22' fill='%23e6ebf5' mask='url(%23m)'/%3E%3Ccircle cx='48' cy='18' r='6' fill='%238fb3d9'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23121826'/%3E%3Cmask id='m'%3E%3Crect width='64' height='64' fill='%23fff'/%3E%3Ccircle cx='40' cy='24' r='20'/%3E%3C/mask%3E%3Ccircle cx='28' cy='34' r='22' fill='%23e6ebf5' mask='url(%23m)'/%3E%3C/svg%3E">
 <style>
 /* ---------- colours: all black ---------- */
 :root {
@@ -76,7 +76,6 @@ html.framed #home { background: transparent; }
 #home { animation: fade-in .14s ease-out; }
 #loader:not([hidden]) { animation: fade-in .2s ease-out; }
 .logo { width: 56px; height: 56px; color: var(--tx); }
-.logo .orb { fill: var(--ac); }
 #home h1 { margin: 10px 0 4px; font-size: 28px; font-weight: 600; letter-spacing: .3px; }
 #clock { margin: 0 0 22px; font-size: 13px; color: var(--tx2); }
 #home-search { width: min(600px, 100%); display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 6px 0 16px;
@@ -92,7 +91,6 @@ html.framed #home { background: transparent; }
 html.framed #loader { background: color-mix(in srgb, var(--bg0) 88%, transparent); }
 #loader[hidden] { display: none; }
 #loader svg { width: 72px; height: 72px; color: var(--tx); animation: glow 1.6s ease-in-out infinite; }
-#loader .orb { fill: var(--ac); }
 @keyframes glow { 50% { opacity: .35; } }
 
 /* a message instead of the page (no engine, no server answering) */
@@ -122,6 +120,8 @@ html.framed #loader { background: color-mix(in srgb, var(--bg0) 88%, transparent
 .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 #settings p.small { margin: 8px 0 0; color: var(--tx3); font-size: 12px; }
 #settings a { color: var(--ac); }
+#settings ul.small { margin: 6px 0 0; padding-left: 18px; color: var(--tx3); font-size: 12px; line-height: 1.5; }
+#settings h4 { margin: 12px 0 0; font-size: 12px; font-weight: 600; color: var(--tx2); }
 .list { display: flex; flex-direction: column; gap: 2px; }
 .item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
 .item:hover { background: var(--bg2); }
@@ -192,13 +192,12 @@ html.tv #tabbar, html.tv #navbar, html.tv #home { display: none !important; }
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <mask id="moon2"><rect width="64" height="64" fill="#fff"/><circle cx="40" cy="24" r="20" fill="#000"/></mask>
         <circle cx="28" cy="34" r="22" fill="currentColor" mask="url(#moon2)"/>
-        <circle class="orb" cx="48" cy="18" r="6"/>
       </svg>
     </div>
     <div id="home">
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
         <mask id="moon"><rect width="64" height="64" fill="#fff"/><circle cx="40" cy="24" r="20" fill="#000"/></mask>
-        <circle cx="28" cy="34" r="22" fill="currentColor" mask="url(#moon)"/><circle class="orb" cx="48" cy="18" r="6"/>
+        <circle cx="28" cy="34" r="22" fill="currentColor" mask="url(#moon)"/>
       </svg>
       <h1>Tide</h1>
       <div id="clock"></div>
@@ -239,8 +238,27 @@ html.tv #tabbar, html.tv #navbar, html.tv #home { display: none !important; }
     <div class="servers" id="servers"></div>
     <div class="row"><button class="btn" id="test-servers">Test every server</button><span id="server-status" class="small"></span></div>
     <p class="small">Tide sends sites through one of these servers. "Fastest" picks one each time Tide starts.</p>
+    <h3>Tide v1</h3>
+    <h4>What Tide does</h4>
+    <ul class="small">
+      <li>Opens websites inside this page, sending them through one of the public servers above. Site addresses are scrambled in each request.</li>
+      <li>Tabs, with the 3 most recently used kept running (2 in fast mode). Ctrl+T opens a tab, Ctrl+Shift+T reopens a closed one.</li>
+      <li>Bookmarks (Ctrl+D), history, and zoom (Ctrl +, Ctrl -, Ctrl 0).</li>
+      <li>Searches with DuckDuckGo, Google, Bing or Brave Search.</li>
+      <li>Plays videos in 4 MB parts so they start and seek quickly without filling memory.</li>
+    </ul>
+    <h4>Changes</h4>
+    <ul class="small">
+      <li>Ad and tracking networks get an empty answer, so sites load fewer requests and run smoother.</li>
+      <li>Every request sends Accept-Language, and two engine bugs that left some sites blank are fixed.</li>
+      <li>Servers are checked by reaching a real site. The rate-limited freewisp.org server is only used when no other works.</li>
+      <li>Follows ChalkBored's fast mode: no animations, fewer running tabs.</li>
+      <li>Lighter start: the engine files load together and the background is smaller.</li>
+      <li>One server removed from the list.</li>
+      <li>Simpler logo.</li>
+    </ul>
     <h3>About</h3>
-    <p class="small">Tide is free software (AGPL-3.0). <a href="https://github.com/Guernica4u/Tide" target="_blank" rel="noopener">Source code</a> · built with open-source parts listed in its engine folder.</p>
+    <p class="small">Tide's own code is MIT-licensed. <a href="https://github.com/Guernica4u/Tide" target="_blank" rel="noopener">Source code</a> · the engine's open-source parts keep their own licenses, listed in its engine folder.</p>
   </div>
 </div>
 
