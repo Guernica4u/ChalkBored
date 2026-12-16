@@ -428,7 +428,7 @@ const SETTINGS_STORE = "vault-settings";          /* Notebook's settings */
 /* Tide's public servers (tide/app.js), tried in this order: fastest first, then freewisp (it limits sessions
    per address, which a whole school can share), then two that refused every connection on 2026-12-12 */
 const PUBLIC_WISP = [
-  "wss://wisp.webmc.xyz/", "wss://gointospace.app/wisp/", "wss://purnhab68-gitea.hf.space/",
+  "wss://wisp.webmc.xyz/", "wss://gointospace.app/wisp/",
   "wss://definitelyscience.com/wisp/", "wss://lichology.com/wisp/", "wss://anura.pro/",
   "wss://wisp.mercurywork.shop/", "wss://wisp.terbiumon.top/wisp/", "wss://wisp.freewisp.org/",
   "wss://fern.best/wisp/", "wss://motor-cycle-part.org/wisp/"
@@ -484,7 +484,21 @@ function addToList(listId, songId) {
   const l = listById(listId);
   if (l && !l.ids.includes(songId)) l.ids.push(songId);
 }
+/* songs picked from this computer: the files themselves are kept in the browser's database */
+function files(mode, run) {
+  return new Promise((ok, fail) => {
+    const o = indexedDB.open("listening", 1);
+    o.onupgradeneeded = () => o.result.createObjectStore("files");
+    o.onerror = () => fail(o.error);
+    o.onsuccess = () => {
+      const db = o.result, tx = db.transaction("files", mode), r = run(tx.objectStore("files"));
+      tx.oncomplete = () => { db.close(); ok(r.result); };
+      tx.onabort = () => { db.close(); fail(tx.error); };
+    };
+  });
+}
 function dropSong(id) {
+  if (S.songs[id] && S.songs[id].local) files("readwrite", st => st.delete(id)).catch(() => {});
   delete S.songs[id];
   S.order = S.order.filter(x => x !== id);
   S.lists.forEach(l => { l.ids = l.ids.filter(x => x !== id); });
@@ -1394,11 +1408,35 @@ async function play(i, dir) {
   else if (s.kind === "sc") playSc(s);
   else {
     using = "file";
-    setSrc(s.url);
-    audio.play().catch(() => {});
+    if (s.local) playLocal(s);
+    else { setSrc(s.url); audio.play().catch(() => {}); }
   }
   markNow();
   drawQueue();
+}
+let localURL = "";
+async function playLocal(s) {
+  let f = null;
+  try { f = await files("readonly", st => st.get(s.id)); } catch (e) {}
+  if (song(at) !== s) return;
+  if (!f) return skipSoon("That file isn't kept in this browser any more.");
+  if (localURL) URL.revokeObjectURL(localURL);
+  setSrc(localURL = URL.createObjectURL(f));
+  audio.play().catch(() => {});
+}
+async function importFiles(list) {
+  const got = [...list].filter(f => f.type.startsWith("audio/") || AUDIO_EXT.test(f.name));
+  if (!got.length) return toast("None of those were sound files.", 4500);
+  let n = 0;
+  for (const f of got) {
+    const id = "file:" + f.name + ":" + f.size;
+    try { await files("readwrite", st => st.put(f, id)); } catch (e) { break; }
+    keepSong({ id, kind: "file", local: true, url: "", title: f.name.replace(AUDIO_EXT, "").replace(/_+/g, " ") || "A song", author: "this computer" });
+    n++;
+  }
+  save();
+  build();
+  toast(n === got.length ? "Added " + n + (n === 1 ? " song." : " songs.") : "Added " + n + " of " + got.length + ". The browser has no room for the rest.", 4500);
 }
 /* a song moved to another source: the same song there, found once and kept */
 async function playPicked(s) {
@@ -1814,7 +1852,7 @@ function settings(first) {
     fx.onchange = () => { knobs.hidden = !fx.checked; S.tFx = fx.checked; applyFx(); };
     box.appendChild(knobs);
   }
-  const ok = el("button", "btn", "Done"), btns = el("div", "btns");
+  const ok = el("button", "btn", first ? "Next" : "Done"), btns = el("div", "btns");
   ok.type = "submit";
   btns.appendChild(ok);
   box.appendChild(btns);
@@ -1831,11 +1869,32 @@ function settings(first) {
     }
     S.setup = true;
     save(); paintToggles(); veil.remove();
+    if (first) importStep();
   };
   box.onsubmit = e => { e.preventDefault(); finish(); };
   veil.onclick = e => { if (e.target === veil) finish(); };
   box.onkeydown = e => { if (e.key === "Escape") finish(); };
   setTimeout(() => ok.focus({ preventScroll: true }), 30);
+}
+/* the second step of the first-time setup */
+function importStep() {
+  const veil = el("div", "veil"), box = el("div", "box");
+  const input = el("input");
+  input.type = "file"; input.multiple = true; input.accept = "audio/*"; input.hidden = true;
+  const skip = el("button", "btn plain", "Skip"), pick = el("button", "btn", "Choose files"), btns = el("div", "btns");
+  skip.type = pick.type = "button";
+  btns.append(skip, pick);
+  box.append(el("h2", null, "Add your own songs?"),
+    el("p", null, "Pick sound files from this computer, or skip. They stay in this browser and aren't uploaded."), input, btns);
+  veil.appendChild(box);
+  $("app").appendChild(veil);
+  const close = () => veil.remove();
+  skip.onclick = close;
+  pick.onclick = () => input.click();
+  input.onchange = () => { close(); importFiles(input.files); };
+  veil.onclick = e => { if (e.target === veil) close(); };
+  box.onkeydown = e => { if (e.key === "Escape") close(); };
+  setTimeout(() => pick.focus({ preventScroll: true }), 30);
 }
 /* plays the song if it isn't on, then shows its video over everything */
 async function watchVideo(s, start) {
