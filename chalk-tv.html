@@ -618,7 +618,16 @@ function check(docs) {
   const vids = docs.flatMap(dd => [...dd.querySelectorAll('video')]);
   if (vids.some(v => v.duration > 600)) return 'playing';
   if (docs[0] && saysNothing(docs[0]) && !vids.some(v => v.readyState > 0)) return 'dead';
+  if (!vids.some(v => v.readyState > 0) && docs.slice(1).some(refused)) return 'refused';
   return 'waiting';
+}
+// The site's player frame (a big one, not an ad) holds Tide's own error page: no tide server reaches its
+// host (one site's player host is turned away by every server), so waiting can't help.
+function refused(dd) {
+  const f = dd.defaultView && dd.defaultView.frameElement, top = f && f.ownerDocument.defaultView;
+  if (!f || !/^Internal Service Worker Error/.test(((dd.body && dd.body.innerText) || '').trim())) return false;
+  const r = f.getBoundingClientRect();
+  return r.width * r.height >= 0.3 * top.innerWidth * top.innerHeight;
 }
 // Only short text a person can see counts: one site keeps all its messages ("We couldn't find anything" too)
 // in a block of page data, which made it look empty from its first second.
@@ -653,6 +662,7 @@ function step(x, id, t) {
   if (go) go.click();
   const state = check(docs);
   if (state === 'playing') { x.state = 'playing'; return; }
+  if (state === 'refused' && x.secs >= 3) { x.state = 'failed'; return; }
   // a site with a server list: after 10 seconds with no film, its next server every 5 (the one it picked itself is skipped)
   const servers = SOURCES[x.i][4] && docs[0] ? SOURCES[x.i][4](docs[0]) : [];
   if (servers.length && x.secs >= 10 && x.secs % 5 === 0) {
