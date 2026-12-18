@@ -1183,7 +1183,7 @@
     void start;
   }
 
-  // ---- announcements: the newest posts in Chalk Chat's announcements, important ones (/important) included ----
+  // ---- announcements: messages a mod marked with /important (home) and /important-announcement posts ----
   {
     const panel = el('section', 'hn-panel');
     const list = el('ul', 'hn-ann');
@@ -1202,7 +1202,7 @@
       if (loaded) return;
       try {
         const db = await loadOnline();
-        const { data } = await db.from('announcements').select('id, body, author, created_at').order('id', { ascending: false }).limit(3);
+        const { data } = await db.from('announcements').select('id, body, author, created_at').or('home.eq.true,important.eq.true').order('id', { ascending: false }).limit(3);
         items = data || [];
       } catch (e) {}
       loaded = true;
@@ -1210,7 +1210,7 @@
     }
     window.addEventListener('chalk-announce', (e) => {
       const a = e.detail;
-      if (!a || items.some((x) => x.id === a.id)) return;
+      if (!a || !(a.home || a.important) || items.some((x) => x.id === a.id)) return;
       items.unshift(Object.assign({ created_at: new Date().toISOString() }, a));
       draw();
     });
