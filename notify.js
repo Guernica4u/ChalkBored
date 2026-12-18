@@ -231,6 +231,7 @@
     await load();
     db.channel('notifications:' + user.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + user.id }, load)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + user.id }, load)   // read in Chat: the count drops
       .subscribe();
   }
 
@@ -240,10 +241,10 @@
       bell(db).catch(() => {});
       // anything posted in the last 3 days that this browser hasn't seen yet
       const since = new Date(Date.now() - 3 * 864e5).toISOString();
-      const { data } = await db.from('announcements').select('id, body, author').eq('important', false).gt('created_at', since).order('id', { ascending: false }).limit(1);
+      const { data } = await db.from('announcements').select('id, body, author').eq('important', false).eq('home', false).gt('created_at', since).order('id', { ascending: false }).limit(1);
       if (data && data[0]) show(data[0]);
       db.channel('announcements')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, ({ new: a }) => { window.dispatchEvent(new CustomEvent('chalk-announce', { detail: a })); if (a.important) window.dispatchEvent(new CustomEvent('chalk-important', { detail: a })); else show(a); })   // important.js shows those
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, ({ new: a }) => { window.dispatchEvent(new CustomEvent('chalk-announce', { detail: a })); if (a.important) window.dispatchEvent(new CustomEvent('chalk-important', { detail: a })); else if (!a.home) show(a); })   // important.js shows those
         .subscribe();
     } catch (e) {}
   }
