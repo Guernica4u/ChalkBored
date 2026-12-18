@@ -128,6 +128,9 @@
   .nav-btn.active { color: var(--ink); background: var(--card); box-shadow: var(--shadow); font-weight: 700; }
   .nav-btn.active::before { opacity: 1; top: 5px; bottom: 5px; }
   .nav-btn svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn svg .solid { fill: currentColor; stroke: none; }
+  .nav-btn.icon-only { width: auto; align-self: flex-start; padding-right: 0.9rem; }
+  .nav-btn.icon-only .tally { display: none; }
   .nav-btn .out { margin-left: auto; width: 13px; height: 13px; opacity: 0.6; }
   .ping {
     margin-left: auto;
@@ -760,24 +763,24 @@
           <svg viewBox="0 0 16 16"><path d="M2.5 7.2 8 2.5l5.5 4.7V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/><path d="M6.4 13.8V9.2h3.2v4.6"/></svg>
           <span>Home</span>
         </button>
-        <button class="nav-btn" type="button" data-panel="acts" id="nav-acts" style="--tab:#e0736a">
-          <svg viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="8" rx="2.5"/><path d="M5 7v3M3.5 8.5h3M10.5 8.5h.01M12.5 7.5h.01"/></svg>
-          <span>Activities</span><span class="tally" id="tally-acts"></span>
+        <button class="nav-btn icon-only" type="button" data-panel="acts" id="nav-acts" style="--tab:#e0736a" aria-label="Games" title="Games">
+          <svg viewBox="0 0 16 16"><rect x="2" y="10.3" width="12" height="3.7" rx="1.2"/><path d="M7 10.3V6.4"/><circle cx="7" cy="4.3" r="2.1" class="solid"/><path d="M11.3 10.3V9"/></svg>
+          <span class="tally" id="tally-acts"></span>
         </button>
         <button class="nav-btn" type="button" data-panel="chat" id="nav-chat" style="--tab:#5fb3a1">
           <svg viewBox="0 0 16 16"><path d="M2 3.5h12v8H6.5L3 14.2V11.5H2z"/></svg>
           <span>Chalk Chat</span>
         </button>
         <button class="nav-btn" type="button" data-panel="music" id="nav-music" style="--tab:#7fb8d9">
-          <svg viewBox="0 0 16 16"><path d="M6 12.2V3.4l7-1.6v8.8"/><circle cx="4.3" cy="12.2" r="1.7"/><circle cx="11.3" cy="10.6" r="1.7"/></svg>
+          <svg viewBox="0 0 16 16"><path d="M6 12.2V3.4l7-1.6v8.8"/><circle cx="4.3" cy="12.2" r="1.7" class="solid"/><circle cx="11.3" cy="10.6" r="1.7" class="solid"/></svg>
           <span>Chalk Music</span>
         </button>
         <button class="nav-btn" type="button" data-panel="tv" id="nav-tv" style="--tab:#c9a45f">
-          <svg viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="9" rx="1.5"/><path d="M5.5 1.5 8 4l2.5-2.5"/></svg>
+          <svg viewBox="0 0 16 16"><rect x="2" y="6.5" width="12" height="7.5" rx="1"/><rect x="2" y="2.5" width="12" height="3" rx="0.6"/><path d="M5.6 2.5 4.3 5.5M9.4 2.5 8.1 5.5M13.2 2.5l-1.3 3"/></svg>
           <span>Chalk TV</span>
         </button>
         <button class="nav-btn" type="button" data-panel="browser" id="nav-browser" style="--tab:#b18cd9">
-          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M2 8h12"/><path d="M8 2c1.8 1.7 2.7 3.8 2.7 6S9.8 12.3 8 14M8 2C6.2 3.7 5.3 5.8 5.3 8s.9 4.3 2.7 6"/></svg>
+          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M2.8 8h10.4"/><path d="M8 2.8c1.5 1.5 2.3 3.2 2.3 5.2S9.5 11.7 8 13.2M8 2.8C6.5 4.3 5.7 6 5.7 8s.8 3.7 2.3 5.2"/></svg>
           <span>Chalk Browser</span>
         </button>
       </div>
