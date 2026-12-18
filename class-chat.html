@@ -612,6 +612,7 @@
   }
 
   .veil.hide { display: none; }
+  #form-veil { z-index: 40; }   /* forms opened from Settings sit above the settings page */
 
   .card {
     width: min(340px, 100%);
@@ -985,6 +986,13 @@
   .pf-body { padding: 36px 18px 18px; overflow-y: auto; min-height: 0; }
   .pf-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pf-name-row b { font-size: 1.05rem; }
+  .role-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+  .role-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.56rem; letter-spacing: 0.04em; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px 1px 6px; }
+  .role-chip i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+  .setup-steps { margin: 0 0 0.8rem; font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .setup-opts { display: grid; gap: 6px; margin: 0 0 0.8rem; }
+  .setup-opts button { text-align: left; }
+  .setup-opts button.on { border-color: var(--accent); }
   .pf-tag { font-size: 0.5rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent-dim); border-radius: var(--radius-sm); padding: 1px 6px; }
   .pf-now { margin: 6px 0 0; font-size: 0.72rem; color: var(--muted); }
   .pf-about { margin: 10px 0 0; font-size: 0.8rem; line-height: 1.55; color: var(--ink); white-space: pre-wrap; }
@@ -1360,6 +1368,14 @@
   </div>
 </div>
 
+<div class="veil hide" id="setup-veil">
+  <div class="card" role="dialog" aria-labelledby="setup-title">
+    <p class="setup-steps" id="setup-steps"></p>
+    <h3 id="setup-title"></h3>
+    <div id="setup-body"></div>
+  </div>
+</div>
+
 <div class="veil hide" id="person-veil">
   <div class="card person-card" role="dialog" aria-labelledby="pf-name">
     <div class="pf-banner" id="pf-banner">
@@ -1371,6 +1387,7 @@
         <b id="pf-name">—</b>
         <span class="pf-tag" id="pf-tag" hidden></span>
       </div>
+      <div class="role-chips" id="pf-roles" hidden></div>
       <p class="pf-now" id="pf-now" hidden></p>
       <p class="pf-about none" id="pf-about"></p>
       <div class="pf-sec">
@@ -2061,8 +2078,109 @@ function upAccount(box) {
   const out = make('button', 'ghost', 'Log out');
   out.type = 'button';
   out.onclick = () => $('sign-out').click();
-  actions.appendChild(out);
+  const rename = make('button', 'ghost', 'Change name');
+  rename.type = 'button';
+  rename.onclick = changeName;
+  actions.append(rename, out);
+  if (state.me.is_mod) {
+    const roles = make('button', 'ghost', 'Manage roles');
+    roles.type = 'button';
+    roles.onclick = manageRoles;
+    actions.appendChild(roles);
+  } else {
+    const del = make('button', 'ghost', 'Delete account');
+    del.type = 'button';
+    del.onclick = deleteMyAccount;
+    actions.appendChild(del);
+  }
   box.appendChild(actions);
+  box.appendChild(make('p', 'cp-hint', 'You can change your name once a week. Deleting your account removes your messages and can’t be undone.'));
+}
+
+// Change name: the database checks it like a new sign-up and moves the sign-in name with it
+async function changeName() {
+  const v = await openForm({ title: 'Change name', text: 'Once a week. You sign in with the new name afterwards.', fields: [{ key: 'name', label: 'New name', value: state.me.username, max: 20, required: true }], submit: 'Change name' });
+  if (!v) return;
+  const { data: why, error } = await db.rpc('rename_me', { p_name: v.name });
+  if (error || why) { alert(error ? error.message : why); return; }
+  alert('Done. You are now ' + v.name + '. Chat reloads.');
+  location.reload();
+}
+
+// Delete account: password first (so a borrowed, left-open laptop can't do it), then type DELETE
+async function deleteMyAccount() {
+  const v = await openForm({ title: 'Delete account', text: 'This removes your account and your messages for good. It can’t be undone.', fields: [
+    { key: 'pw', label: 'Your password', type: 'password', required: true },
+    { key: 'sure', label: 'Type DELETE to confirm', required: true },
+  ], submit: 'Delete my account' });
+  if (!v) return;
+  if (v.sure !== 'DELETE') { alert('You need to type DELETE exactly.'); return; }
+  const { error: bad } = await db.auth.signInWithPassword({ email: state.me.username.toLowerCase() + '@' + MAIL_DOMAIN, password: v.pw });
+  if (bad) { alert('That password isn’t right.'); return; }
+  const { data: why, error } = await db.rpc('delete_me');
+  if (error || why) { alert(error ? error.message : why); return; }
+  await db.auth.signOut();
+  alert('Your account is deleted.');
+  location.reload();
+}
+
+// ------------------------------------------------------------------ roles (named, coloured; site mods hand them out)
+const ROLE_COLORS = [
+  ['Grey', '#8a8f98'], ['Green', '#5e9b73'], ['Gold', '#c0a04a'], ['Red', '#c0605c'], ['Purple', '#8a74b5'],
+  ['Blue', '#5c8fc0'], ['Teal', '#52a39b'], ['Pink', '#bd6f93'], ['Slate', '#6f82a8'], ['Olive', '#8f9c5a'],
+];
+state.roles = [];            // [{ id, name, color }]
+state.roleOf = new Map();    // user id -> [role id]
+async function loadRoles() {
+  const [{ data: roles }, { data: links }] = await Promise.all([
+    db.from('chat_roles').select('id, name, color, position').order('position'),
+    db.from('user_chat_roles').select('user_id, role_id').limit(5000),
+  ]);
+  state.roles = roles || [];
+  state.roleOf = new Map();
+  (links || []).forEach((l) => { const a = state.roleOf.get(l.user_id) || []; a.push(l.role_id); state.roleOf.set(l.user_id, a); });
+}
+function paintRoleChips(box, userId) {
+  box.replaceChildren();
+  (state.roleOf.get(userId) || []).map((id) => state.roles.find((r) => r.id === id)).filter(Boolean).forEach((role) => {
+    const chip = make('span', 'role-chip');
+    const dot = make('i');
+    dot.style.background = ROLE_COLORS[role.color] ? ROLE_COLORS[role.color][1] : ROLE_COLORS[0][1];
+    chip.append(dot, role.name);
+    box.appendChild(chip);
+  });
+  box.hidden = !box.children.length;
+}
+async function manageRoles() {
+  await loadRoles();
+  const pick = await openForm({ title: 'Roles', text: 'Make a role, or pick one to change or delete. Give roles from a person’s profile card.', fields: [
+    { key: 'which', label: 'Role', type: 'select', options: [{ value: '', label: 'Make a new role' }].concat(state.roles.map((r) => ({ value: r.id, label: r.name }))) },
+  ], submit: 'Next' });
+  if (!pick) return;
+  const role = state.roles.find((r) => r.id === pick.which);
+  const v = await openForm({ title: role ? 'Change role' : 'New role', fields: [
+    { key: 'name', label: 'Name', value: role ? role.name : '', max: 20, required: true },
+    { key: 'color', label: 'Colour', type: 'select', options: ROLE_COLORS.map((c, i) => ({ value: String(i), label: c[0] })), value: role ? String(role.color) : '0' },
+  ].concat(role ? [{ key: 'del', label: 'Delete this role instead', type: 'select', options: [{ value: '', label: 'No, save it' }, { value: '1', label: 'Yes, delete it' }] }] : []), submit: 'Save' });
+  if (!v) return;
+  const { data: why, error } = v.del
+    ? await db.rpc('delete_chat_role', { p_role: role.id })
+    : await db.rpc('save_chat_role', { p_role: role ? role.id : null, p_name: v.name, p_color: Number(v.color) });
+  if (error || why) alert(error ? error.message : why);
+  await loadRoles();
+}
+async function giveRole(p) {
+  if (!state.roles.length) { alert('There are no roles yet. Make one in Settings > Account > Manage roles.'); return; }
+  const mine = state.roleOf.get(p.id) || [];
+  const v = await openForm({ title: 'Roles for ' + p.username, fields: [
+    { key: 'role', label: 'Role', type: 'select', options: state.roles.map((r) => ({ value: r.id, label: r.name + (mine.includes(r.id) ? ' (has it)' : '') })) },
+    { key: 'give', label: 'Action', type: 'select', options: [{ value: '1', label: 'Give' }, { value: '', label: 'Take away' }] },
+  ], submit: 'Done' });
+  if (!v) return;
+  const { data: why, error } = await db.rpc('give_chat_role', { p_user: p.id, p_role: v.role, p_give: !!v.give });
+  if (error || why) { alert(error ? error.message : why); return; }
+  await loadRoles();
+  if (state.pfWho === p) paintRoleChips($('pf-roles'), p.id);
 }
 
 // run a database call, show its answer, and redraw this section
@@ -3152,9 +3270,11 @@ $('composer').addEventListener('submit', async (e) => {
   if (!body || !state.channel) return;
   $('text').value = '';
   if (state.me.is_mod && body.startsWith('/')) {
-    const { data: why, error } = await db.rpc('run_command', { p_text: body });
+    const cmd = { p_text: body };
+    if (state.reply) cmd.p_reply_to = state.reply.id;
+    const { data: why, error } = await db.rpc('run_command', cmd);
     composeNote(error ? error.message : why || 'Done.');
-    if (error || why) $('text').value = body;
+    if (error || why) $('text').value = body; else clearReply();
     return;
   }
   // the database checks it (auto mod) and answers with a reason if it said no
@@ -3794,6 +3914,7 @@ function candidates(q) {
 const COMMANDS = [
   { name: 'announcement', about: 'pops up for everyone' },
   { name: 'important-announcement', about: 'center of the screen in Study Hall, stays 5 seconds' },
+  { name: 'important', about: 'reply to a message, then type this: it shows in Announcements on Home' },
 ];
 function commandQuery() {
   const m = state.me && state.me.is_mod && $('text').value.match(/^\/([a-z-]*)$/i);
@@ -3895,9 +4016,96 @@ async function markSeen(ids) {
 }
 
 async function markChannelSeen(channelId) {
+  // the Study Hall bell keeps its own copy of mention, poll and announcement alerts for this channel
+  db.from('notifications').select('id').eq('user_id', state.me.id).eq('seen', false).eq('channel_id', channelId)
+    .then(({ data: rows }) => { if (rows && rows.length) db.rpc('clear_notifications', { p_ids: rows.map((x) => x.id) }).then(() => {}); });   // a request only goes out once .then runs
   if (!state.unseen) return;
   const { data } = await db.from('mentions').select('id').eq('user_id', state.me.id).eq('seen', false).eq('channel_id', channelId);
   if (data && data.length) markSeen(data.map((d) => d.id));
+}
+
+// ------------------------------------------------------------------ setup for new people
+// 1 a picture, 2 which filter app they have, 3 go suggest or report something. Shown once.
+const FILTER_APPS = [['lightspeed', 'Lightspeed'], ['linewize', 'Linewize'], ['goguardian', 'GoGuardian'], ['securly', 'Securly'], ['other', 'Another one, or none']];
+async function maybeSetup() {
+  const { data, error } = await db.from('chat_setup').select('user_id').eq('user_id', state.me.id).maybeSingle();
+  if (error || data) return;   // already done, or the table can't be read: don't nag
+  runSetup();
+}
+function runSetup() {
+  const veil = $('setup-veil'), body = $('setup-body');
+  const pick = { sym: state.me.avatar && splitAvatar(state.me.avatar) ? splitAvatar(state.me.avatar).sym : 0, color: 0, filter: null };
+  const finish = async (go) => {
+    await db.rpc('save_setup', { p_filter: pick.filter });
+    veil.classList.add('hide');
+    if (!go) return;
+    const { data } = await db.from('channels').select('id, room_id').eq('purpose', go).limit(1).maybeSingle();
+    if (data) jumpTo(data.room_id, data.id);
+  };
+  const skip = make('button', 'ghost', 'Skip setup');
+  skip.type = 'button';
+  skip.onclick = () => finish(null);
+  const step = (n, title) => { $('setup-steps').textContent = 'Step ' + n + ' of 3'; $('setup-title').textContent = title; body.replaceChildren(); };
+  const row = (...btns) => { const d = make('div', 'gate-row'); d.append(...btns); body.appendChild(d); };
+  const next = (label, fn) => { const b = make('button', 'primary', label); b.type = 'button'; b.onclick = fn; return b; };
+
+  const stepPicture = () => {
+    step(1, 'Pick a profile picture');
+    const syms = make('div', 'prof-symbols'), cols = make('div', 'prof-colors');
+    const draw = () => {
+      syms.replaceChildren(); cols.replaceChildren();
+      for (let i = 0; i < AVATAR_ICONS; i += 1) {
+        const b = make('button', i === pick.sym ? 'on' : '');
+        b.type = 'button'; b.setAttribute('aria-label', 'Picture ' + (i + 1));
+        b.appendChild(shape('pfp-' + i, 'av-sym'));
+        b.onclick = () => { pick.sym = i; draw(); };
+        syms.appendChild(b);
+      }
+      AVATAR_COLORS.forEach((c, i) => {
+        const b = make('button', i === pick.color ? 'on' : '');
+        b.type = 'button'; b.setAttribute('aria-label', 'Colour ' + (i + 1));
+        b.style.background = c;
+        b.onclick = () => { pick.color = i; draw(); };
+        cols.appendChild(b);
+      });
+    };
+    draw();
+    body.append(syms, cols);
+    row(skip, next('Next', async () => {
+      await db.rpc('save_profile', { p_avatar: pick.sym + '.' + pick.color, p_bio: state.me.bio || null });
+      state.me.avatar = pick.sym + '.' + pick.color;
+      paintMe();
+      stepFilter();
+    }));
+  };
+  const stepFilter = () => {
+    step(2, 'Which filter app does your school use?');
+    body.appendChild(make('p', '', 'Only you and the site mods can see this. It helps us know which addresses to keep working.'));
+    const opts = make('div', 'setup-opts');
+    FILTER_APPS.forEach(([id, label]) => {
+      const b = make('button', 'ghost' + (pick.filter === id ? ' on' : ''), label);
+      b.type = 'button';
+      b.onclick = () => { pick.filter = id; [...opts.children].forEach((c) => c.classList.remove('on')); b.classList.add('on'); };
+      opts.appendChild(b);
+    });
+    body.appendChild(opts);
+    row(skip, next('Next', stepGo));
+  };
+  const stepGo = () => {
+    step(3, 'Anything to tell us?');
+    body.appendChild(make('p', '', 'Suggest something for the site, or report something that’s bl0cked at your school. You can always do this later from Global.'));
+    const opts = make('div', 'setup-opts');
+    [['Suggest something', 'suggest'], ['Report something bl0cked', 'reports']].forEach(([label, purpose]) => {
+      const b = make('button', 'ghost', label);
+      b.type = 'button';
+      b.onclick = () => finish(purpose);
+      opts.appendChild(b);
+    });
+    body.appendChild(opts);
+    row(next('Done, take me to chat', () => finish(null)));
+  };
+  veil.classList.remove('hide');
+  stepPicture();
 }
 
 // go to a message: open its room and channel, then scroll to it
@@ -5192,6 +5400,7 @@ function paintPersonActions(p) {
   if (state.me.is_mod && p.id !== state.me.id && !p.is_mod) {
     add(p.banned ? 'Unban' : 'Ban', () => setSiteBan(p, !p.banned, $('pf-note')), 'ghost');
   }
+  if (state.me.is_mod) add('Roles', () => giveRole(p), 'ghost');
 }
 
 const lastClick = { x: 40, y: 40 };
@@ -5210,6 +5419,7 @@ async function openPersonCard(p) {
   $('pf-tag').textContent = tag;
   paintPersonAbout(p);
   paintPersonActions(p);
+  paintRoleChips($('pf-roles'), p.id);
   $('pf-note').textContent = '';
   $('person-veil').classList.add('pop');
   $('person-veil').classList.remove('hide');
@@ -5405,6 +5615,8 @@ async function start() {
 
   hiddenReady = loadHidden();
   await loadRooms();
+  loadRoles();
+  if (!me.banned) maybeSetup();
 
   watchEveryone();
   watchMentions();

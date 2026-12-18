@@ -1806,6 +1806,7 @@ create table if not exists public.announcements (
   created_at timestamptz not null default now()
 );
 alter table public.announcements add column if not exists important boolean not null default false;   -- center of the screen in Study Hall
+alter table public.announcements add column if not exists home boolean not null default false;   -- from /important: shown on Home only
 alter table public.announcements enable row level security;
 drop policy if exists announcements_read on public.announcements;
 create policy announcements_read on public.announcements for select to anon, authenticated using (true);
@@ -1904,6 +1905,7 @@ create or replace function public.notify_announcement()
 returns trigger language plpgsql security definer set search_path = public, extensions as $$
 declare m messages;
 begin
+  if new.home then return new; end if;   -- /important: Home only, no pop-up and no bell
   select * into m from messages where id = new.message_id;
   insert into notifications (user_id, kind, title, room_id, channel_id, message_id)
   select p.id, 'announce', 'Announcement: ' || left(new.body, 120), channel_room(m.channel_id), m.channel_id, m.id
@@ -2277,10 +2279,11 @@ grant execute on function public.here_now(uuid, text, text, text), public.online
 -- An important announcement shows in the center of Study Hall (important.js);
 -- a normal one pops up at the top (notify.js).
 
--- Returns null when it worked, or a short reason.
-create or replace function public.run_command(p_text text)
+-- Returns null when it worked, or a short reason. p_reply_to is the message the mod was replying to.
+drop function if exists public.run_command(text);
+create or replace function public.run_command(p_text text, p_reply_to bigint default null)
 returns text language plpgsql security definer set search_path = public, extensions as $$
-declare me profiles; parts text[]; v_name text; v_rest text; v_channel uuid; why text;
+declare me profiles; parts text[]; v_name text; v_rest text; v_channel uuid; why text; m messages;
 begin
   select * into me from profiles where id = auth.uid();
   if me.id is null or me.banned or not me.is_mod then return 'Only site mods can use commands.'; end if;
@@ -2299,6 +2302,17 @@ begin
     perform set_config('chalk.important', case when v_name = 'important-announcement' then '1' else '' end, true);
     insert into messages (channel_id, user_id, body) values (v_channel, me.id, v_rest);
     perform set_config('chalk.important', '', true);
+    return null;
+  end if;
+
+  -- /important, replying to a message: its text goes to the Announcements widget on Home
+  if v_name = 'important' then
+    if p_reply_to is null then return 'Reply to the message you mean, then type /important.'; end if;
+    select * into m from messages where id = p_reply_to;
+    if m.id is null or not can_read_room(channel_room(m.channel_id)) then return 'That message is gone.'; end if;
+    insert into announcements (message_id, body, author, home)
+    values (m.id, m.body, (select username::text from profiles where id = m.user_id), true)
+    on conflict (message_id) do nothing;
     return null;
   end if;
 
@@ -2341,8 +2355,167 @@ begin
   return null;
 end; $$;
 
-revoke execute on function public.run_command(text), public.hide_message(bigint, bigint, boolean) from public, anon;
-grant execute on function public.run_command(text), public.hide_message(bigint, bigint, boolean) to authenticated;
+revoke execute on function public.run_command(text, bigint), public.hide_message(bigint, bigint, boolean) from public, anon;
+grant execute on function public.run_command(text, bigint), public.hide_message(bigint, bigint, boolean) to authenticated;
+
+-- ================================================================ Roles, setup, name and account (2026-12-18)
+
+-- ---- Setup for new people: a picture (save_profile), then which school filter app they have,
+-- then whether to suggest something or report something. Seen once: a row here means "done".
+-- Only the person and site mods can read it (the filter app is not shown to other students).
+do $$
+begin
+  if to_regclass('public.chat_setup') is null then
+    create table public.chat_setup (
+      user_id    uuid primary key references public.profiles on delete cascade,
+      filter_app text check (filter_app is null or filter_app in ('lightspeed', 'linewize', 'goguardian', 'securly', 'other')),
+      done_at    timestamptz not null default now()
+    );
+    insert into public.chat_setup (user_id) select id from public.profiles;   -- everyone already here skips the setup
+  end if;
+end $$;
+alter table public.chat_setup enable row level security;
+drop policy if exists chat_setup_read on public.chat_setup;
+create policy chat_setup_read on public.chat_setup for select to authenticated using (user_id = auth.uid() or is_site_mod());
+revoke all on public.chat_setup from anon, authenticated;
+grant select on public.chat_setup to authenticated;
+
+create or replace function public.save_setup(p_filter text default null)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if auth.uid() is null then return 'Sign in first.'; end if;
+  if p_filter is not null and p_filter not in ('lightspeed', 'linewize', 'goguardian', 'securly', 'other') then return 'Pick one from the list.'; end if;
+  insert into chat_setup (user_id, filter_app) values (auth.uid(), p_filter)
+  on conflict (user_id) do update set filter_app = coalesce(excluded.filter_app, chat_setup.filter_app);
+  return null;
+end; $$;
+
+-- Global's suggestions and reports channels are marked, so the setup can link to them
+alter table public.channels drop constraint if exists channels_purpose_check;
+alter table public.channels add constraint channels_purpose_check check (purpose is null or purpose in ('polls', 'announce', 'suggest', 'reports'));
+update public.channels c set purpose = case when c.name = 'suggestions' then 'suggest' else 'reports' end
+  from public.rooms r where r.id = c.room_id and r.is_global and c.purpose is null and (c.name = 'suggestions' or c.name like 'bl%-reports');
+
+-- ---- Roles: site mods make named, coloured roles and give them to people. Everyone signed in sees them.
+create table if not exists public.chat_roles (
+  id         uuid primary key default gen_random_uuid(),
+  name       extensions.citext not null unique check (char_length(name) between 1 and 20),
+  color      smallint not null default 0 check (color between 0 and 9),
+  position   int not null default 0,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.user_chat_roles (
+  user_id uuid not null references public.profiles on delete cascade,
+  role_id uuid not null references public.chat_roles on delete cascade,
+  primary key (user_id, role_id)
+);
+create index if not exists user_chat_roles_role_idx on public.user_chat_roles (role_id);
+alter table public.chat_roles enable row level security;
+alter table public.user_chat_roles enable row level security;
+drop policy if exists chat_roles_read on public.chat_roles;
+create policy chat_roles_read on public.chat_roles for select to authenticated using (true);
+drop policy if exists user_chat_roles_read on public.user_chat_roles;
+create policy user_chat_roles_read on public.user_chat_roles for select to authenticated using (true);
+revoke all on public.chat_roles, public.user_chat_roles from anon, authenticated;
+grant select on public.chat_roles, public.user_chat_roles to authenticated;
+
+-- Make a role (p_role null) or change one. 20 roles at most. Returns null or a reason.
+create or replace function public.save_chat_role(p_role uuid, p_name text, p_color int)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare v_name text := btrim(coalesce(p_name, ''));
+begin
+  if not is_site_mod() then return 'Only site mods can do that.'; end if;
+  if v_name !~ '^[A-Za-z0-9 _.-]{1,20}$' then return 'Role names: 1–20 characters, letters, numbers, spaces, _ . - only.'; end if;
+  if has_blocked_word(v_name) or has_blocked_word(regexp_replace(v_name, '[_.-]', ' ', 'g')) or has_link(v_name) then return 'That name isn''t allowed.'; end if;
+  if p_color is null or p_color not between 0 and 9 then return 'Pick one of the colours.'; end if;
+  if exists (select 1 from chat_roles where name = v_name::extensions.citext and id is distinct from p_role) then return 'There is already a role with that name.'; end if;
+  if p_role is null then
+    if (select count(*) from chat_roles) >= 20 then return 'That''s the most roles there can be (20).'; end if;
+    insert into chat_roles (name, color, position) values (v_name, p_color, coalesce((select max(position) + 1 from chat_roles), 0));
+  else
+    update chat_roles set name = v_name, color = p_color where id = p_role;
+    if not found then return 'That role is gone.'; end if;
+  end if;
+  return null;
+end; $$;
+
+create or replace function public.delete_chat_role(p_role uuid)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not is_site_mod() then return 'Only site mods can do that.'; end if;
+  delete from chat_roles where id = p_role;
+  return null;
+end; $$;
+
+-- Give someone a role, or take it back (p_give false). Five roles each at most.
+create or replace function public.give_chat_role(p_user uuid, p_role uuid, p_give boolean default true)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not is_site_mod() then return 'Only site mods can do that.'; end if;
+  if not p_give then
+    delete from user_chat_roles where user_id = p_user and role_id = p_role;
+    return null;
+  end if;
+  if not exists (select 1 from profiles where id = p_user and not banned) then return 'That person isn''t here.'; end if;
+  if not exists (select 1 from chat_roles where id = p_role) then return 'That role is gone.'; end if;
+  if (select count(*) from user_chat_roles where user_id = p_user) >= 5 and not exists (select 1 from user_chat_roles where user_id = p_user and role_id = p_role) then
+    return 'Five roles at most for one person.';
+  end if;
+  insert into user_chat_roles (user_id, role_id) values (p_user, p_role) on conflict do nothing;
+  return null;
+end; $$;
+
+-- ---- Change your name (once a week) and delete your own account.
+-- Chat sign-in is the name plus @users.chalkbored.win, so the sign-in address changes with it.
+alter table public.profiles add column if not exists renamed_at timestamptz;
+
+create or replace function public.rename_me(p_name text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare me profiles; v_name text := btrim(coalesce(p_name, '')); v_email text;
+begin
+  if auth.uid() is null then return 'Sign in first.'; end if;
+  select * into me from profiles where id = auth.uid();
+  if me.id is null or me.banned then return 'Your account is banned.'; end if;
+  if me.muted_until is not null and me.muted_until > now() then return 'You can''t change your name while you''re timed out.'; end if;
+  if v_name !~ '^[A-Za-z0-9_.-]{2,20}$' then return 'Usernames: 2–20 characters, letters, numbers, _ . - only.'; end if;
+  if v_name = me.username::text then return 'That is already your name.'; end if;
+  if me.renamed_at is not null and me.renamed_at > now() - interval '7 days' then return 'You can change your name once a week.'; end if;
+  if has_blocked_word(v_name) or has_blocked_word(regexp_replace(v_name, '[_.-]', ' ', 'g'))
+     or translate(lower(v_name), '01345', 'oieas') ~ '(admin|moderator|chalk.?bored|staff|official|support)' then
+    return 'That username isn''t allowed.';
+  end if;
+  v_email := lower(v_name) || '@users.chalkbored.win';
+  if exists (select 1 from profiles where username = v_name and id <> me.id)
+     or exists (select 1 from auth.users where lower(email) = v_email and id <> me.id) then
+    return 'That name is taken.';
+  end if;
+  update profiles set username = v_name, renamed_at = now() where id = me.id;
+  update auth.users set email = v_email, updated_at = now(),
+         raw_user_meta_data = jsonb_set(coalesce(raw_user_meta_data, '{}'::jsonb), '{username}', to_jsonb(v_name))
+   where id = me.id;
+  update auth.identities set identity_data = identity_data || jsonb_build_object('email', v_email), updated_at = now()
+   where user_id = me.id and provider = 'email';
+  return null;
+end; $$;
+
+-- The page asks for the password first. Their messages go with the account. Classes they own
+-- have to be deleted first, and site mod accounts are the owner's to remove.
+create or replace function public.delete_me()
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if auth.uid() is null then return 'Sign in first.'; end if;
+  if is_site_mod() then return 'A site mod account can''t be deleted here.'; end if;
+  if exists (select 1 from rooms where owner_id = auth.uid() and not is_global) then
+    return 'You own a class. Delete it in its settings first, then delete your account.';
+  end if;
+  delete from auth.users where id = auth.uid();
+  return null;
+end; $$;
+
+revoke execute on function public.save_setup(text), public.save_chat_role(uuid, text, int), public.delete_chat_role(uuid),
+  public.give_chat_role(uuid, uuid, boolean), public.rename_me(text), public.delete_me() from public, anon;
+grant execute on function public.save_setup(text), public.save_chat_role(uuid, text, int), public.delete_chat_role(uuid),
+  public.give_chat_role(uuid, uuid, boolean), public.rename_me(text), public.delete_me() to authenticated;
 
 -- ================================================================ Last step
 -- Keep this at the very end. Signed-out visitors can only reach the vote on
