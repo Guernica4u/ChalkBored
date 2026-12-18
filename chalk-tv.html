@@ -23,9 +23,6 @@
 
   /* top bar */
   #top { position: absolute; inset: 0 0 auto; z-index: 5; height: 68px; display: flex; align-items: center; gap: 32px; padding: 0 var(--pad); background: none; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
-  #brand { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; white-space: nowrap; transform: translate(3px, -2px); }  /* nudged up and right */
-  #brand svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
-  #brand span { font-family: Georgia, 'Times New Roman', serif; font-size: 1.35rem; font-weight: 400; letter-spacing: -.01em; line-height: 1; }
   .nav { display: flex; gap: 22px; flex-wrap: wrap; }
   .nav button { position: relative; border: 0; background: none; padding: 6px 0; color: var(--pencil); font-size: .95rem; font-weight: 600; transition: color .18s; }
   .nav button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ink); transform: scaleX(0); transition: transform .2s ease; }
@@ -154,27 +151,26 @@
   #p-stage iframe.shown { opacity: 1; pointer-events: auto; animation: fade .4s ease; }
   /* the testing screen: the title's poster large and dim behind, the sources as rows with a timer each */
   #p-status { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden; }
-  #p-status .bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.32); transform: scale(1.1); animation: fade 1s ease; }
-  #p-status .card { position: relative; display: grid; grid-template-columns: auto minmax(0, 340px); gap: 32px; align-items: center; padding: 0 var(--pad); animation: rise .5s cubic-bezier(.2,.7,.2,1); }
-  #p-status .poster { width: 170px; aspect-ratio: 2 / 3; border-radius: var(--r); background: var(--card) center / cover no-repeat; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
-  #p-status .eyebrow { color: var(--pencil); font-size: .78rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
-  #p-status h2 { margin: 6px 0 20px; font: 400 clamp(1.6rem, 3.4vw, 2.4rem)/1.1 Georgia, 'Times New Roman', serif; }
-  #p-status ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-  #p-status li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; transition: opacity .3s; }
-  #p-status li .n { font-weight: 600; }
-  #p-status li .w { color: var(--pencil); font-size: .85rem; }
-  #p-status li .track { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--edge); overflow: hidden; }
+  /* finding a source: laid out like the featured title on Home (serif title, dotted details, the menu's underline) */
+  #p-status { place-items: center start; background: var(--paper); }
+  #p-status .card { display: grid; grid-template-columns: auto minmax(0, 560px); gap: 40px; align-items: center; padding: 0 var(--pad); animation: rise .5s cubic-bezier(.2,.7,.2,1); }
+  #p-status .poster { width: 190px; aspect-ratio: 2 / 3; border-radius: var(--r); background: var(--card) center / cover no-repeat; }
+  #p-status h2 { margin: 0 0 14px; font: 400 clamp(1.8rem, 4vw, 3.2rem)/1.05 Georgia, 'Times New Roman', serif; }
+  #p-status .meta { gap: 0; margin-bottom: 26px; color: #d4d4d4; font-size: .9rem; }
+  #p-status .meta span:not(:first-child)::before { content: '·'; margin: 0 10px; color: var(--pencil); }
+  #p-status ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  #p-status li { position: relative; padding: 6px 0; color: var(--pencil); font-weight: 600; transition: color .2s, opacity .2s; }
+  #p-status li .w { display: none; }
+  #p-status li .track { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--edge); overflow: hidden; }
   #p-status li .track i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 1s linear; }
-  #p-status li.waiting { opacity: .45; }
-  #p-status li.testing .w::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--ink); animation: blink 1s ease-in-out infinite; }
-  #p-status li.failed { opacity: .4; }
-  #p-status li.failed .n { text-decoration: line-through; }
-  #p-status li.failed .track i { background: var(--pencil); }
-  #p-status li.playing .w { color: var(--ink); }
+  #p-status li.waiting .track { background: none; }
+  #p-status li.testing { color: var(--ink); }
+  #p-status li.failed { opacity: .45; text-decoration: line-through; }
+  #p-status li.failed .track { background: none; }
+  #p-status li.playing { color: var(--ink); }
   #p-status li.playing .track i { width: 100% !important; transition-duration: .3s; }
   #p-status .none { color: var(--pencil); font-size: 1.05rem; }
-  @keyframes blink { 50% { opacity: .2; } }
-  @media (max-width: 600px) { #p-status .card { grid-template-columns: 1fr; } #p-status .poster { width: 110px; } }
+  @media (max-width: 600px) { #p-status .card { grid-template-columns: 1fr; gap: 20px; } #p-status .poster { width: 110px; } }
 
   /* motion */
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
@@ -199,7 +195,6 @@
 </head>
 <body>
 <header id="top">
-  <button id="brand" aria-label="Chalk TV home"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="m8.5 3 3.5 3.5L15.5 3"/></svg><span>Chalk TV</span></button>
   <nav class="nav" id="nav">
     <button data-tab="home" class="on">Home</button>
     <button data-tab="anime" id="nav-anime" aria-label="Anime"></button>
@@ -417,7 +412,6 @@ $('nav').onclick = e => {
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
   render();
 };
-$('brand').onclick = () => document.querySelector('#nav [data-tab="home"]').click();
 textPic($('nav-anime'), 'Anime', { weight: 600 });
 textPic($('nav-sites'), d("U29jaWFsIG1lZGlh"), { weight: 600 });
 
@@ -691,7 +685,10 @@ function play(a, from = 0) {
   const id = TMDB[w];
   if (!id) return noSources();
   let ticks = 0, firstWin = 0, lastStart = 0;
-  const tests = race = SOURCES.map((_, i) => ({ i, f: null, state: 'waiting', secs: 0, shown: 0, boot: 0, retries: 0, at: 0 })).filter(x => x.i >= from);
+  // Cno's movie player is out of every tide server's reach (its shows play), so for movies it goes near the end
+  const order = id[0] === 'movie' ? [0, 2, 3, 4, 5, 1, 6] : SOURCES.map((_, i) => i);
+  playing.order = order;
+  const tests = race = order.slice(from).map(i => ({ i, f: null, state: 'waiting', secs: 0, shown: 0, boot: 0, retries: 0, at: 0 }));
   if (!tests.length) return noSources();
   const WORD = { waiting: 'Up next', testing: 'Testing', failed: 'Failed', playing: 'Works' };
   const startMore = () => {
@@ -774,10 +771,11 @@ function reveal(x, tests) {
   }
 }
 // The waiting screen: poster (big and dim behind, sharp beside), title, then body.
-function statusCard(a, body, eyebrow = 'Finding a source') {
+function statusCard(a, body, line = 'Finding a source') {
   const art = pic(ALL[a].w) ? `url("${pic(ALL[a].w)}")` : '';
-  $('p-status').innerHTML = `<div class="bg" style='background-image:${art}'></div><div class="card"><div class="poster" style='background-image:${art}'></div>
-    <div><div class="eyebrow">${eyebrow}</div><h2>${tp(ALL[a].t, { lines: 2, wide: 9, weight: 400 })}</h2>${body}</div></div>`;
+  $('p-status').innerHTML = `<div class="card"><div class="poster" style='background-image:${art}'></div>
+    <div><h2>${tp(ALL[a].t, { lines: 2, wide: 12, weight: 400, family: "Georgia, 'Times New Roman', serif" })}</h2>
+    <div class="meta"><span>${esc(ALL[a].kind)}</span><span>${esc(ALL[a].s)}</span><span>${esc(line)}</span></div>${body}</div></div>`;
   draw();
   $('p-status').hidden = false;
 }
@@ -790,7 +788,7 @@ $('p-next').onclick = () => {
   if (!playing) return;
   const ahead = $('p-status').hidden ? null : race && race.find(x => x.state === 'testing');
   if (ahead) { ahead.state = 'failed'; return; }
-  play(playing.a, playing.at + 1);
+  play(playing.a, playing.order.indexOf(playing.at) + 1);
 };
 $('p-close').onclick = () => { clearStage(); document.body.classList.remove('playing'); $('player').hidden = true; document.body.style.overflow = ''; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('player').hidden) $('p-close').click(); });
