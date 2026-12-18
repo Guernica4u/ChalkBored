@@ -31,6 +31,25 @@
   }
 
 
+  /* Light mode (Settings > Sidebar and look) */
+  body.light {
+    --paper: #f3f3f1; --paper-2: #e7e7e4; --card: #ffffff; --ink: #161616; --pencil: #66666a;
+    --edge: #d4d4d0; --accent: #161616; --highlight: #dcdcd8; --highlight-ink: #161616;
+    --danger: #222222; --rail: #ebebe8;
+    color-scheme: light;
+  }
+  body.light.os.has-bg .rail { background: rgba(243, 243, 241, 0.86); }
+  body.light.os .modal-box { background: var(--card); }
+  body.light.os.has-bg :is(.lead, .sort-by, .home-title, .hello-meta, .hn-online) { text-shadow: 0 0 10px rgba(255, 255, 255, 0.8); }
+  /* the profile and Settings buttons by the version number can swap places */
+  .ver-row .ver-corner { order: -2; }
+  body.swap-corner .ver-row #gear { order: -1; }
+  /* Calm animations: slower, softer fades, nothing slides */
+  body.anim-calm .panel.active { animation: calm-in 0.6s ease-in-out both; }
+  @keyframes calm-in { from { opacity: 0; } }
+  body.anim-calm .brand { transform: none !important; transition: opacity 0.8s ease-in-out !important; }
+  body.anim-calm .nav-btn::before { transition: opacity 0.4s ease-in-out, top 0.45s ease-in-out, bottom 0.45s ease-in-out; }
+
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
@@ -858,6 +877,23 @@
             </div>
 
             <div class="group">
+              <h2>Sidebar and look</h2>
+              <p>Colors, where buttons sit, and how things move.</p>
+              <div class="setting">
+                <div><h3>Light mode</h3><p>Light pages and sidebar instead of dark.</p></div>
+                <button class="switch" id="ui-light" type="button" role="switch" aria-checked="false" aria-label="Light mode"></button>
+              </div>
+              <div class="setting">
+                <div><h3>Swap profile and Settings</h3><p>Puts the Settings button before your profile button, by the version number.</p></div>
+                <button class="switch" id="ui-swap" type="button" role="switch" aria-checked="false" aria-label="Swap profile and Settings"></button>
+              </div>
+              <div class="setting">
+                <div><h3>Animations</h3><p>Calm: slower, softer fades with no sliding. Fast mode turns animations off.</p></div>
+                <div class="choice" id="anim-choice"><button type="button" data-anim="standard">Standard</button><button type="button" data-anim="calm">Calm</button></div>
+              </div>
+            </div>
+
+            <div class="group">
               <h2>Tab cloak</h2>
               <p>What this tab and opened pages pretend to be.</p>
               <div class="setting">
@@ -1013,6 +1049,7 @@
 
     const DEFAULT_SETTINGS = {
       setupDone: false, setupVersion: '', theme: 'basic', basic: 'mono',
+      light: false, swapCorner: false, anim: 'standard',   // Settings > Sidebar and look
       blockPopups: true,
       shell: 'os',             // layout: 'os' (sidebar desktop over a picture, the default) or 'classic'
       railMini: false,         // OS look: sidebar folded down to icons
@@ -1059,6 +1096,7 @@
     if (!BASIC_COLORS.some(([k]) => k === settings.basic)) settings.basic = 'mono';
     // Chalkboard and Notebook are gone; anything unknown becomes Basic
     if (!THEMES.includes(settings.theme)) settings.theme = 'basic';
+    if (!['standard', 'calm'].includes(settings.anim)) settings.anim = 'standard';
     // Glass is called Space now, and has no background choices
     delete settings.glassBg;
     // the old Home preference is gone
@@ -1820,13 +1858,14 @@
       const folded = document.body.classList.contains('rail-mini') && innerWidth > 760;
       const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
       if (to.id === 'rail-search-slot') {
-        playMove(searchWrap, { opacity: 0, transform: 'translateY(-6px)' }, 250, 'ease');
-        if (fromHero && !folded) playMove(nav, { opacity: 0.35, transform: 'translateY(-42px)' }, 280, ease);
-      } else if (fromRail && !folded) playMove(nav, { opacity: 0.35, transform: 'translateY(42px)' }, 380, ease);
+        playMove(searchWrap, { opacity: 0, transform: 'translateY(-6px)' }, 550, 'ease');
+        if (fromHero && !folded) playMove(nav, { opacity: 0.35, transform: 'translateY(-42px)' }, 600, ease);
+      } else if (fromRail && !folded) playMove(nav, { opacity: 0.35, transform: 'translateY(42px)' }, 700, ease);
     }
     function calm() { return document.documentElement.classList.contains('fast') || matchMedia('(prefers-reduced-motion: reduce)').matches; }
     function playMove(el, from, ms, easing) {
       if (!el || !el.animate || calm()) return;
+      if (document.body.classList.contains('anim-calm')) { from = { opacity: Math.min(from.opacity, 0.2), transform: 'none' }; ms = Math.round(ms * 1.3); easing = 'ease-in-out'; }
       el.animate([from, { opacity: 1, transform: 'none' }], { duration: ms, easing });
     }
 
@@ -1942,6 +1981,12 @@
       applyDisguise();
       document.body.classList.toggle('os', settings.shell === 'os');
       document.body.classList.toggle('rail-mini', settings.shell === 'os' && !!settings.railMini);
+      document.body.classList.toggle('light', !!settings.light);
+      document.body.classList.toggle('swap-corner', !!settings.swapCorner);
+      document.body.classList.toggle('anim-calm', settings.anim === 'calm');
+      $('ui-light').setAttribute('aria-checked', String(!!settings.light));
+      $('ui-swap').setAttribute('aria-checked', String(!!settings.swapCorner));
+      document.querySelectorAll('#anim-choice button').forEach((b) => b.classList.toggle('on', b.dataset.anim === settings.anim));
       placeSearch();
       if (bgShownFor !== settings.shell + settings.wallpaper + settings.fast) { bgShownFor = settings.shell + settings.wallpaper + settings.fast; showBackground(); }
       $('wall-pick').replaceChildren(makeWallpapers());
@@ -1954,6 +1999,9 @@
     }
 
     $('fast-mode').addEventListener('click', () => change('fast', !settings.fast));
+    $('ui-light').addEventListener('click', () => change('light', !settings.light));
+    $('ui-swap').addEventListener('click', () => change('swapCorner', !settings.swapCorner));
+    document.querySelectorAll('#anim-choice button').forEach((b) => b.addEventListener('click', () => change('anim', b.dataset.anim)));
     // Chalk Chat's own settings pages (notify.js opens them once Chat has signed in)
     document.querySelectorAll('[data-chat-tab]').forEach((b) => b.addEventListener('click', () => { if (window.openChatSettings) window.openChatSettings(b.dataset.chatTab); }));
     $('cloak-now').addEventListener('click', () => {

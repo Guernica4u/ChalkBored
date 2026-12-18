@@ -77,8 +77,8 @@
   const css = document.createElement('style');
   css.textContent = `
   body.home-new.on-home .brand { opacity: 0; transform: translateY(-6px); pointer-events: none; }
-  .brand { transition: opacity .28s ease, transform .28s cubic-bezier(.22,1,.36,1); }
-  .rail-top, .rail-search { transition: padding .28s cubic-bezier(.22,1,.36,1); }
+  .brand { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+  .rail-top, .rail-search { transition: padding .6s cubic-bezier(.22,1,.36,1); }
   body.home-new.on-home .rail-top { padding-bottom: .25rem; }
   body.home-new.on-home .rail-search { padding-bottom: 0; }
   .hn, .hn-edit-bar, .hn-tray { display: none; }
