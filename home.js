@@ -66,13 +66,11 @@
   }
 
   // ---- settings: new people get the new Home; anyone can switch in Settings or setup ----
-  const SECTIONS = { featured: 'Recently added', recent: 'Activity list', music: 'Chalk Music', tv: 'Chalk TV', vote: 'Vote', chat: 'Chat preview', friends: 'Friends', notes: 'Notes and to do' };
+  const SECTIONS = { featured: 'Recently added', recent: 'Activity list', music: 'Chalk Music', vote: 'Vote', announce: 'Announcements', notes: 'Notes and to do' };
   if (settings.homeLook !== 'new' && settings.homeLook !== 'classic') settings.homeLook = 'new';
-  if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'music', 'tv', 'vote', 'chat', 'friends'];
+  if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'music', 'vote', 'announce'];
   // people who set up Home before these existed get them once (they can remove them)
-  if (!settings.homeOnlineAdded) { settings.homeOnlineAdded = true; ['online', 'chat'].forEach((k) => { if (!settings.homeOrder.includes(k)) settings.homeOrder.push(k); }); }
-  if (!settings.homeTvAdded) { settings.homeTvAdded = true; if (!settings.homeOrder.includes('tv')) settings.homeOrder.push('tv'); }
-  if (!settings.homeFriendsAdded) { settings.homeFriendsAdded = true; if (!settings.homeOrder.includes('friends')) settings.homeOrder.push('friends'); }
+  if (!settings.homeAnnounceAdded) { settings.homeAnnounceAdded = true; if (!settings.homeOrder.includes('announce')) settings.homeOrder.push('announce'); }
   settings.homeOrder = settings.homeOrder.filter((k, i, a) => SECTIONS[k] && a.indexOf(k) === i);
   saveSettings();
 
@@ -103,8 +101,8 @@
   .hn-sec > .hn-panel { flex: 1; }
   .hn-sec[data-key="featured"] { grid-column: span 4; }
   .hn-sec[data-key="recent"] { grid-column: span 2; }
-  .hn-sec[data-key="music"], .hn-sec[data-key="tv"], .hn-sec[data-key="vote"], .hn-sec[data-key="friends"] { grid-column: span 3; }
-  .hn-sec[data-key="chat"] { grid-column: span 3; }
+  .hn-sec[data-key="music"], .hn-sec[data-key="vote"], .hn-sec[data-key="announce"] { grid-column: span 3; }
+  .hn-sec[data-key="music"] { align-self: start; }
   .hn-sec[data-key="notes"] { grid-column: 1 / -1; }
   .hn-panel { min-width: 0; padding: 1.05rem 1.15rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); }
   .hn-label { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 0 0 .7rem; font-size: .86rem; font-weight: 700; color: var(--pencil); }
@@ -137,7 +135,15 @@
   .hn-song { min-width: 0; overflow: hidden; }
   .hn-song-title { font-weight: 700; white-space: nowrap; }
   .hn-song-sub { color: var(--pencil); font-size: .9rem; white-space: nowrap; }
-  .hn-controls { display: flex; align-items: center; gap: .45rem; margin-top: .85rem; }
+  .hn-controls { display: flex; align-items: center; gap: .45rem; margin-top: .7rem; }
+  .hn-btn.hn-icon { display: grid; place-items: center; width: 38px; height: 34px; padding: 0; }
+  .hn-btn.hn-icon svg { width: 15px; height: 15px; fill: currentColor; }
+  .hn-music .hn-queue { display: none; }
+  .hn-ann { display: flex; flex-direction: column; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+  .hn-ann li { padding-bottom: .7rem; border-bottom: 1px solid var(--edge); }
+  .hn-ann li:last-child { padding-bottom: 0; border-bottom: 0; }
+  .hn-ann p { margin: 0; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .hn-ann small { display: block; margin-top: .25rem; color: var(--pencil); font-size: .8rem; }
   .hn-bar { flex: 1; height: 4px; margin-left: .4rem; background: var(--paper-2); overflow: hidden; }
   .hn-bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .4s linear; }
   .hn-vote { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%; margin-bottom: .4rem; padding: .55rem .7rem; background: var(--paper-2); border: 1px solid transparent; border-radius: var(--r); color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
@@ -503,76 +509,9 @@
   refreshLists();
   section('recent', recentPanel);
 
-  // ---- Chalk TV: continue watching, from what Chalk TV saves in this browser ----
-  {
-    const panel = el('section', 'hn-panel');
-    const openTv = (spot) => {
-      showPanel('tv');
-      if (!spot) return;
-      let tries = 0;
-      const go = () => {
-        const f = document.querySelector('#panel-tv iframe');
-        const w = f && f.contentWindow;
-        if (w && typeof w.play === 'function' && w.document.readyState === 'complete') { try { w.play(spot, 0, { season: spot.season, episode: spot.episode }); } catch (e) {} }
-        else if (++tries < 50) setTimeout(go, 200);
-      };
-      go();
-    };
-    // the same list Chalk TV keeps, so removing one here removes it there too
-    const forget = (key) => write('chalk-tv.continue', read('chalk-tv.continue', []).filter((x) => !(x && x.key === key)));
-    // the poster Chalk TV saved; if a network blocks the picture, the TV icon stays
-    function poster(x) {
-      const box = icon(TV_ICON, 'hn-tv-poster');
-      const url = x.poster || x.art;
-      if (url && /^https:\/\//.test(url)) {
-        const img = new Image();
-        img.alt = '';
-        img.decoding = 'async';   // not lazy: it isn't on the page until it has loaded
-        img.referrerPolicy = 'no-referrer';
-        img.addEventListener('load', () => box.replaceChildren(img));
-        img.src = url;
-      }
-      return box;
-    }
-    function paintTv() {
-      const spots = read('chalk-tv.continue', []).filter((x) => x && x.key && x.title).slice(0, 3);
-      const rows = el('div', 'hn-rows');
-      spots.forEach((x) => {
-        const item = el('div', 'hn-tv-item');
-        const b = el('button', 'hn-row hn-tv-row');
-        b.type = 'button';
-        const n = el('span', 'hn-row-name');
-        const left = x.d ? Math.max(1, Math.round((x.d - x.t) / 60)) + ' min left' : 'Resume';
-        n.append(words(x.title, 1.05), el('small', '', (x.type === 'tv' ? 'S' + (x.season || 1) + ' E' + (x.episode || 1) + ' · ' : '') + left));
-        const bar = el('span', 'hn-tv-bar');
-        const fill = el('i');
-        fill.style.width = (x.d ? Math.round(100 * x.t / x.d) : 0) + '%';
-        bar.append(fill);
-        b.append(poster(x), n, bar);
-        b.setAttribute('aria-label', 'Continue ' + x.title + ', ' + left);
-        b.addEventListener('click', () => openTv(x));
-        const rm = el('button', 'hn-tv-x', '×');
-        rm.type = 'button';
-        rm.title = 'Remove from Continue watching';
-        rm.setAttribute('aria-label', 'Remove ' + x.title + ' from Continue watching');
-        rm.addEventListener('click', () => { forget(x.key); paintTv(); });
-        item.append(b, rm);
-        rows.append(item);
-      });
-      const open = el('button', 'hn-tiny ghost', 'Open Chalk TV');
-      open.type = 'button';
-      open.addEventListener('click', () => openTv(null));
-      panel.replaceChildren(el('p', 'hn-label', 'Continue watching'), spots.length ? rows : el('p', 'hn-muted', 'Nothing to continue yet. What you watch in Chalk TV shows up here.'), open);
-      fadeIf(panel, spots.map((x) => x.key + x.t).join(','), rows);
-    }
-    paintTv();
-    window.addEventListener('chalk-home', (e) => { if (e.detail) paintTv(); });
-    section('tv', panel);
-  }
-
   // ---- Chalk Music: works the player that lives in the Music tab ----
   {
-    const panel = el('section', 'hn-panel');
+    const panel = el('section', 'hn-panel hn-music');
     const disc = el('span', 'hn-disc');
     disc.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>';   // drawn, so it sits in the exact middle (the ♫ character didn't)
     const song = el('div', 'hn-song');
@@ -581,17 +520,24 @@
     song.append(title, sub);
     const track = el('div', 'hn-track');
     track.append(disc, song);
-    const play = el('button', 'hn-btn primary', 'Play');
-    const next = el('button', 'hn-btn', 'Next');
-    const open = el('button', 'hn-btn', 'Open');
-    play.type = next.type = open.type = 'button';
+    const ICON_PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.8 8z"/></svg>';
+    const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3h2.4v10H4.5zM9.1 3h2.4v10H9.1z"/></svg>';
+    const play = el('button', 'hn-btn primary hn-icon');
+    const next = el('button', 'hn-btn hn-icon');
+    play.innerHTML = ICON_PLAY;
+    next.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.2v9.6L10 8zM10.8 3.2h2v9.6h-2z"/></svg>';
+    play.setAttribute('aria-label', 'Play');
+    next.setAttribute('aria-label', 'Next song');
+    play.title = 'Play';
+    next.title = 'Next song';
+    play.type = next.type = 'button';
     play.id = 'hn-music-play';
     next.id = 'hn-music-next';
     const bar = el('div', 'hn-bar');
     const fill = el('i');
     bar.append(fill);
     const controls = el('div', 'hn-controls');
-    controls.append(play, next, bar, open);
+    controls.append(play, next, bar);
     const queue = el('div', 'hn-queue');
     panel.append(el('p', 'hn-label', 'Chalk Music'), track, controls, queue);
 
@@ -636,7 +582,12 @@
         sub.replaceChildren(t ? words(s, 1) : document.createTextNode('Pick songs in Chalk Music'));
       }
       if (disc.style.backgroundImage !== pic) { disc.style.backgroundImage = pic; disc.classList.toggle('has-art', !!pic); }
-      play.textContent = playing ? 'Pause' : 'Play';
+      if (play.dataset.state !== String(playing)) {
+        play.dataset.state = String(playing);
+        play.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+        play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        play.title = playing ? 'Pause' : 'Play';
+      }
       fill.style.width = pos + '%';
       paintQueue(d);
     }
@@ -664,7 +615,6 @@
     }
     play.addEventListener('click', async () => { const d = await ensurePlayer(); if (d) d.getElementById('play').click(); setTimeout(paint, 300); });
     next.addEventListener('click', async () => { const d = await ensurePlayer(); if (d) d.getElementById('next').click(); setTimeout(paint, 300); });
-    open.addEventListener('click', () => showPanel('music'));
     let tick = 0;
     setInterval(() => { if (document.body.classList.contains('on-home') && document.body.classList.contains('home-new') && !document.hidden && (!fast() || ++tick % 3 === 0)) paint(); }, 1000);
     paint();
@@ -1229,86 +1179,44 @@
     }
     let timer = null;
     const start = () => { if (timer) return; load(); const due = halved(); timer = setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home') && due()) load(); }, 30000); };
-    window.addEventListener('chalk-home', (e) => { if (e.detail && settings.homeLook === 'new') start(); });
-    section('friends', panel);
-    secs.friends.load = start;
+    // the Friends widget is gone from Home; its profile cards above are still used
+    void start;
   }
 
-  // ---- chat preview: the newest messages from one Chalk Chat channel you pick ----
+  // ---- announcements: the newest posts in Chalk Chat's announcements, important ones (/important) included ----
   {
-    const PICK = 'cb-chat-preview';   // { room, channel }
     const panel = el('section', 'hn-panel');
-    const bar = el('details', 'hn-chat-pick');
-    const picked = el('summary', '', 'Pick a channel');
-    const roomPick = el('select');
-    const chanPick = el('select');
-    roomPick.setAttribute('aria-label', 'Class');
-    chanPick.setAttribute('aria-label', 'Channel');
-    const pickRow = el('div', 'hn-chat-pick-row');
-    pickRow.append(roomPick, chanPick);
-    bar.append(picked, pickRow);
-    const label = el('p', 'hn-label');
-    label.append(el('span', '', 'Chat preview'), bar);
-    const list = el('div', 'hn-chat');
-    panel.append(label, list);
-    const paintPicked = () => { const r = rooms.find((x) => x.id === roomPick.value), c = channels.find((x) => x.id === chanPick.value); picked.textContent = r && c ? r.name + ' · # ' + c.name : 'Pick a channel'; };
-    let db = null, rooms = [], channels = [], feed = null;
-    const pick = () => read(PICK, null);
-    async function showChannel(channelId) {
-      list.replaceChildren(el('p', 'hn-muted', 'Loading…'));
-      const { data, error } = await db.from('messages').select('id, body, created_at, profiles!messages_user_id_fkey(username)')
-        .eq('channel_id', channelId).order('id', { ascending: false }).limit(6);
-      if (error) { list.replaceChildren(el('p', 'hn-muted', 'Couldn’t load this channel.')); return; }
-      const rows = (data || []).reverse();
-      list.replaceChildren(...(rows.length ? rows.map((m) => {
-        const r = el('p', 'hn-chat-row');
-        r.append(el('b', '', ((m.profiles && m.profiles.username) || 'someone') + ' '), document.createTextNode(m.body));
-        return r;
-      }) : [el('p', 'hn-muted', 'Nothing here yet.')]));
-      if (feed) db.removeChannel(feed);
-      feed = db.channel('home-chat:' + channelId)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'channel_id=eq.' + channelId }, () => showChannel(channelId))
-        .subscribe();
+    const list = el('ul', 'hn-ann');
+    panel.append(el('p', 'hn-label', 'Announcements'), list);
+    let items = [], loaded = false;
+    function draw() {
+      if (!items.length) { list.replaceChildren(el('li', 'hn-muted', loaded ? 'No announcements yet.' : 'Loading…')); return; }
+      list.replaceChildren(...items.slice(0, 3).map((a) => {
+        const li = el('li');
+        const when = a.created_at ? new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+        li.append(el('p', '', a.body || ''), el('small', '', [a.author ? 'From ' + a.author : '', when].filter(Boolean).join(' · ')));
+        return li;
+      }));
     }
-    async function fillChannels(roomId, wanted) {
-      const { data } = await db.from('channels').select('id, name, kind').eq('room_id', roomId).eq('kind', 'text').order('position').order('created_at');
-      channels = data || [];
-      chanPick.replaceChildren(...channels.map((c) => { const o = el('option', '', '# ' + c.name); o.value = c.id; return o; }));
-      const chosen = channels.find((c) => c.id === wanted) || channels.find((c) => c.name === 'general') || channels[0];
-      if (!chosen) { list.replaceChildren(el('p', 'hn-muted', 'No text channels here.')); return; }
-      chanPick.value = chosen.id;
-      paintPicked();
-      write(PICK, { room: roomId, channel: chosen.id });
-      showChannel(chosen.id);
-    }
-    roomPick.addEventListener('change', () => fillChannels(roomPick.value, null));
-    chanPick.addEventListener('change', () => { write(PICK, { room: roomPick.value, channel: chanPick.value }); paintPicked(); bar.open = false; showChannel(chanPick.value); });
     async function load() {
+      if (loaded) return;
       try {
-        db = await loadOnline();
-        const { data: { user } } = await db.auth.getUser();
-        if (!user) {
-          bar.hidden = true;
-          list.replaceChildren(el('p', 'hn-muted', 'Sign in to Chalk Chat to see a channel here.'));
-          return;
-        }
-        const { data } = await db.from('rooms').select('id, name, is_global').order('is_global', { ascending: false }).order('name');
-        rooms = data || [];
-        roomPick.replaceChildren(...rooms.map((r) => { const o = el('option', '', r.name); o.value = r.id; return o; }));
-        const p = pick();
-        const room = rooms.find((r) => p && r.id === p.room) || rooms.find((r) => r.is_global) || rooms[0];
-        if (!room) { list.replaceChildren(el('p', 'hn-muted', 'No classes yet.')); return; }
-        roomPick.value = room.id;
-        await fillChannels(room.id, p && p.channel);
-      } catch (e) {
-        list.replaceChildren(el('p', 'hn-muted', 'Chat isn’t available right now.'));
-      }
+        const db = await loadOnline();
+        const { data } = await db.from('announcements').select('id, body, author, created_at').order('id', { ascending: false }).limit(3);
+        items = data || [];
+      } catch (e) {}
+      loaded = true;
+      draw();
     }
-    let loaded = false;
-    const start = () => { if (!loaded) { loaded = true; load(); } };
-    window.addEventListener('chalk-home', (e) => { if (e.detail && settings.homeLook === 'new') start(); });
-    section('chat', panel);
-    secs.chat.load = start;
+    window.addEventListener('chalk-announce', (e) => {
+      const a = e.detail;
+      if (!a || items.some((x) => x.id === a.id)) return;
+      items.unshift(Object.assign({ created_at: new Date().toISOString() }, a));
+      draw();
+    });
+    draw();
+    section('announce', panel);
+    secs.announce.load = load;
   }
 
   // ---- notes and to do: stay in this browser ----
@@ -1374,8 +1282,7 @@
       return b;
     }) : [el('p', 'hn-muted', 'Everything is already on Home.')]));
     if (order.includes('vote') && homePanel.classList.contains('active') && settings.homeLook === 'new') secs.vote.load();
-    if (order.includes('chat') && homePanel.classList.contains('active') && settings.homeLook === 'new') secs.chat.load();
-    if (order.includes('friends') && homePanel.classList.contains('active') && settings.homeLook === 'new') secs.friends.load();
+    if (order.includes('announce') && homePanel.classList.contains('active') && settings.homeLook === 'new') secs.announce.load();
   }
   function editing(on) { grid.classList.toggle('editing', on); editBar.hidden = !on; tray.hidden = !on; }
   editDone.addEventListener('click', () => editing(false));
@@ -1393,7 +1300,8 @@
     lookChoice.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.look === settings.homeLook));
     editRow.hidden = !isNew;
     if (isNew && homePanel.classList.contains('active') && settings.homeOrder.includes('vote')) secs.vote.load();
-    if (isNew && homePanel.classList.contains('active')) { startOnline(); if (settings.homeOrder.includes('chat')) secs.chat.load(); if (settings.homeOrder.includes('friends')) secs.friends.load(); }
+    if (isNew && homePanel.classList.contains('active') && settings.homeOrder.includes('announce')) secs.announce.load();
+    if (isNew && homePanel.classList.contains('active')) { startOnline(); }
   }
   const group = el('div', 'group');
   group.append(el('h2', '', 'Home'), el('p', '', 'What you see first.'));

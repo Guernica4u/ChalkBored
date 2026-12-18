@@ -243,7 +243,7 @@
       const { data } = await db.from('announcements').select('id, body, author').eq('important', false).gt('created_at', since).order('id', { ascending: false }).limit(1);
       if (data && data[0]) show(data[0]);
       db.channel('announcements')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, ({ new: a }) => { if (a.important) window.dispatchEvent(new CustomEvent('chalk-important', { detail: a })); else show(a); })   // important.js shows those
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, ({ new: a }) => { window.dispatchEvent(new CustomEvent('chalk-announce', { detail: a })); if (a.important) window.dispatchEvent(new CustomEvent('chalk-important', { detail: a })); else show(a); })   // important.js shows those
         .subscribe();
     } catch (e) {}
   }
