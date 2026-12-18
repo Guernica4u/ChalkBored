@@ -1089,7 +1089,7 @@
     settings.shell = 'os';
     // saves from before wallpapers keep what they had: their own picture, or plain dark without one
     if (savedSettings && !('wallpaper' in savedSettings)) settings.wallpaper = 'own';
-    if (!['hands', 'mountains', 'nature', 'ribbons', 'moon', 'own', 'none'].includes(settings.wallpaper)) settings.wallpaper = 'hands';
+    if (!['hands', 'ribbons', 'planets', 'liquid', 'figure', 'lake', 'own', 'none'].includes(settings.wallpaper)) settings.wallpaper = 'hands';
 
     function saveSettings() {
       try { localStorage.setItem(SETTINGS_STORE, JSON.stringify(settings)); } catch (e) {}
@@ -1844,7 +1844,7 @@
         };
       });
     }
-    const WALLPAPERS = [['hands', 'Hands'], ['mountains', 'Mountains'], ['nature', 'Nature'], ['ribbons', 'Ribbons'], ['moon', 'Moon']];
+    const WALLPAPERS = [['hands', 'Hands'], ['ribbons', 'Ribbons'], ['planets', 'Planets'], ['liquid', 'Liquid'], ['figure', 'Figure'], ['lake', 'Lake']];
     let bgShownFor = null;
     let bgUrl = '';
     async function showBackground() {
