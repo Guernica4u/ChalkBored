@@ -717,6 +717,8 @@ function followLook(l) {
     if (typeof v === 'string' && v.length < 200 && CSS.supports('color', v)) st.setProperty('--l-' + k, kept[k] = v); else st.removeProperty('--l-' + k);
   }
   html.classList.toggle('look', !!l.on);
+  html.classList.toggle('wall-light', !!l.on && l.wallLight === true);   // a light wallpaper: text gets a dark shadow
+  if (l.wallLight === true) kept.wallLight = true;
   store.set('look', l.on ? JSON.stringify(kept) : null);   // index.html paints with it next time, before this script runs
 }
 

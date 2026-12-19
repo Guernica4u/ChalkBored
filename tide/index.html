@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23121826'/%3E%3Cmask id='m'%3E%3Crect width='64' height='64' fill='%23fff'/%3E%3Ccircle cx='40' cy='24' r='20'/%3E%3C/mask%3E%3Ccircle cx='28' cy='34' r='22' fill='%23e6ebf5' mask='url(%23m)'/%3E%3C/svg%3E">
 <script>/* ChalkBored's look before the first paint, when the page around Tide asks for it (#tide={"look":1}); app.js keeps it up to date */
 try { if (/[#&]tide=[^&]*%22look%22%3A1/.test(location.hash)) { var l = JSON.parse(localStorage.getItem('tide:look') || '{}'), h = document.documentElement;
-  for (var k in l) h.style.setProperty('--l-' + k, l[k]); h.classList.add('look'); } } catch (e) {}</script>
+  for (var k in l) if (k !== 'wallLight') h.style.setProperty('--l-' + k, l[k]); h.classList.add('look'); h.classList.toggle('wall-light', l.wallLight === true); } } catch (e) {}</script>
 <style>
 /* ---------- colours: all black ---------- */
 :root {
@@ -177,8 +177,10 @@ html.look #tabbar { background: var(--l-rail, transparent); }
 @supports (color: rgb(from red r g b / 1)) {
   html.look { --tx: rgb(from var(--l-ink, #f2f2f2) r g b / 1); --tx2: rgb(from var(--l-pencil, #bdbdbd) r g b / 1); --tx3: rgb(from var(--l-pencil, #808080) r g b / 1); }
 }
-html.look #home h1, html.look #clock, html.look #marks .name { color: var(--tx); text-shadow: 0 1px 2px #000, 0 0 10px rgba(0,0,0,.7); }
-html.look #home .logo { filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 8px rgba(0,0,0,.6)); }
+html.look #home h1, html.look #clock, html.look #marks .name { color: var(--tx); }
+/* the dark shadow only on a light wallpaper (ChalkBored's wallLight) */
+html.look.wall-light #home h1, html.look.wall-light #clock, html.look.wall-light #marks .name { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0,0,0,.7); }
+html.look.wall-light #home .logo { filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 8px rgba(0,0,0,.6)); }
 html.look #navbar, html.look #loader { background: var(--bg1); }
 html.look .nav-btn:hover, html.look .item:hover, html.look .tab .close:hover, html.look #home-search button:hover,
 html.look #marks button:hover, html.look #marks button:focus-visible { background: var(--bg3); }
