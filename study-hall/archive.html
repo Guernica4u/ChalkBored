@@ -46,6 +46,13 @@
   .chat-set { padding: 0.6rem 0 1rem; border-top: 1px solid var(--rule-line); }
   #chat-settings-frame { display: block; width: 100%; height: 480px; min-height: 480px; margin-top: 0.7rem; border: 0; background: transparent; color-scheme: dark; }
   @media (max-width: 560px) { #chat-settings-frame { min-height: 680px; } }
+  .ui-fold { display: block; }
+  .ui-fold > summary { display: flex; align-items: center; gap: 1.2rem; cursor: pointer; list-style: none; }
+  .ui-fold > summary::-webkit-details-marker { display: none; }
+  .ui-fold > summary > div { flex: 1; }
+  .ui-fold-mark { width: 9px; height: 9px; margin-right: 0.4rem; border-right: 1.6px solid var(--ink); border-bottom: 1.6px solid var(--ink); transform: rotate(45deg); }
+  .ui-fold[open] .ui-fold-mark { transform: rotate(225deg); }
+  .ui-fold .ui-home { padding-top: 0.6rem; }
   .ui-home { display: grid; gap: 0.15rem; padding: 0 0 0.9rem; }
   .ui-home-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; font-size: 0.92rem; }
   .ui-home-row label { display: flex; align-items: center; gap: 0.55rem; flex: 1; cursor: pointer; }
@@ -103,7 +110,7 @@
 
 
   .brand { margin: 0; font-family: var(--hand); font-weight: 700; font-size: 1.35rem; line-height: 1; }
-  .brand span { color: var(--accent); }
+  .brand span { color: inherit; }   /* the whole name in the text colour */
 
   .icon-btn {
     display: grid; place-items: center;
@@ -799,7 +806,7 @@
           <span>Chalk Music</span>
         </button>
         <button class="nav-btn" type="button" data-panel="tv" id="nav-tv" style="--tab:#c9a45f">
-          <svg viewBox="0 0 16 16"><rect x="2" y="7" width="12" height="7" rx="1"/><path d="M2 7 1.5 4.6l11.3-2.4.5 2.4"/><path class="solid" d="M4 4.1l1.9-.4 1.2 2.1-1.9.4zM8.1 3.2l1.9-.4 1.2 2.1-1.9.4z"/></svg>
+          <svg viewBox="0 0 16 16" style="stroke-linejoin:miter"><rect x="2" y="7" width="12" height="7" rx="0.3"/><path d="M2 7 1.5 4.6l11.3-2.4.5 2.4"/><path class="solid" d="M4 4.1l1.9-.4 1.2 2.1-1.9.4zM8.1 3.2l1.9-.4 1.2 2.1-1.9.4z"/></svg>
           <span>Chalk TV</span>
         </button>
         <button class="nav-btn" type="button" data-panel="browser" id="nav-browser" style="--tab:#b18cd9">

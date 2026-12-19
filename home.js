@@ -224,6 +224,18 @@
   .hn-prof .hn-btn.ghost:hover, .hn-prof .hn-btn.ghost:focus-visible { border-color: var(--pencil); }
   .hn-prof-go { margin: 0 24px 24px; }
   .hn-prof-people { padding: 0 24px 24px; }
+  .hn-prof.with-people { width: min(900px, 100%); }
+  .hn-prof-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; }
+  .hn-prof-body .hn-prof-people { padding: 1rem 18px 24px; border-left: 1px solid var(--edge); }
+  .hn-prof-body .hn-prof-plist { grid-template-columns: 1fr; max-height: 420px; }
+  @media (max-width: 760px) { .hn-prof-body { grid-template-columns: 1fr; } .hn-prof-body .hn-prof-people { border-left: 0; border-top: 1px solid var(--edge); } }
+  .hn-pick-open { justify-self: start; }
+  .hn-pics { display: grid; gap: .45rem; }
+  .hn-pic-row { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .hn-pic { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 2px solid transparent; border-radius: var(--r); color: #fff; cursor: pointer; }
+  .hn-pic svg { width: 20px; height: 20px; }
+  .hn-pic-color { width: 24px; height: 24px; padding: 0; border: 2px solid transparent; border-radius: var(--r); cursor: pointer; }
+  .hn-pic.on, .hn-pic-color.on { border-color: var(--ink); }
   .hn-prof-plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .75rem; max-height: 260px; overflow-y: auto; }
   .hn-prof-person { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .35rem; background: none; border: 0; border-radius: var(--r); color: var(--ink); font: inherit; font-size: .88rem; text-align: left; cursor: pointer; }
   .hn-prof-person:hover, .hn-prof-person:focus-visible { background: var(--paper-2); outline: none; }
@@ -805,19 +817,9 @@
   {
     const strip = el('span', 'hn-online');
     const nums = el('span', 'hn-online-nums');
-    const ask = el('span', 'hn-ask');
-    strip.append(nums, ask);   // most played has its own widget, not here
+    strip.append(nums);   // most played has its own widget, not here; sharing is in Settings > Profile
     const meta = document.querySelector('#panel-home .hello-meta');
     if (meta) meta.append(strip);
-    const tiny = (text, ghost) => { const b = el('button', 'hn-tiny' + (ghost ? ' ghost' : ''), text); b.type = 'button'; return b; };
-    function paintAsk() {
-      const choice = shareChoice();
-      ask.replaceChildren();
-      const change = el('button', 'hn-link', choice === 'yes' ? 'Turn off' : 'Share what I play');
-      change.type = 'button';
-      change.addEventListener('click', () => setSharing(choice !== 'yes', choice !== 'yes'));
-      ask.append(el('span', '', choice === 'yes' ? 'What you play is public.' : 'Not sharing what you play.'), change);
-    }
     async function load() {
       try {
         const st = await onlineStats();
@@ -827,10 +829,8 @@
         nums.textContent = '';
       }
     }
-    paintAsk();
-    loadMe().then(paintAsk);
-    window.addEventListener('chalk-share', () => { paintAsk(); checkIn(); });
-    window.addEventListener('chalk-home', (e) => { if (e.detail) loadMe(true).then(paintAsk); });
+    window.addEventListener('chalk-share', () => checkIn());
+    window.addEventListener('chalk-home', (e) => { if (e.detail) loadMe(true).then(paintShare); });
     let timer = null;
     startOnline = () => { if (timer) return; load(); const due = halved(); timer = setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home') && due()) load(); }, 30000); };
     window.addEventListener('chalk-home', (e) => { if (e.detail && settings.homeLook === 'new') startOnline(); });
@@ -959,7 +959,7 @@
     about.append(el('p', 'hn-prof-sec', 'Status'), el('p', p.status ? 'hn-prof-status' : 'hn-muted', p.status || 'No status yet.'));
     about.append(el('p', 'hn-prof-sec', 'About'), el('p', p.bio ? 'hn-prof-bio' : 'hn-muted', p.bio || 'Nothing here yet.'));
     const side = el('div', 'hn-prof-side');
-    side.append(el('p', 'hn-prof-sec', 'Favorite activity'));
+    side.append(el('p', 'hn-prof-sec', 'Favorite game'));
     const activity = p.fav_game && byPath(p.fav_game);
     if (activity) {
       const b = el('button', 'hn-prof-act');
@@ -972,8 +972,14 @@
       side.append(b);
     } else side.append(el('p', 'hn-muted', 'None picked.'));
     main.append(about, side);
-    card.replaceChildren(banner, closeButton(), head, main);
-    if (own) card.append(peopleList());
+    card.classList.toggle('with-people', own);
+    if (own) {
+      const body = el('div', 'hn-prof-body');
+      const col = el('div', 'hn-prof-maincol');
+      col.append(head, main);
+      body.append(col, peopleList());
+      card.replaceChildren(banner, closeButton(), body);
+    } else card.replaceChildren(banner, closeButton(), head, main);
     card.querySelector('.hn-prof-x').focus();
   }
   // on your own profile: everyone on your list, who's around first; a click opens theirs
@@ -1059,9 +1065,67 @@
     }
     search.addEventListener('input', paintResults);
     paintChosen();
-    paintResults();
+    // the list of games shows only after Pick a favorite game
+    const pickBtn = el('button', 'hn-btn ghost hn-pick-open', 'Pick a favorite game');
+    pickBtn.type = 'button';
+    search.hidden = true;
+    results.hidden = true;
+    pickBtn.addEventListener('click', () => {
+      const show = search.hidden;
+      search.hidden = results.hidden = !show;
+      pickBtn.textContent = show ? 'Hide the list' : 'Pick a favorite game';
+      if (show) { paintResults(); search.focus(); }
+    });
     const actBox = el('div', 'hn-field');
-    actBox.append(el('span', '', 'Favorite activity'), pickedRow, search, results);
+    actBox.append(el('span', '', 'Favorite game'), pickedRow, pickBtn, search, results);
+    // picture: shape and colour, like Chalk Chat
+    const nowPic = /^([0-9]|1[0-3])\.([0-9])$/.exec(String(p.avatar || ''));
+    let picShape = nowPic ? Number(nowPic[1]) : null, picColor = nowPic ? Number(nowPic[2]) : null;
+    const picFs = el('fieldset', 'hn-pics');
+    picFs.append(el('legend', '', 'Picture'));
+    const shapes = el('div', 'hn-pic-row');
+    const colors = el('div', 'hn-pic-row');
+    function paintPics() {
+      const color = PFP_COLORS[picColor == null ? 0 : picColor];
+      shapes.replaceChildren(...PFP.map((svg, i) => {
+        const b = el('button', 'hn-pic' + (i === picShape ? ' on' : ''));
+        b.type = 'button';
+        b.style.background = color;
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>';
+        b.setAttribute('aria-label', 'Shape ' + (i + 1));
+        b.setAttribute('aria-pressed', String(i === picShape));
+        b.addEventListener('click', () => { picShape = i; if (picColor == null) picColor = 0; paintPics(); });
+        return b;
+      }));
+      colors.replaceChildren(...PFP_COLORS.map((c, i) => {
+        const b = el('button', 'hn-pic-color' + (i === picColor ? ' on' : ''));
+        b.type = 'button';
+        b.style.background = c;
+        b.setAttribute('aria-label', 'Picture colour ' + (i + 1));
+        b.setAttribute('aria-pressed', String(i === picColor));
+        b.addEventListener('click', () => { picColor = i; if (picShape == null) picShape = 0; paintPics(); });
+        return b;
+      }));
+    }
+    paintPics();
+    picFs.append(shapes, colors);
+    // banner colour
+    let bannerPick = p.banner != null && p.banner !== '' ? Number(p.banner) : null;
+    const bannerFs = el('fieldset', 'hn-sws');
+    bannerFs.append(el('legend', '', 'Banner'));
+    BANNERS.forEach((c, i) => {
+      const l = el('label', 'hn-sw');
+      const r = el('input');
+      r.type = 'radio';
+      r.name = 'hn-banner';
+      r.checked = bannerPick === i;
+      r.setAttribute('aria-label', 'Banner ' + (i + 1));
+      r.addEventListener('change', () => { bannerPick = i; });
+      const box = el('span');
+      box.style.background = c;
+      l.append(r, box);
+      bannerFs.append(l);
+    });
     // accent: the ten picture colours
     const sws = el('fieldset', 'hn-sws');
     sws.append(el('legend', '', 'Accent colour'));
@@ -1079,21 +1143,7 @@
       return l;
     };
     sws.append(swatch('', null, 'No accent'), ...PFP_COLORS.map((c, i) => swatch(String(i), c, 'Colour ' + (i + 1))));
-    // what friends see
-    const share = el('fieldset', 'hn-share');
-    share.append(el('legend', '', 'What everyone can see'));
-    const check = (key, text) => {
-      const l = el('label', 'hn-check');
-      const c = el('input');
-      c.type = 'checkbox';
-      c.name = key;
-      c.checked = sharing(key) && !(key === 'online' && me.profile && me.profile.share_online === false);
-      l.append(c, document.createTextNode(text));
-      return l;
-    };
-    share.append(check('online', 'When I’m online'), check('play', 'What I’m playing'), check('listen', 'What I’m listening to'),
-      el('p', 'hn-muted hn-prof-note', 'These are public: anyone signed in can see them on your profile. Untick one to turn it off.'));
-    const note = el('p', 'hn-muted hn-prof-note', 'Your picture and banner are changed in Chalk Chat.');
+    const note = el('p', 'hn-muted hn-prof-note', 'What other people can see (online, playing, listening) is in Settings > Profile.');
     const err = el('p', 'hn-prof-err');
     err.setAttribute('role', 'status');
     const save = el('button', 'hn-btn', 'Save');
@@ -1104,7 +1154,7 @@
     const actions = el('div', 'hn-prof-actions');
     actions.append(err, cancel, save);
     const left = el('div', 'hn-prof-col');
-    left.append(field('Status', status), bioField, sws, share);
+    left.append(field('Status', status), bioField, picFs, bannerFs, sws);
     const right = el('div', 'hn-prof-col');
     right.append(actBox);
     const cols = el('div', 'hn-prof-cols');
@@ -1119,14 +1169,15 @@
         const db = await loadOnline();
         const { data: why, error } = await db.rpc('save_profile_more', { p_status: status.value, p_fav_game: chosen || '', p_accent: picked ? picked.value : '' });
         if (error || why) { err.textContent = error ? 'Couldn’t save. Try again.' : why; save.disabled = false; return; }
-        // the bio is saved with the picture and banner, which stay as they are
-        if (bio.value.trim() !== (p.bio || '')) {
-          const { data: bioWhy, error: bioErr } = await db.rpc('save_profile', { p_avatar: p.avatar || null, p_bio: bio.value, p_banner: p.banner || null });
-          if (bioErr || bioWhy) { err.textContent = bioErr ? 'Couldn’t save your about line. Try again.' : bioWhy; save.disabled = false; return; }
+        // the about line, picture and banner are saved together
+        const avatar = picShape != null ? picShape + '.' + (picColor || 0) : (p.avatar || null);
+        const bannerVal = bannerPick != null ? String(bannerPick) : (p.banner || null);
+        if (bio.value.trim() !== (p.bio || '') || avatar !== (p.avatar || null) || bannerVal !== (p.banner || null)) {
+          const { data: bioWhy, error: bioErr } = await db.rpc('save_profile', { p_avatar: avatar, p_bio: bio.value, p_banner: bannerVal });
+          if (bioErr || bioWhy) { err.textContent = bioErr ? 'Couldn’t save your about line, picture or banner. Try again.' : bioWhy; save.disabled = false; return; }
         }
-        const on = (k) => form.querySelector('input[name="' + k + '"]').checked;
-        await setSharing(on('play'), on('listen'), on('online'));
         await loadMe(true);
+        paintMeButton();
         paintProfile(card, me.profile, true);
       } catch (x) {
         err.textContent = 'Couldn’t save. Try again.';
@@ -1344,12 +1395,15 @@
   editOpen.id = 'home-edit';
   editOpen.addEventListener('click', () => { showPanel('home'); editing(true); editDone.focus(); });
   editRow.append(editTextRow, editOpen);
-  const listRow = el('div', 'setting');
+  // folded shut until opened
+  const listRow = el('details', 'setting ui-fold');
+  const listSum = el('summary');
   const listText = el('div');
   listText.append(el('h3', '', 'Home widgets'), el('p', '', 'Tick the ones to show. The arrows change the order.'));
-  listRow.append(listText, el('span'));
+  listSum.append(listText, el('span', 'ui-fold-mark'));
   const homeList = el('div', 'ui-home');
-  group.append(lookRow, listRow, homeList, editRow);
+  listRow.append(listSum, homeList);
+  group.append(lookRow, listRow, editRow);
   function drawHomeList() {
     const order = settings.homeOrder;
     const keys = [...order, ...Object.keys(SECTIONS).filter((k) => !order.includes(k))];
@@ -1393,23 +1447,6 @@
     });
     return box;
   }
-  // same choice as the question beside the ChalkBored title on Home
-  function sharePicker() {
-    const box = el('div', 'home-look-pick');
-    const now = shareChoice();
-    [['yes', 'Share it', 'Anyone signed in can see what you play and listen to on your profile, and you count toward numbers on Home like \u201c3 playing\u201d.'], ['no', 'No I have W opsec', 'Nothing about what you play or listen to leaves this browser.']].forEach(([choice, title, about]) => {
-      const b = el('button', 'way');
-      b.type = 'button';
-      b.setAttribute('aria-pressed', String(now === choice));
-      b.append(el('b', '', title), el('span', '', about));
-      b.addEventListener('click', () => {
-        setSharing(choice === 'yes', choice === 'yes');
-        box.querySelectorAll('.way').forEach((w) => w.setAttribute('aria-pressed', String(w === b)));
-      });
-      box.append(b);
-    });
-    return box;
-  }
   function accountPicker() {
     const box = el('div', 'home-look-pick');
     let signedIn = false;
@@ -1424,9 +1461,46 @@
   }
   SETUP_STEPS.splice(SETUP_STEPS.length - 1, 0,
     { step: 'Home', title: 'Pick your Home', text: 'You can switch any time in Settings.', body: lookPicker },
-    { step: 'Sharing', title: 'Sharing what you play', text: 'It\u2019s on unless you turn it off. What you play and listen to is public. You can change it any time beside the title on Home or in your profile.', body: sharePicker },
     { step: 'Account', title: 'Make an account?', text: 'An account lets you chat, vote and add friends. It needs no email, phone number or anything else, just a name and a password.', body: accountPicker });
   if (!$('setup').hidden) renderSetup();
+
+  // ---- Settings > Profile: what everyone can see (on unless turned off) ----
+  const shareGroup = el('div', 'group');
+  shareGroup.id = 'profile-group';
+  shareGroup.append(el('h2', '', 'Profile'), el('p', '', 'What other people can see. These are public: anyone signed in can see them on your profile.'));
+  const shareSwitches = {};
+  [['online', 'When I’m online', 'Shows you as online to everyone.'], ['play', 'What I’m playing', 'Also counts you in “playing” and “watching” on Home.'], ['listen', 'What I’m listening to', 'Also counts you in “listening” on Home.']].forEach(([key, title, about]) => {
+    const row = el('div', 'setting');
+    const text = el('div');
+    text.append(el('h3', '', title), el('p', '', about));
+    const sw = el('button', 'switch');
+    sw.type = 'button';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-label', title);
+    sw.addEventListener('click', async () => {
+      const on = (k) => shareSwitches[k].getAttribute('aria-checked') === 'true';
+      sw.setAttribute('aria-checked', String(!on(key)));
+      await setSharing(on('play'), on('listen'), me.profile ? on('online') : undefined);
+      paintShare();
+    });
+    shareSwitches[key] = sw;
+    row.append(text, sw);
+    shareGroup.append(row);
+  });
+  const shareNote = el('p', 'hn-muted');
+  shareNote.style.cssText = 'margin: 0; padding: 0 0 0.9rem; font-size: 0.85rem;';
+  shareGroup.append(shareNote);
+  function paintShare() {
+    shareSwitches.online.setAttribute('aria-checked', String(!!me.profile && me.profile.share_online !== false));
+    shareSwitches.online.disabled = !me.profile;
+    shareSwitches.play.setAttribute('aria-checked', String(sharing('play')));
+    shareSwitches.listen.setAttribute('aria-checked', String(sharing('listen')));
+    shareNote.textContent = me.profile ? '' : 'Signed out, these are kept in this browser. Sign in to Chalk Chat to choose who sees you online.';
+  }
+  $('ui-group').after(shareGroup);
+  paintShare();
+  loadMe().then(paintShare);
+  window.addEventListener('chalk-share', paintShare);
 
   // keep the look right when settings change in another tab
   const applyBefore = applySettings;
