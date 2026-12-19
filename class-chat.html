@@ -1016,12 +1016,21 @@
   .role-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.56rem; letter-spacing: 0.04em; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px 1px 6px; }
   .role-chip i { width: 8px; height: 8px; border-radius: 50%; display: block; }
   /* first-time setup: the whole window, one plain column in the middle */
-  #setup-veil { z-index: 60; padding: 0; background: var(--solid-bg, var(--bg)); overflow-y: auto; place-items: stretch; animation: none; }
-  #setup-veil .setup-page { width: min(560px, 100%); margin: 0 auto; min-height: 100%; padding: 12vh 24px 40px; }
-  #setup-veil .card { width: 100%; max-height: none; overflow: visible; padding: 0; background: none; border: 0; box-shadow: none; animation: none; }
+  /* the setup matches ChalkBored's setups and Home panels: translucent dark panel with a soft blur, a thin white edge,
+     square corners, no shadow, a light veil behind, plain buttons */
+  #setup-veil { z-index: 60; padding: 0; background: rgba(0, 0, 0, 0.3); overflow-y: auto; place-items: stretch; animation: none; }
+  #setup-veil .setup-page { width: min(560px, 100%); margin: 0 auto; min-height: 100%; padding: 10vh 16px 40px; }
+  #setup-veil .card { width: 100%; max-height: none; overflow: visible; padding: 1.6rem 1.7rem 1.4rem; background: rgba(10, 12, 16, 0.5); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0; box-shadow: none; animation: none; }
+  #setup-veil button { border-radius: 0; }
+  #setup-veil button.primary { background: #f2f2f2; border: 1px solid #f2f2f2; color: #121212; font-weight: 700; }
+  #setup-veil button.ghost, #setup-veil .prof-symbols button, #setup-veil .prof-colors button { background: transparent; border: 1px solid rgba(255, 255, 255, 0.1); color: #f2f2f2; }
+  #setup-veil .prof-colors button { border-radius: 50%; }
+  #setup-veil button.ghost:hover, #setup-veil .prof-symbols button:hover { border-color: #f2f2f2; }
+  #setup-veil .prof-symbols button.on, #setup-veil .setup-opts button.on { border-color: #f2f2f2; }
+  #setup-veil .setup-bar i { background: rgba(255, 255, 255, 0.12); border-radius: 0; }
+  #setup-veil .setup-bar i.on { background: #f2f2f2; }
   #setup-veil .setup-bar { display: flex; gap: 6px; margin-bottom: 28px; }
-  #setup-veil .setup-bar i { flex: 1; height: 3px; background: var(--line); border-radius: 2px; transition: background-color 0.3s ease; }
-  #setup-veil .setup-bar i.on { background: var(--accent); }
+  #setup-veil .setup-bar i { flex: 1; height: 3px; transition: background-color 0.3s ease; }
   .setup-steps { margin: 0 0 0.6rem; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
   #setup-veil .card h3 { margin: 0 0 1.1rem; font-size: 2rem; line-height: 1.15; }
   #setup-veil .card p { font-size: 1rem; }
