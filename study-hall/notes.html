@@ -698,12 +698,12 @@
   body.os.has-bg .rail { background: rgba(10, 12, 16, 0.82); }   /* only the sidebar lets the picture through */
   /* the few words that sit straight on the wallpaper stay readable on light pictures too */
   body.os.has-bg :is(.lead, .sort-by, .home-title, .hello-meta, .hn-online) { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }
-  /* over a wallpaper: panels are frosted glass (the panel color over a blurred picture), so their words read on busy
+  /* over a light wallpaper (wall-light): panels are frosted glass (the panel color over a blurred picture), so their words read on busy
      or bright pictures; the few lines that used to sit straight on the picture get a glass panel of their own */
-  body.os.has-bg :is(.hn-panel, .group, .card, .sort-by select, .ui-look, .chooser-card) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  body.os.has-bg :is(.lead, .sort-by) { display: inline-flex; padding: 0.35rem 0.75rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); text-shadow: none; }
-  body.os.has-bg.home-new .home-hero { padding: 1rem 1.15rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  body.os.has-bg.home-new .home-hero :is(.home-title, .hello-meta, .hn-online) { text-shadow: none; }
+  body.os.has-bg.wall-light :is(.hn-panel, .group, .card, .sort-by select, .ui-look, .chooser-card) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  body.os.has-bg.wall-light :is(.lead, .sort-by) { display: inline-flex; padding: 0.35rem 0.75rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); text-shadow: none; }
+  body.os.has-bg.wall-light.home-new .home-hero { padding: 1rem 1.15rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  body.os.has-bg.wall-light.home-new .home-hero :is(.home-title, .hello-meta, .hn-online) { text-shadow: none; }
   html.fast body.os :is(.lead, .sort-by, .home-hero) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   body.os .main, body.os footer { background: transparent; }
   body.os footer, body.os .topbar h1 { display: none; }
@@ -1966,6 +1966,34 @@
       const url = bgUrl || (os && WALLPAPERS.some(([k]) => k === settings.wallpaper) ? 'look/backdrops/' + settings.wallpaper + '.webp' : '');
       document.body.style.setProperty('--os-bg', url ? 'url("' + url + '")' : 'none');
       document.body.classList.toggle('has-bg', !!url);
+      measureWall(url);
+    }
+    // a light wallpaper (average brightness over 30%) gets a frosted backing behind text; a dark one keeps the plain look.
+    // Measured once per picture on a tiny copy; the apps get the answer in the chalkLook message (wallLight)
+    var wallLight = false, wallFor = '';   // var: showBackground can run before this line
+    function measureWall(url) {
+      if (url === wallFor) return;
+      wallFor = url;
+      const set = (light) => {
+        if (wallFor !== url) return;
+        wallLight = light;
+        document.body.classList.toggle('wall-light', light);
+        tintApps();
+      };
+      if (!url) return set(false);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = c.height = 24;
+          const g = c.getContext('2d'); g.drawImage(img, 0, 0, 24, 24);
+          const d = g.getImageData(0, 0, 24, 24).data;
+          let sum = 0;
+          for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+          set(sum / (d.length / 4) / 255 > 0.3);   // built-ins: hands .04, ribbons .03, planets .10, figure .05 (dark); liquid .43, lake .47 (light)
+        } catch (e) { set(false); }
+      };
+      img.onerror = () => set(false);
+      img.src = url;
     }
     // the pictures, your own, or none (Settings and setup share this)
     function makeWallpapers(after) {
@@ -2083,6 +2111,7 @@
       const shadeOf = (k) => 'color-mix(in srgb, ' + rgba(card[0], Math.max(card[1], 40)) + ' ' + (100 - k) + '%, ' + inkHex + ')';
       return {
         on: true,   // apps always follow the look (Settings > Experimental until 1.6.1)
+        wallLight,  // the wallpaper is light: put a frosted backing behind text
         card: rgba(card[0], card[1]), cardSoft: rgba(card[0], Math.round(card[1] * 0.7)),
         hover: shadeOf(8), active: shadeOf(15), solid: mix(card[0], card[1]),
         shade: (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255),
@@ -2107,10 +2136,10 @@
       if (frame === tvFrame) {
         vars.push('--paper: ' + v.card);   // Chalk TV's player and finding screens sit on --paper
         // the featured picture sits on one solid panel instead of fading into the wallpaper; row titles stay readable
-        const glass = 'background: ' + v.card + ' !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);';
+        const glass = 'background: ' + v.card + ' !important;' + (v.wallLight ? ' -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);' : '');
         extra = '\n#hero { display: none !important; } #spacer { display: block !important; height: 84px; }'   // the one big banner is gone
           + ' #top { position: fixed; ' + glass.replace(v.card, v.rail) + ' border-bottom: 1px solid var(--edge); text-shadow: none; }'
-          + ' #main { min-height: calc(100vh - 84px); ' + glass + ' } footer { ' + glass + ' margin: 0; }'
+          + (v.wallLight ? ' #main { min-height: calc(100vh - 84px); ' + glass + ' } footer { ' + glass + ' margin: 0; }' : ' h2 { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }')
           + ' #q, .btn:not(.main), #toast, #sug { ' + glass + ' }'
           + ' #sug { background: ' + v.solid + ' !important; }'
           + ' .crest, .face .ring.logo img { background: ' + v.cardSoft + ' !important; }'
@@ -2118,7 +2147,7 @@
           + ' #player .bar { background: ' + v.solid + ' !important; }';
       }
       // Chalk Music: the song list is a panel like the sidebar, and the words over the picture stay readable
-      if (frame === musicFrame) extra = '\n#side { background: ' + v.rail + '; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } #main { background: ' + v.card + '; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }';
+      if (frame === musicFrame) extra = '\n#side { background: ' + v.rail + '; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } ' + (v.wallLight ? '#main { background: ' + v.card + '; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }' : '#main { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }');
       if (v.ink) vars.push('--ink: ' + v.ink, '--pencil: ' + v.pencil);
       if (v.accent) vars.push('--accent: ' + v.accent);
       st.textContent = 'html, body { background: transparent !important; } :root { color-scheme: dark !important; }\n'
