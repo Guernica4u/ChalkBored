@@ -102,8 +102,8 @@ function reachesSiteOnce(url, site, ms = 6000) {
 const reachesSite = async url => (await reachesSiteOnce(url, '2ip.io')) || reachesSiteOnce(url, 'example.com');   // a second site, so 2ip.io being down doesn't fail every server
 const quicker = (a, b) => (a[0] === LIMITED) - (b[0] === LIMITED) || a[1] - b[1];   // [server, ms] pairs
 /* the fastest server that also reaches a real site; remembered for the next start */
-async function findFastest() {
-  const times = await Promise.all(SERVERS.map(async u => [u, await ping(u)]));
+async function findFastest(skip) {
+  const times = await Promise.all(SERVERS.filter(u => u !== skip).map(async u => [u, await ping(u)]));
   for (const [u] of times.filter(t => t[1] != null).sort(quicker)) {
     if (await reachesSite(u)) { store.set('fastest', u); return u; }
   }
@@ -123,8 +123,66 @@ const startServer = (async () => {
 })();
 function useServer(url) {
   wisp = url;
-  if (ctl) ctl.setTransport(new LibcurlTransport.LibcurlClient({ wisp: url }));
+  if (ctl) relay.use(url);
   renderServers();
+}
+
+/* Tide's link to its server. A server can go down, or a school can cut it off, while Tide is open
+   (or since last time, when Tide starts on the server it remembered). Then every request fails with
+   "could not connect" (libcurl's error 7). When that happens Tide checks the server: if it no longer
+   reaches a real site, Tide moves to the fastest one that does and sends the request again.
+   Servers that are down stay in SERVERS; they are only skipped. */
+const CANT_CONNECT = /error code (7|28|35|52|55|56)\b/;
+const NO_SERVER = "Tide couldn't reach any of its servers. The network may be stopping them, or they may be down for now. Try again in a minute.";
+const NO_SITE = "Tide's server is working, but it couldn't connect to this site. The site may be down, or the address may be wrong.";
+const start = async c => { if (!c.session) await (c.tideInit = c.tideInit || c.init()); return c; };
+const relay = {
+  client: null, moving: null, fine: 0,
+  use(url) { this.client = new LibcurlTransport.LibcurlClient({ wisp: url }); },
+  get ready() { return !!(this.client && this.client.session); },
+  init() { return start(this.client); },
+  connect(...a) { return this.client.connect(...a); },
+  async request(...a) {
+    const c = this.client;
+    try { return await (await start(c)).request(...a); }
+    catch (e) {
+      // a body that was a stream is used up, and a stopped request should stay stopped
+      if (!CANT_CONNECT.test(e && e.message) || a[2] instanceof ReadableStream || (a[4] && a[4].aborted)) throw e;
+      const next = await this.moveFrom(c);
+      if (typeof next === 'string') throw new Error(next);
+      try { return await next.request(...a); }
+      catch (e2) { throw CANT_CONNECT.test(e2 && e2.message) ? new Error(NO_SITE) : e2; }
+    }
+  },
+  /* the client to try again with, or why there is none */
+  moveFrom(c) {
+    if (c !== this.client) return start(this.client);   // another request already moved
+    return this.moving = this.moving || (async () => {
+      try {
+        if (Date.now() - this.fine < 20000 || await reachesSite(wisp)) { this.fine = Date.now(); return NO_SITE; }
+        const best = await findFastest(wisp);
+        if (!best) return NO_SERVER;
+        useServer(best);
+        return await start(this.client);
+      } finally { this.moving = null; }
+    })();
+  }
+};
+/* A page that couldn't load gets a short note instead of the engine's raw error */
+function failPage(err) {
+  const msg = String(err && err.message || err || '');
+  const text = msg === NO_SERVER || msg === NO_SITE ? msg : "Tide couldn't load this page.";
+  const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  return {
+    status: 502, statusText: 'Bad Gateway', headers: [['content-type', 'text/html; charset=utf-8']],
+    body: '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page did not load</title>' +
+      '<style>html{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#f2f2f2;font:15px/1.5 system-ui,sans-serif}' +
+      'main{max-width:440px;padding:24px}h1{font-size:18px;font-weight:600;margin:0 0 8px}p{margin:0 0 16px;color:#bdbdbd}' +
+      'button{font:inherit;color:#f2f2f2;background:#1e1e1e;border:1px solid #333;border-radius:6px;padding:6px 14px;cursor:pointer}' +
+      'small{display:block;margin-top:20px;color:#808080;font-size:12px;word-break:break-word}</style>' +
+      '<main><h1>This page did not load</h1><p>' + esc(text) + '</p><button onclick="location.reload()">Try again</button>' +
+      (text === msg ? '' : '<small>Details: ' + esc(msg) + '</small>') + '</main>'
+  };
 }
 
 /* ---- the engine ---- */
@@ -153,9 +211,10 @@ const engine = (async () => {
   const reg = await navigator.serviceWorker.register(ENGINE + 'sw.js', { scope: ENGINE, updateViaCache: 'none' });
   const [sw] = await Promise.all([workerActive(reg), ...['core.js', 'ctl.js', 'net.js'].map(f => loadScript(ENGINE + f))]);
   wisp = await startServer;
+  relay.use(wisp);
   const c = new $scramjetController.Controller({
     serviceworker: sw,
-    transport: new LibcurlTransport.LibcurlClient({ wisp }),
+    transport: relay,
     config: {
       prefix: ENGINE + 'go/',
       // School filters read the site's address in each request and block it, so it's
@@ -216,7 +275,6 @@ async function warm(url) {
   setTimeout(() => warming.delete(url), 10000);
   try {
     const t = ctl.transport;
-    if (!t.session) await (t.tideInit = t.tideInit || t.init());
     for (let hop = 0; hop < 3; hop++) {
       const r = await t.request(new URL(url), 'GET', null, [['range', 'bytes=0-0']], undefined);
       try { r.body && r.body.cancel(); } catch (e) {}
@@ -402,6 +460,10 @@ function frameFor(t) {
     if ((dest !== 'video' && dest !== 'audio') || r.status < 301 || r.status > 308) return;
     const loc = r.headers.get ? r.headers.get('location') : null;
     if (loc) { if (moved.size > 50) moved.clear(); moved.set(String(ctx.parsed.url), new URL(loc, String(ctx.parsed.url)).href); }
+  });
+  Tap.tap(f.hooks.error.request, (ctx, props) => {
+    const dest = ctx.rawrequest && ctx.rawrequest.destination;
+    if (dest === 'document' || dest === 'iframe') { props.setResponse = failPage(ctx.error); props.suppressError = true; }
   });
   if (!canStream) Tap.tap(f.hooks.fetch.response, async (ctx, props) => {
     const body = props.response.body;
@@ -701,7 +763,7 @@ window.addEventListener('message', e => {
   else if (d.tide === 'fetch' && typeof d.url === 'string' && /^https:\/\//i.test(d.url)) {
     // one GET through Tide's server for the page around it (Chalk TV's lists and posters)
     const reply = (m, t) => { try { e.source.postMessage(Object.assign({ tide: 'fetched', id: d.id }, m), e.origin, t); } catch (x) {} };
-    engine.then(async c => { const t = c.transport; if (!t.session) await (t.tideInit = t.tideInit || t.init()); return t.request(new URL(d.url), 'GET', null, [], undefined); }).then(async r => {
+    engine.then(c => c.transport.request(new URL(d.url), 'GET', null, [], undefined)).then(async r => {
       const body = await new Response(r.body).arrayBuffer();
       reply({ status: r.status, type: new Headers(r.headers).get('content-type') || '', body }, [body]);
     }).catch(err => reply({ status: 0, error: String(err && err.message || err) }));
