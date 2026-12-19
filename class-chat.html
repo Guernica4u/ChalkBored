@@ -35,10 +35,10 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   html.follow-look, html.follow-look body { background: transparent; }
-  /* with the look on: lines, quotes and greys are shades of the look, and the chat area sits on a frosted card colour
-     so text reads over any wallpaper (text itself stays solid) */
+  /* with the look on: lines, quotes and greys are shades of the look. On a light wallpaper (wall-light) the chat area
+     also sits on a frosted panel colour so text reads; on a dark one it is just the normal look. Text stays solid */
   html.follow-look { --line: color-mix(in srgb, var(--ink) 18%, transparent); --accent-dim: color-mix(in srgb, var(--ink) 55%, transparent); }
-  html.follow-look .main { background: color-mix(in srgb, var(--pop-bg, var(--card-bg)) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  html.follow-look.wall-light .main { background: color-mix(in srgb, var(--pop-bg, var(--card-bg)) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   html.follow-look .quote { background: var(--card-2); padding: 2px 8px; border-left-color: var(--accent-dim); }
   html.follow-look .quote:hover { background: var(--hover); border-left-color: var(--ink); }
   html.follow-look #messages, html.follow-look .msg { opacity: 1; }
@@ -5725,6 +5725,7 @@ try {
     const look = e.data.chalkLook, root = document.documentElement.style;
     ['--bg', '--pop-bg', '--at-bg'].concat(...Object.values(LOOK)).forEach((v) => root.removeProperty(v));
     root.removeProperty('background');
+    document.documentElement.classList.toggle('wall-light', !!look.on && look.wallLight === true);
     if (!look.on) { document.documentElement.classList.remove('follow-look'); return; }
     document.documentElement.classList.add('follow-look');
     root.setProperty('--bg', 'transparent');
