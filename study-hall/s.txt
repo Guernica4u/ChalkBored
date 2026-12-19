@@ -704,7 +704,6 @@
      or bright pictures; the few lines that used to sit straight on the picture get a glass panel of their own */
   body.os.has-bg.wall-light :is(.hn-panel, .group, .card, .sort-by select, .ui-look, .chooser-card) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   body.os.has-bg.wall-light :is(.lead, .sort-by) { display: inline-flex; padding: 0.35rem 0.75rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); text-shadow: none; }
-  body.os.has-bg.wall-light.home-new .home-hero { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }   /* its panel is in home.js */
   html.fast body.os :is(.lead, .sort-by, .home-hero) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   body.os .main, body.os footer { background: transparent; }
   body.os footer, body.os .topbar h1 { display: none; }
