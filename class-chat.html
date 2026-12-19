@@ -35,6 +35,13 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   html.follow-look, html.follow-look body { background: transparent; }
+  /* with the look on: lines, quotes and greys are shades of the look, and the chat area sits on a frosted card colour
+     so text reads over any wallpaper (text itself stays solid) */
+  html.follow-look { --line: color-mix(in srgb, var(--ink) 18%, transparent); --accent-dim: color-mix(in srgb, var(--ink) 55%, transparent); }
+  html.follow-look .main { background: color-mix(in srgb, var(--pop-bg, var(--card-bg)) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  html.follow-look .quote { background: var(--card-2); padding: 2px 8px; border-left-color: var(--accent-dim); }
+  html.follow-look .quote:hover { background: var(--hover); border-left-color: var(--ink); }
+  html.follow-look #messages, html.follow-look .msg { opacity: 1; }
 
   body {
     background: var(--bg);
@@ -375,7 +382,6 @@
     display: flex; align-items: center; gap: 9px;
     flex: none;
     height: 52px; padding: 0 16px;
-    border-bottom: 1px solid var(--line);
   }
   .chat-head .hash { color: var(--muted); font-size: 1.2rem; line-height: 1; }
   .chat-titles { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
@@ -5711,7 +5717,7 @@ try {
   // states); solid is one opaque colour for menus, pop-ups and dialogs so they're never see-through; shade is "r, g, b"
   const LOOK = {
     rail: ['--rail-bg', '--panel'], card: ['--card-bg', '--solid-bg'], cardSoft: ['--card-2', '--panel-2'], ink: ['--ink'], pencil: ['--muted'], accent: ['--accent'],
-    hover: ['--hover', '--btn-hover'], active: ['--sel', '--mine', '--btn'],
+    hover: ['--hover', '--btn-hover'], active: ['--sel', '--mine', '--btn', '--flash', '--ping-bg'],
   };
   const clean = (v) => (typeof v === 'string' && /^[#a-z0-9(),.%\s/-]{3,200}$/i.test(v) && !/url\(|expression/i.test(v) ? v : null);
   window.addEventListener('message', (e) => {
