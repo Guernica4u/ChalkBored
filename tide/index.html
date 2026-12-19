@@ -162,6 +162,20 @@ select { padding: 7px 10px; border-radius: 8px; background: var(--bg2); color: v
 /* Chalk TV: just the site, Chalk TV has its own bar */
 html.tv #tabbar, html.tv #navbar, html.tv #home { display: none !important; }
 
+/* ChalkBored's "Apps follow my look": its colours, set by app.js as --l-*; backgrounds see-through, text solid */
+html.look { --bg0: transparent; --bg1: var(--l-card, #000); --bg2: var(--l-cardSoft, var(--l-card, #121212)); --bg3: var(--l-hover, #1e1e1e);
+  --tx: var(--l-ink, #f2f2f2); --tx2: var(--l-pencil, #bdbdbd); --tx3: var(--l-pencil, #808080); --ac: var(--l-accent, #e8e8e8);
+  --tab: var(--l-cardSoft, var(--l-card, #181818)); --tab-hover: var(--l-hover, #232323); --tab-on: var(--l-active, #2e2e2e);
+  --bd: color-mix(in srgb, var(--tx) 14%, transparent); --bd2: color-mix(in srgb, var(--tx) 24%, transparent);
+  --tab-bd: var(--bd); --tab-bd-on: var(--bd2); }
+html.look body, html.look #home, html.look #notice { background: transparent; }
+html.look #tabbar { background: var(--l-rail, transparent); }
+html.look #navbar, html.look #loader { background: var(--bg1); }
+html.look .nav-btn:hover, html.look .item:hover, html.look .tab .close:hover, html.look #home-search button:hover,
+html.look #marks button:hover, html.look #marks button:focus-visible { background: var(--bg3); }
+html.look .tab:active, html.look .nav-btn:active, html.look .item:active, html.look #menu button:active, html.look .server:active, html.look .btn:active { background: var(--l-active, var(--bg3)); }
+html.look #menu, html.look select, html.look select option { background: var(--l-solid, #121212); }
+html.look .btn.primary { color: var(--l-solid, #000); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #view > iframe.shown, #home, #loader { animation: none !important; } }
@@ -256,6 +270,7 @@ html.tv #tabbar, html.tv #navbar, html.tv #home { display: none !important; }
       <li>Lighter start: the engine files load together and the background is smaller.</li>
       <li>One server removed from the list.</li>
       <li>Simpler logo.</li>
+      <li>Inside ChalkBored, follows its "Apps follow my look" setting: its colours, with the wallpaper showing through.</li>
     </ul>
     <h3>About</h3>
     <p class="small">Tide's own code is MIT-licensed. <a href="https://github.com/Guernica4u/Tide" target="_blank" rel="noopener">Source code</a> · the engine's open-source parts keep their own licenses, listed in its engine folder.</p>

@@ -688,6 +688,7 @@ window.addEventListener('message', e => {
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(e.origin);
   if (!PARENTS.includes(e.origin) && !local) return;
   const d = e.data;
+  if (d && d.chalkLook && typeof d.chalkLook === 'object') return followLook(d.chalkLook);
   if (!d || typeof d.tide !== 'string') return;
   if (d.tide === 'go' && typeof d.url === 'string' && /^https?:\/\//i.test(d.url)) open(active, d.url);
   else if (d.tide === 'back') $('back').click();
@@ -706,6 +707,17 @@ window.addEventListener('message', e => {
     }).catch(err => reply({ status: 0, error: String(err && err.message || err) }));
   }
 });
+
+/* ChalkBored's "Apps follow my look": its colours for Tide's bars, panels, hovers and text (index.html, html.look) */
+const LOOK = ['card', 'cardSoft', 'rail', 'ink', 'pencil', 'accent', 'hover', 'active', 'solid'];
+function followLook(l) {
+  const st = html.style;
+  for (const k of LOOK) {
+    const v = l.on && l[k];
+    if (typeof v === 'string' && v.length < 200 && CSS.supports('color', v)) st.setProperty('--l-' + k, v); else st.removeProperty('--l-' + k);
+  }
+  html.classList.toggle('look', !!l.on);
+}
 
 /* ---- start ---- */
 if (CFG.open || CFG.tv || CFG.fresh) newTab(CFG.open);
