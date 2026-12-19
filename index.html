@@ -576,10 +576,6 @@
           <button type="button" data-way="here">This tab</button>
         </div>
       </div>
-      <div class="chooser-ways">
-        <span>Address</span>
-        <div class="chooser-choice" id="chooser-host"></div>
-      </div>
       <label class="chooser-auto"><input type="checkbox" id="auto-open"> Open automatically next time</label>
       <p class="chooser-auto"><a href="connection.html">Connection check</a>: which ChalkBored addresses work on this network</p>
     </div>
@@ -748,7 +744,6 @@
       const halls = [...grid.querySelectorAll('.hall')];
       // every copy of the notebook; an ?open= for any of them still works
       const PAGES = ['studyhall.html', 'algebra.html', 'biology.html', 'chemistry.html', 'english.html', 'history.html', 'notes.html', 'reading.html', 'practice.html', 'review.html', 'resources.html', 'handbook.html', 'planner.html', 'calendar.html', 'archive.html'];
-      const HOSTS = ['https://chalkbored.win', 'https://chalkbored.guernica4u.workers.dev', 'https://chalkboredforall.vercel.app'];
       const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
       const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       let last = read(KEY);
@@ -767,35 +762,22 @@
         classlink: ['ClassLink LaunchPad', 'https://cdn.classlink.com/production/launchpad/resources/images/favicon/favicon.ico'],
       };
       const cloak = CLOAKS[nb.cloakMode] || CLOAKS.classroom;
-      // how to open: a blank tab, a file tab, or this tab (an older "no cloak" answer means this tab)
+      // how to open: a blank tab (the default since 1.6), a file tab, or this tab
       const WAY = 'chalk-studyhall-way';
-      let way = read(WAY) || (read('chalk-studyhall-cloak') === '0' ? 'here' : nb.openVia === 'file' ? 'file' : 'blank');
+      if (read('chalk-studyhall-way-16') !== '1') { keep(WAY, 'blank'); keep('chalk-studyhall-way-16', '1'); }
+      let way = read(WAY) || 'blank';
       if (!['blank', 'file', 'here'].includes(way)) way = 'blank';
       const wayBox = document.getElementById('chooser-way');
       const paintWay = () => wayBox.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.way === way));
       wayBox.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { way = b.dataset.way; keep(WAY, way); paintWay(); }));
       paintWay();
-      // which address: this one, or another ChalkBored address if this one gets stopped
-      const here = location.origin;
-      let host = here;
-      const hostBox = document.getElementById('chooser-host');
-      const hostList = HOSTS.includes(here) ? HOSTS : [here, ...HOSTS];
-      hostBox.replaceChildren(...hostList.map((h) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = h === here ? 'This one' : h.replace('https://', '');
-        b.dataset.host = h;
-        b.addEventListener('click', () => { host = h; hostBox.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
-        b.classList.toggle('on', h === here);
-        return b;
-      }));
-      // the page to load: on this address it's this landing page with ?open=, on another it's theirs
-      function pageUrl(href, inTab) {
-        const url = new URL(host === here ? location.pathname : '/', host === here ? location.href : host);
+      // the page to load in a new tab: this landing page with ?open=
+      function pageUrl(href) {
+        const url = new URL(location.pathname, location.href);
         url.search = '';
         url.hash = '';
         url.searchParams.set('open', href);
-        if (inTab) url.searchParams.set('blank', '1');
+        url.searchParams.set('blank', '1');
         return url.href;
       }
       // ChalkBored inside a new tab wearing the cloak; the page inside puts its own cloak on the tab.
@@ -812,7 +794,7 @@
         doc.body.style.margin = '0';
         doc.body.style.background = '#fff';
         const frame = doc.createElement('iframe');
-        frame.src = pageUrl(href, true);
+        frame.src = pageUrl(href);
         frame.title = 'ChalkBored';
         frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:none;background:#fff;';
         frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; microphone');
@@ -829,7 +811,6 @@
       function go(href, label) {
         if (way !== 'here' && openCloaked(href, way === 'file')) return;
         if (way !== 'here') setOpenNote('Your browser stopped the new tab, so it opened here. Allow pop-ups for this site to open it in a tab.');
-        if (host !== here) { location.href = pageUrl(href, false); return; }
         enterHall(href, label);
       }
       halls.forEach((a) => a.addEventListener('click', (e) => {

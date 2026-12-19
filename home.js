@@ -157,7 +157,7 @@
   .hn-friend-main { display: flex; align-items: center; gap: .6rem; flex: 1; min-width: 0; margin: -.2rem; padding: .2rem; background: none; border: 0; border-radius: var(--r); color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .hn-friend-main:hover, .hn-friend-main:focus-visible { background: var(--paper-2); outline: none; }
   .hn-veil { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .55); }
-  .hn-prof { position: relative; width: min(640px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; background: var(--card); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .hn-prof { position: relative; width: min(640px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; background: var(--solid, var(--card)); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   .hn-prof.editing { width: min(820px, 100%); }
   html.lowend .hn-prof, html.fast .hn-prof { -webkit-backdrop-filter: none; backdrop-filter: none; }
   html.fast [class^="hn-"], html.fast [class*=" hn-"], html.fast [class^="hn-"] * { animation: none !important; transition: none !important; }
@@ -236,6 +236,32 @@
   .hn-pic svg { width: 20px; height: 20px; }
   .hn-pic-color { width: 24px; height: 24px; padding: 0; border: 2px solid transparent; border-radius: var(--r); cursor: pointer; }
   .hn-pic.on, .hn-pic-color.on { border-color: var(--ink); }
+  /* colour picker: hue, a grid of shades for that hue, and ready colours */
+  .hn-cp { display: grid; gap: .4rem; }
+  .hn-cp-hue { width: 100%; max-width: 260px; height: 14px; margin: 0; -webkit-appearance: none; appearance: none; border-radius: var(--r); background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); cursor: pointer; }
+  .hn-cp-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 18px; border: 2px solid #fff; border-radius: 2px; background: transparent; box-shadow: 0 0 0 1px #000; }
+  .hn-cp-hue::-moz-range-thumb { width: 6px; height: 16px; border: 2px solid #fff; border-radius: 2px; background: transparent; }
+  .hn-cp-grid { display: grid; grid-template-columns: repeat(8, 22px); gap: 2px; }
+  .hn-cp-grid button, .hn-cp-ready button { width: 22px; height: 22px; padding: 0; border: 2px solid transparent; border-radius: 2px; cursor: pointer; }
+  .hn-cp-ready { display: flex; flex-wrap: wrap; gap: 2px; }
+  .hn-cp button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px #000; }
+  .hn-cp-now { display: flex; align-items: center; gap: .45rem; color: var(--pencil); font-size: .8rem; font-family: ui-monospace, Consolas, monospace; }
+  .hn-cp-now i { width: 16px; height: 16px; border: 1px solid var(--edge); border-radius: 2px; }
+  .hn-choice { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .hn-choice button { padding: .3rem .6rem; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font: inherit; font-size: .82rem; cursor: pointer; }
+  .hn-choice button.on { background: var(--highlight); border-color: var(--highlight); color: var(--highlight-ink); font-weight: 700; }
+  .hn-choice-art { display: block; width: 56px; height: 22px; margin: 0 auto .2rem; overflow: hidden; }
+  /* animated banners: light, and still in Fast mode (Fast mode stops every animation) */
+  .hn-banner-a { position: relative; overflow: hidden; background: #0b0b0b; }
+  .hn-banner-a canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hn-banner-a.a2 { background: repeating-linear-gradient(90deg, #141414 0 14px, #1d1d1d 14px 28px); animation: hn-a2 4s linear infinite; }
+  @keyframes hn-a2 { to { background-position: 28px 0; } }
+  .hn-banner-a.a3 { background-color: #0d0d0d; background-image: radial-gradient(#5a5a5a 1px, transparent 1.4px); background-size: 14px 14px; animation: hn-a3 8s linear infinite; }
+  @keyframes hn-a3 { to { background-position: 14px 28px; } }
+  .hn-banner-a.a4::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: rgba(255, 255, 255, .55); animation: hn-a4 4s linear infinite; }
+  @keyframes hn-a4 { from { transform: translateX(-4px); } to { transform: translateX(900px); } }
+  .hn-banner-a.a4 { background-color: #101010; background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px); }
+  @media (prefers-reduced-motion: reduce) { .hn-banner-a, .hn-banner-a::after { animation: none !important; } }
   .hn-prof-plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .75rem; max-height: 260px; overflow-y: auto; }
   .hn-prof-person { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .35rem; background: none; border: 0; border-radius: var(--r); color: var(--ink); font: inherit; font-size: .88rem; text-align: left; cursor: pointer; }
   .hn-prof-person:hover, .hn-prof-person:focus-visible { background: var(--paper-2); outline: none; }
@@ -264,7 +290,7 @@
   .hn-pick select { appearance: none; -webkit-appearance: none; padding: 0 1.2rem 0 0; background: none; border: 0; color: var(--pencil); font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
   .hn-pick select:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   .hn-pick::after { content: ''; position: absolute; right: .2rem; top: 50%; width: 6px; height: 6px; border-right: 2px solid var(--pencil); border-bottom: 2px solid var(--pencil); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-  .hn-pick select option { background: var(--card); color: var(--ink); }
+  .hn-pick select option { background: var(--solid, var(--card)); color: var(--ink); }
   .hn-sec[data-key="music"] > .hn-panel { display: flex; flex-direction: column; min-height: 0; }
   .hn-queue { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .1rem; margin-top: .8rem; }
   .hn-queue:empty { display: none; }
@@ -293,7 +319,7 @@
   .hn-chat-pick { position: relative; min-width: 0; font-size: .78rem; font-weight: 400; }
   .hn-chat-pick summary { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .hn-chat-pick summary:hover { color: var(--ink); }
-  .hn-chat-pick-row { position: absolute; right: 0; top: calc(100% + .3rem); z-index: 5; display: flex; gap: .3rem; padding: .35rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); }
+  .hn-chat-pick-row { position: absolute; right: 0; top: calc(100% + .3rem); z-index: 5; display: flex; gap: .3rem; padding: .35rem; background: var(--solid, var(--card)); border: 1px solid var(--edge); border-radius: var(--r); }
   .hn-chat-pick select { width: 9.5rem; min-width: 0; padding: .2rem .35rem; font-size: .8rem; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font: inherit; }
   .hn-chat { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .6rem; }
   .hn-chat-row { margin: 0; font-size: .85rem; line-height: 1.4; overflow-wrap: anywhere; }
@@ -840,18 +866,137 @@
   // Profile pictures are the same 14 shapes and 10 colours Chalk Chat draws.
   const PFP = ["<path fill=\"currentColor\" d=\"M12.0 1.8 L14.59 8.44 L21.7 8.85 L16.18 13.36 L18.0 20.25 L12.0 16.4 L6.0 20.25 L7.82 13.36 L2.3 8.85 L9.41 8.44 Z\"/>", "<path fill=\"currentColor\" d=\"M12 2 L22 12 L12 22 L2 12 Z\"/>", "<path fill=\"currentColor\" d=\"M12 1 Q13 10 23 12 Q13 14 12 23 Q11 14 1 12 Q11 10 12 1 Z\"/>", "<path fill=\"currentColor\" d=\"M12.0 1.6 L14.45 7.76 L21.01 6.8 L16.9 12.0 L21.01 17.2 L14.45 16.24 L12.0 22.4 L9.55 16.24 L2.99 17.2 L7.1 12.0 L2.99 6.8 L9.55 7.76 Z\"/>", "<path fill=\"currentColor\" d=\"M12 2 L20.66 7 L20.66 17 L12 22 L3.34 17 L3.34 7 Z\"/>", "<path fill=\"currentColor\" d=\"M12 3 L21.6 20.4 L2.4 20.4 Z\"/>", "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"1\" fill=\"currentColor\"/>", "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\"/>", "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M12 1.5 L22.5 12 L12 22.5 L1.5 12 Z M12 7 L17 12 L12 17 L7 12 Z\"/>", "<path fill=\"currentColor\" d=\"M12 2.5 a4.3 4.3 0 0 1 3.1 7.3 a4.4 4.4 0 1 1 -3.1 7.4 a4.4 4.4 0 1 1 -3.1 -7.4 A4.3 4.3 0 0 1 12 2.5 Z M10.6 17.6 h2.8 l1.4 4.2 h-5.6 Z\"/>", "<path fill=\"currentColor\" d=\"M12 2 C9.4 7.4 3 10.6 3 14.6 A4.6 4.6 0 0 0 10.7 18.1 L9.2 22 h5.6 l-1.5 -3.9 A4.6 4.6 0 0 0 21 14.6 C21 10.6 14.6 7.4 12 2 Z\"/>", "<path fill=\"currentColor\" d=\"M12 21 C6 16.5 3 13.5 3 9.8 A4.9 4.9 0 0 1 12 7.1 A4.9 4.9 0 0 1 21 9.8 C21 13.5 18 16.5 12 21 Z\"/>", "<path fill=\"currentColor\" d=\"M10 6.4 L20 4.4 V14.6 a3.2 3.2 0 1 1 -2 -2.96 V8.1 L12 9.7 V16.6 a3.2 3.2 0 1 1 -2 -2.96 Z\"/>", "<path fill=\"currentColor\" d=\"M3 17.2 L14.1 6.1 l3.8 3.8 L6.8 21 H3 Z M15.6 4.6 l1.8 -1.8 3.8 3.8 -1.8 1.8 Z\"/>"];
   const PFP_COLORS = ['#4a5568', '#44614f', '#6b5a3c', '#6a4644', '#57496b', '#3f5a6b', '#3f625f', '#654558', '#505a70', '#4d5f47'];
+  // a saved colour: an old number from a list, or six hex digits
+  const colorOf = (v, list) => (/^[0-9a-f]{6}$/i.test(String(v)) ? '#' + String(v).toLowerCase() : /^[0-9]$/.test(String(v)) ? list[Number(v)] || list[0] : null);
   function friendPic(id, spec) {
-    const m = /^([0-9]|1[0-3])\.([0-9])$/.exec(String(spec || ''));
+    const m = /^([0-9]|1[0-3])\.([0-9]|[0-9a-f]{6})$/i.exec(String(spec || ''));
     let h = 0;
     for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const sym = m ? Number(m[1]) : h % PFP.length, color = m ? Number(m[2]) : (h >>> 4) % PFP_COLORS.length;
+    const sym = m ? Number(m[1]) : h % PFP.length;
     const box = el('span', 'hn-av');
-    box.style.background = PFP_COLORS[color];
+    box.style.background = m ? colorOf(m[2], PFP_COLORS) : PFP_COLORS[(h >>> 4) % PFP_COLORS.length];
     box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + PFP[sym] + '</svg>';
     box.append(el('i'));
     return box;
   }
   const BANNERS = ['#2f4a3c', '#2f3f58', '#583332', '#3e3558', '#57482c', '#28494d', '#4c3250', '#3a3d42'];   // same as Chalk Chat
+  // animated banners: a1 ones and zeros (like the 1.6 intro), a2 stripes, a3 dots, a4 scan line
+  const MOVING = [['a1', 'Ones and zeros'], ['a2', 'Stripes'], ['a3', 'Dots'], ['a4', 'Scan line']];
+  const stillNow = () => document.documentElement.classList.contains('fast') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function paintBanner(box, v, id) {
+    box.replaceChildren();
+    box.className = box.className.replace(/\s*hn-banner-a\b|\s*\ba[1-4]\b/g, '');
+    box.style.background = '';
+    const anim = /^a[1-4]$/.test(String(v)) ? String(v) : null;
+    if (!anim) { box.style.background = colorOf(v, BANNERS) || BANNERS[hashOf(id) % BANNERS.length]; return; }
+    box.classList.add('hn-banner-a', anim);
+    if (anim === 'a1') bitsCanvas(box);
+  }
+  // ones and zeros drifting up, about 15 frames a second; one still frame in Fast mode
+  function bitsCanvas(box) {
+    const c = document.createElement('canvas');
+    box.append(c);
+    const ctx = c.getContext('2d');
+    let bits = null, last = 0;
+    const size = () => {
+      const r = box.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(r.width)); c.height = Math.max(1, Math.round(r.height));
+      bits = Array.from({ length: Math.round(c.width / 9) }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, v: Math.random() < .5 ? '0' : '1', s: 4 + Math.random() * 10, a: .15 + Math.random() * .6 }));
+    };
+    const draw = (dt) => {
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.font = '600 11px ui-monospace, Consolas, monospace';
+      for (const b of bits) {
+        b.y -= b.s * dt;
+        if (b.y < -10) { b.y = c.height + 10; b.x = Math.random() * c.width; }
+        if (Math.random() < .02) b.v = b.v === '0' ? '1' : '0';
+        ctx.fillStyle = 'rgba(255,255,255,' + b.a.toFixed(2) + ')';
+        ctx.fillText(b.v, b.x, b.y);
+      }
+    };
+    const frame = (now) => {
+      if (!c.isConnected) return;
+      requestAnimationFrame(frame);
+      if (document.hidden || stillNow() || now - last < 66) return;
+      const dt = last ? Math.min(.2, (now - last) / 1000) : 0;
+      last = now;
+      draw(dt);
+    };
+    requestAnimationFrame(() => { size(); draw(0); requestAnimationFrame(frame); });
+  }
+  // rings around the profile picture: '' none, or style.colour (an old accent number means a plain ring)
+  const RINGS = [['1', 'Solid'], ['2', 'Double'], ['3', 'Dashed'], ['4', 'Gap']];
+  function parseRing(v) {
+    v = String(v || '');
+    if (/^[0-9]$/.test(v)) return { style: '1', color: PFP_COLORS[Number(v)] };
+    const m = /^([1-4])\.([0-9]|[0-9a-f]{6})$/i.exec(v);
+    return m ? { style: m[1], color: colorOf(m[2], PFP_COLORS) } : null;
+  }
+  function paintRing(pic, v) {
+    const r = parseRing(v);
+    pic.style.outline = '';
+    pic.style.outlineOffset = '';
+    pic.style.boxShadow = '';
+    if (!r) return;
+    if (r.style === '1') pic.style.outline = '3px solid ' + r.color;
+    if (r.style === '2') pic.style.outline = '6px double ' + r.color;
+    if (r.style === '3') pic.style.outline = '3px dashed ' + r.color;
+    if (r.style === '4') { pic.style.outline = '2px solid ' + r.color; pic.style.outlineOffset = '4px'; }
+  }
+  // colour picker: a hue slider, a grid of shades of that hue, and a short row of ready colours
+  const READY = ['#f2f2f2', '#9a9a9a', '#3a3d42', '#111111', '#4a5568', '#44614f', '#6b5a3c', '#6a4644', '#57496b', '#3f5a6b', '#3f625f', '#654558', '#b0413e', '#c98a2c', '#3f8f5a', '#3c6fb0'];
+  function hexToHsl(hex) {
+    const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l * 100];
+    const sat = d / (1 - Math.abs(2 * l - 1));
+    const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [Math.round((h * 60 + 360) % 360), sat * 100, l * 100];
+  }
+  function hslToHex(h, sat, l) {
+    sat /= 100; l /= 100;
+    const k = (n) => (n + h / 30) % 12, a = sat * Math.min(l, 1 - l);
+    const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0');
+    return '#' + f(0) + f(8) + f(4);
+  }
+  const SATS = [12, 25, 38, 50, 62, 75, 88, 100], LIGHTS = [80, 66, 52, 40, 30, 20];
+  function colorPicker(label, start, onPick) {
+    const box = el('div', 'hn-cp');
+    let now = start || '#4a5568';
+    let hue = hexToHsl(now)[0];
+    const range = el('input', 'hn-cp-hue');
+    range.type = 'range'; range.min = '0'; range.max = '359'; range.value = String(hue);
+    range.setAttribute('aria-label', label + ': hue');
+    const grid = el('div', 'hn-cp-grid');
+    const ready = el('div', 'hn-cp-ready');
+    const show = el('span', 'hn-cp-now');
+    const dot = el('i');
+    const code = el('span');
+    show.append(dot, code);
+    const swatch = (c, title) => {
+      const b = el('button');
+      b.type = 'button';
+      b.style.background = c;
+      b.title = title || c;
+      b.setAttribute('aria-label', label + ' ' + (title || c));
+      b.dataset.c = c;
+      b.addEventListener('click', () => pick(c));
+      return b;
+    };
+    function paint() {
+      grid.replaceChildren(...LIGHTS.flatMap((l) => SATS.map((sat) => swatch(hslToHex(hue, sat, l)))));
+      box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.c === now));
+      dot.style.background = now;
+      code.textContent = now;
+    }
+    function pick(c) { now = c; paint(); onPick(c); }
+    range.addEventListener('input', () => { hue = Number(range.value); paint(); });
+    ready.append(...READY.map((c) => swatch(c)));
+    box.append(range, grid, ready, show);
+    paint();
+    return box;
+  }
+  const hex6 = (c) => String(c).replace('#', '').toLowerCase();
   const hashOf = (text) => { let h = 0; for (const ch of String(text)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   let profVeil = null, profBack = null;
   function closeProfile() {
@@ -925,12 +1070,11 @@
   function paintProfile(card, p, own, live) {
     card.classList.remove('editing');
     const banner = el('div', 'hn-prof-banner');
-    banner.style.background = BANNERS[p.banner != null && p.banner !== '' ? Number(p.banner) : hashOf(p.id) % BANNERS.length];
+    paintBanner(banner, p.banner, p.id);
     const pic = friendPic(p.id, p.avatar);
     pic.classList.add('big');
     if (!live || own) pic.querySelector('i').remove();
-    const accent = p.accent != null && p.accent !== '' ? PFP_COLORS[Number(p.accent)] : null;
-    if (accent) pic.style.boxShadow = '0 0 0 3px ' + accent;
+    paintRing(pic, p.accent);
     const name = el('h2', 'hn-prof-name', p.username);
     name.id = 'hn-prof-name';
     card.setAttribute('aria-labelledby', name.id);
@@ -1078,15 +1222,14 @@
     });
     const actBox = el('div', 'hn-field');
     actBox.append(el('span', '', 'Favorite game'), pickedRow, pickBtn, search, results);
-    // picture: shape and colour, like Chalk Chat
-    const nowPic = /^([0-9]|1[0-3])\.([0-9])$/.exec(String(p.avatar || ''));
-    let picShape = nowPic ? Number(nowPic[1]) : null, picColor = nowPic ? Number(nowPic[2]) : null;
+    // picture: one of the shapes, in any colour
+    const nowPic = /^([0-9]|1[0-3])\.([0-9]|[0-9a-f]{6})$/i.exec(String(p.avatar || ''));
+    let picShape = nowPic ? Number(nowPic[1]) : null, picColor = nowPic ? colorOf(nowPic[2], PFP_COLORS) : null;
     const picFs = el('fieldset', 'hn-pics');
     picFs.append(el('legend', '', 'Picture'));
     const shapes = el('div', 'hn-pic-row');
-    const colors = el('div', 'hn-pic-row');
     function paintPics() {
-      const color = PFP_COLORS[picColor == null ? 0 : picColor];
+      const color = picColor || PFP_COLORS[0];
       shapes.replaceChildren(...PFP.map((svg, i) => {
         const b = el('button', 'hn-pic' + (i === picShape ? ' on' : ''));
         b.type = 'button';
@@ -1094,55 +1237,57 @@
         b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>';
         b.setAttribute('aria-label', 'Shape ' + (i + 1));
         b.setAttribute('aria-pressed', String(i === picShape));
-        b.addEventListener('click', () => { picShape = i; if (picColor == null) picColor = 0; paintPics(); });
-        return b;
-      }));
-      colors.replaceChildren(...PFP_COLORS.map((c, i) => {
-        const b = el('button', 'hn-pic-color' + (i === picColor ? ' on' : ''));
-        b.type = 'button';
-        b.style.background = c;
-        b.setAttribute('aria-label', 'Picture colour ' + (i + 1));
-        b.setAttribute('aria-pressed', String(i === picColor));
-        b.addEventListener('click', () => { picColor = i; if (picShape == null) picShape = 0; paintPics(); });
+        b.addEventListener('click', () => { picShape = i; if (!picColor) picColor = PFP_COLORS[0]; paintPics(); });
         return b;
       }));
     }
     paintPics();
-    picFs.append(shapes, colors);
-    // banner colour
-    let bannerPick = p.banner != null && p.banner !== '' ? Number(p.banner) : null;
-    const bannerFs = el('fieldset', 'hn-sws');
+    picFs.append(shapes, colorPicker('Picture color', picColor || PFP_COLORS[0], (c) => { picColor = c; if (picShape == null) picShape = 0; paintPics(); }));
+    // banner: any colour, or one of the moving ones
+    let bannerPick = p.banner != null && p.banner !== '' ? String(p.banner) : null;
+    const bannerFs = el('fieldset', 'hn-pics');
     bannerFs.append(el('legend', '', 'Banner'));
-    BANNERS.forEach((c, i) => {
-      const l = el('label', 'hn-sw');
-      const r = el('input');
-      r.type = 'radio';
-      r.name = 'hn-banner';
-      r.checked = bannerPick === i;
-      r.setAttribute('aria-label', 'Banner ' + (i + 1));
-      r.addEventListener('change', () => { bannerPick = i; });
-      const box = el('span');
-      box.style.background = c;
-      l.append(r, box);
-      bannerFs.append(l);
-    });
-    // accent: the ten picture colours
-    const sws = el('fieldset', 'hn-sws');
-    sws.append(el('legend', '', 'Accent colour'));
-    const swatch = (value, color, label) => {
-      const l = el('label', 'hn-sw');
-      const r = el('input');
-      r.type = 'radio';
-      r.name = 'hn-accent';
-      r.value = value;
-      r.checked = (p.accent || '') === value;
-      r.setAttribute('aria-label', label);
-      const box = el('span');
-      if (color) box.style.background = color; else box.classList.add('none');
-      l.append(r, box);
-      return l;
-    };
-    sws.append(swatch('', null, 'No accent'), ...PFP_COLORS.map((c, i) => swatch(String(i), c, 'Colour ' + (i + 1))));
+    const kinds = el('div', 'hn-choice');
+    const bannerColorBox = el('div');
+    const isMoving = () => /^a[1-4]$/.test(String(bannerPick));
+    function paintKinds() {
+      kinds.replaceChildren(...[['color', 'Color'], ...MOVING].map(([v, name]) => {
+        const b = el('button', (v === 'color' ? !isMoving() : bannerPick === v) ? 'on' : '');
+        b.type = 'button';
+        if (v !== 'color') { const art = el('span', 'hn-choice-art'); paintBanner(art, v, ''); b.append(art); }
+        b.append(name);
+        b.setAttribute('aria-pressed', String(b.classList.contains('on')));
+        b.addEventListener('click', () => {
+          bannerPick = v === 'color' ? hex6(colorOf(bannerPick, BANNERS) || BANNERS[hashOf(p.id) % BANNERS.length]) : v;
+          paintKinds();
+        });
+        return b;
+      }));
+      bannerColorBox.hidden = isMoving();
+    }
+    bannerColorBox.append(colorPicker('Banner color', colorOf(bannerPick, BANNERS) || BANNERS[hashOf(p.id) % BANNERS.length], (c) => { bannerPick = hex6(c); paintKinds(); }));
+    paintKinds();
+    bannerFs.append(kinds, bannerColorBox);
+    // ring around the picture
+    const ringNow = parseRing(p.accent);
+    let ringStyle = ringNow ? ringNow.style : '', ringColor = ringNow ? ringNow.color : '#f2f2f2';
+    const ringFs = el('fieldset', 'hn-pics');
+    ringFs.append(el('legend', '', 'Ring'));
+    const ringKinds = el('div', 'hn-choice');
+    const ringColorBox = el('div');
+    function paintRings() {
+      ringKinds.replaceChildren(...[['', 'None'], ...RINGS].map(([v, name]) => {
+        const b = el('button', v === ringStyle ? 'on' : '', name);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(v === ringStyle));
+        b.addEventListener('click', () => { ringStyle = v; paintRings(); });
+        return b;
+      }));
+      ringColorBox.hidden = !ringStyle;
+    }
+    ringColorBox.append(colorPicker('Ring color', ringColor, (c) => { ringColor = c; }));
+    paintRings();
+    ringFs.append(ringKinds, ringColorBox);
     const note = el('p', 'hn-muted hn-prof-note', 'What other people can see (online, playing, listening) is in Settings > Profile.');
     const err = el('p', 'hn-prof-err');
     err.setAttribute('role', 'status');
@@ -1154,9 +1299,9 @@
     const actions = el('div', 'hn-prof-actions');
     actions.append(err, cancel, save);
     const left = el('div', 'hn-prof-col');
-    left.append(field('Status', status), bioField, picFs, bannerFs, sws);
+    left.append(field('Status', status), bioField, actBox);
     const right = el('div', 'hn-prof-col');
-    right.append(actBox);
+    right.append(picFs, bannerFs, ringFs);
     const cols = el('div', 'hn-prof-cols');
     cols.append(left, right);
     form.append(title, cols, note, actions);
@@ -1164,13 +1309,13 @@
       e.preventDefault();
       save.disabled = true;
       err.textContent = '';
-      const picked = form.querySelector('input[name="hn-accent"]:checked');
+      const ringVal = ringStyle ? ringStyle + '.' + hex6(ringColor) : '';
       try {
         const db = await loadOnline();
-        const { data: why, error } = await db.rpc('save_profile_more', { p_status: status.value, p_fav_game: chosen || '', p_accent: picked ? picked.value : '' });
+        const { data: why, error } = await db.rpc('save_profile_more', { p_status: status.value, p_fav_game: chosen || '', p_accent: ringVal });
         if (error || why) { err.textContent = error ? 'Couldn’t save. Try again.' : why; save.disabled = false; return; }
         // the about line, picture and banner are saved together
-        const avatar = picShape != null ? picShape + '.' + (picColor || 0) : (p.avatar || null);
+        const avatar = picShape != null ? picShape + '.' + hex6(picColor || PFP_COLORS[0]) : (p.avatar || null);
         const bannerVal = bannerPick != null ? String(bannerPick) : (p.banner || null);
         if (bio.value.trim() !== (p.bio || '') || avatar !== (p.avatar || null) || bannerVal !== (p.banner || null)) {
           const { data: bioWhy, error: bioErr } = await db.rpc('save_profile', { p_avatar: avatar, p_bio: bio.value, p_banner: bannerVal });
