@@ -236,7 +236,7 @@
   .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
 
   /* search */
-  .search-wrap { position: relative; }
+  .search-wrap { position: relative; z-index: 35; }   /* its results list sits over every Home widget */
   .search {
     width: 230px;
     padding: 0.5rem 0.8rem 0.5rem 2.1rem;
@@ -594,7 +594,7 @@
     position: fixed; inset: 0; z-index: 40;
     display: grid; place-items: center;
     padding: 1.5rem;
-    background: rgba(15, 20, 30, 0.45);
+    background: rgba(0, 0, 0, 0.55);
   }
   .modal[hidden] { display: none; }
   .modal:not([hidden]) { animation: veil-in 0.2s ease; }
@@ -636,7 +636,6 @@
   /* first-load cloak ask */
   .modal-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .modal-actions { display: flex; gap: 0.5rem; align-items: center; }
-  body.os .modal-box { background: #14161b; }
   .modal-actions .spacer { flex: 1; }
 
   /* things opened in this tab instead of a new one */
@@ -1108,11 +1107,18 @@
     if (!settings.uiLooks || typeof settings.uiLooks !== 'object' || Array.isArray(settings.uiLooks)) settings.uiLooks = null;
     if (!settings.uiLooks) settings.uiLooks = {
       'Default': {},
-      'Solid': { rail: ['#0a0c10', 100], card: ['#191919', 100] },
       'Glass': { rail: ['#000000', 30], card: ['#000000', 35], top: ['#000000', 45] },
-      'Chalkboard': { rail: ['#1e2a24', 88], card: ['#24332b', 80], top: ['#1a241f', 95], ink: ['#eeebe2', 100], accent: ['#e6e1d3', 100] },
-      'Slate': { rail: ['#1b2028', 85], card: ['#222833', 78], top: ['#171b22', 95], accent: ['#a9bccf', 100] },
     };
+    // the ready-made Solid, Chalkboard and Slate looks are gone; a look someone changed and saved under that name stays
+    if (!settings.uiLooks16) {
+      settings.uiLooks16 = true;
+      const OLD = {
+        Solid: { rail: ['#0a0c10', 100], card: ['#191919', 100] },
+        Chalkboard: { rail: ['#1e2a24', 88], card: ['#24332b', 80], top: ['#1a241f', 95], ink: ['#eeebe2', 100], accent: ['#e6e1d3', 100] },
+        Slate: { rail: ['#1b2028', 85], card: ['#222833', 78], top: ['#171b22', 95], accent: ['#a9bccf', 100] },
+      };
+      for (const [name, look] of Object.entries(OLD)) if (settings.uiLooks[name] && JSON.stringify(settings.uiLooks[name]) === JSON.stringify(look)) delete settings.uiLooks[name];
+    }
     // Glass is called Space now, and has no background choices
     delete settings.glassBg;
     // the old Home preference is gone
@@ -2008,8 +2014,8 @@
       return 'rgba(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ', ' + (pct / 100) + ')';
     }
     // a see-through color over the dark page, as one solid color (for pop-ups)
-    function mix(hex) {
-      const n = parseInt(hex.slice(1), 16), a = 0.85, b = 0x12;
+    function mix(hex, pct) {
+      const n = parseInt(hex.slice(1), 16), a = Math.max(0.6, (pct == null ? 100 : pct) / 100), b = 0x0b;
       const c = (x) => Math.round(x * a + b * (1 - a));
       return 'rgb(' + c(n >> 16) + ', ' + c((n >> 8) & 255) + ', ' + c(n & 255) + ')';
     }
@@ -2022,7 +2028,7 @@
         if (k === 'rail' || k === 'top') document.body.classList.toggle('ui-' + k, !!v);
       }
       const card = settings.ui.card || UI_PARTS[1].slice(2);
-      st.setProperty('--solid', mix(card[0]));
+      st.setProperty('--solid', mix(card[0], card[1]));
       // the primary button's words keep readable on a custom accent
       if (settings.ui.accent) st.setProperty('--highlight-ink', settings.ui.ink ? rgba(settings.ui.ink[0], 100) : '#f2f2f2'); else st.removeProperty('--highlight-ink');
     }
