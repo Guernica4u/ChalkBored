@@ -135,6 +135,9 @@
   }
   .icon-btn:hover { color: var(--ink); background: var(--paper-2); }
   .icon-btn.active { color: var(--ink); border-color: var(--edge); background: var(--card); }
+  body.os :is(.rail, .ver-row) .icon-btn, body.os :is(.rail, .ver-row) .icon-btn.active { border-color: transparent; background: transparent; }
+  body.os :is(.rail, .ver-row) .icon-btn:hover, body.os .nav-btn:hover { background: rgba(255, 255, 255, 0.06); }
+  body.os :is(.rail, .ver-row) .icon-btn.active { background: rgba(255, 255, 255, 0.08); }
   .icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
   /* notebook tab dividers */
@@ -954,15 +957,6 @@
               </div>
             </div>
 
-            <div class="group" id="experimental-group">
-              <h2>Experimental</h2>
-              <p>Still being tried out. Things may look off.</p>
-              <div class="setting">
-                <div><h3>Apps follow my look</h3><p>Chalk Music, Chalk TV, Chalk Browser and Chalk Chat use your colors and see-through levels from UI, with your wallpaper behind them.</p></div>
-                <button class="switch" id="app-look" type="button" role="switch" aria-checked="false" aria-label="Apps follow my look"></button>
-              </div>
-            </div>
-
             <div class="group">
               <h2>Connection</h2>
               <div class="setting">
@@ -1034,7 +1028,7 @@
           <ul>
             <li><b>Profile:</b> Edit profile is redone, with a live preview of how others see you and a View my profile button. The pictures are redrawn, and there are new banners: Hills, Lines and Night.</li>
             <li><b>Settings:</b> one Share activity switch in Profile. Save your own looks in UI; the ready-made ones are Default and Glass. Your Text color also colors quieter text, like sidebar names.</li>
-            <li><b>Experimental:</b> a new section in Settings. Apps follow my look gives Chalk Music, Chalk TV, Chalk Browser and Chalk Chat your colors and wallpaper.</li>
+            <li><b>Apps:</b> Chalk Music, Chalk TV, Chalk Browser and Chalk Chat now use your colors and wallpaper from Settings &gt; UI.</li>
             <li><b>Cloak:</b> Cloak this page opens in a blank tab or a file tab. The page picker opens a blank tab by default.</li>
             <li><b>Chalk Chat:</b> roles per class, shown on profiles. A new full-screen setup, and pop-ups that match ChalkBored.</li>
             <li><b>Other:</b> new Games and Chalk TV icons, the search list sits on top, setups no longer bounce, and the music widget moved to the end of Home.</li>
@@ -2042,7 +2036,6 @@
 
       document.documentElement.classList.toggle('fast', !!settings.fast);
       $('fast-mode').setAttribute('aria-checked', String(!!settings.fast));
-      $('app-look').setAttribute('aria-checked', String(!!settings.appLook));
       showOpenWays();
       document.querySelectorAll('#disguise-choice button').forEach((b) => b.classList.toggle('on', b.dataset.disguise === settings.disguise));
       applyDisguise();
@@ -2080,7 +2073,7 @@
       const inkHex = ink ? ink[0] : '#f2f2f2', n = parseInt(card[0].slice(1), 16);
       const shadeOf = (k) => 'color-mix(in srgb, ' + rgba(card[0], Math.max(card[1], 40)) + ' ' + (100 - k) + '%, ' + inkHex + ')';
       return {
-        on: !!settings.appLook,
+        on: true,   // apps always follow the look (Settings > Experimental until 1.6.1)
         card: rgba(card[0], card[1]), cardSoft: rgba(card[0], Math.round(card[1] * 0.7)),
         hover: shadeOf(8), active: shadeOf(15), solid: mix(card[0], card[1]),
         shade: (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255),
@@ -2170,7 +2163,6 @@
     }
 
     $('fast-mode').addEventListener('click', () => change('fast', !settings.fast));
-    $('app-look').addEventListener('click', () => { change('appLook', !settings.appLook); tintApps(); });
     $('ui-reset').addEventListener('click', () => { settings.ui = {}; saveSettings(); applyUiColors(); drawUiColors(); });
     const sameLook = (a, b) => JSON.stringify(UI_PARTS.map(([k]) => a[k] || null)) === JSON.stringify(UI_PARTS.map(([k]) => b[k] || null));
     function drawLooks() {
