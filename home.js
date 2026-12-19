@@ -181,6 +181,9 @@
   .hn-prof .hn-av.big i { width: 16px; height: 16px; right: 2px; bottom: 2px; }
   .hn-prof.on .hn-av i { background: #4cc57e; }
   .hn-prof-who { flex: 1; min-width: 0; padding-top: .7rem; }
+  .hn-roles { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .45rem; }
+  .hn-role { display: inline-flex; align-items: center; gap: .35rem; padding: .12rem .5rem; border: 1px solid var(--edge); border-radius: var(--r); font-size: .75rem; color: var(--ink); }
+  .hn-role i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .hn-prof-name { margin: 0 0 .2rem; font-size: 1.35rem; overflow-wrap: anywhere; }
   .hn-prof-line { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0; font-size: .9rem; color: var(--pencil); }
   .hn-prof-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
@@ -1058,6 +1061,27 @@
     paintProfile(card, p, own, live);
   }
   window.openProfileCard = openProfileCard;
+  // Chalk Chat roles: one tag per role, the class name as its tooltip (you only see roles from your own classes)
+  const ROLE_COLORS = ['#8a8f98', '#5e9b73', '#c0a04a', '#c0605c', '#8a74b5', '#5c8fc0', '#52a39b', '#bd6f93', '#6f82a8', '#8f9c5a'];
+  async function paintRoles(who, id) {
+    try {
+      const db = await loadOnline();
+      const { data } = await db.from('user_chat_roles').select('role_id, chat_roles(name, color, room_id, rooms(name))').eq('user_id', id);
+      const roles = (Array.isArray(data) ? data : []).map((r) => r.chat_roles).filter((r) => r && r.name);
+      if (!roles.length || !who.isConnected) return;
+      const box = el('div', 'hn-roles');
+      box.setAttribute('aria-label', 'Roles');
+      box.append(...roles.map((r) => {
+        const tag = el('span', 'hn-role');
+        const dot = el('i');
+        dot.style.background = ROLE_COLORS[Number(r.color)] || ROLE_COLORS[0];
+        tag.append(dot, r.name);
+        if (r.rooms && r.rooms.name) tag.title = r.rooms.name;
+        return tag;
+      }));
+      who.append(box);
+    } catch (e) {}
+  }
   function closeButton() {
     const x = el('button', 'hn-prof-x', '×');
     x.type = 'button';
@@ -1083,6 +1107,7 @@
     who.append(name);
     if (live && !(own && !live.doing)) who.append(friendLine(live));
     else if (own) who.append(el('p', 'hn-prof-line', 'Your profile'));
+    paintRoles(who, p.id);
     const actions = el('div', 'hn-prof-actions');
     if (own) {
       const edit = el('button', 'hn-btn', 'Edit profile');
