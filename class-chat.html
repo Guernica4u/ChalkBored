@@ -34,6 +34,7 @@
 
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
+  html.follow-look, html.follow-look body { background: transparent; }
 
   body {
     background: var(--bg);
@@ -236,7 +237,7 @@
   .channel .chan-end:hover { color: var(--ink); border-color: var(--accent-dim); }
   .channel .chan-end ~ .chan-tool.first { margin-left: 4px; }
   .server-ini svg, .class-icon svg { width: 58%; height: 58%; display: block; margin: auto; }
-  .class-page { position: absolute; inset: 0 0 0 var(--rail-w); z-index: 30; display: grid; grid-template-columns: 220px minmax(0, 1fr); background: var(--bg); }
+  .class-page { position: absolute; inset: 0 0 0 var(--rail-w); z-index: 30; display: grid; grid-template-columns: 220px minmax(0, 1fr); background: var(--solid-bg, var(--bg)); }
   .cp-nav { display: flex; flex-direction: column; gap: 2px; padding: 20px 10px; background: var(--panel); border-right: 1px solid var(--line); min-width: 0; }
   .cp-nav h2 { margin: 0 8px 12px; font-size: 0.72rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cp-nav button { padding: 7px 8px; background: none; border: 0; border-radius: var(--radius-sm); color: var(--muted); font: inherit; font-size: 0.78rem; text-align: left; cursor: pointer; }
@@ -556,7 +557,7 @@
     z-index: 5;
     display: grid;
     place-items: center;
-    background: var(--bg);
+    background: var(--solid-bg, var(--bg));
     padding: 2rem;
   }
 
@@ -1013,7 +1014,7 @@
   .role-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.56rem; letter-spacing: 0.04em; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px 1px 6px; }
   .role-chip i { width: 8px; height: 8px; border-radius: 50%; display: block; }
   /* first-time setup: the whole window, one plain column in the middle */
-  #setup-veil { z-index: 60; padding: 0; background: var(--bg); overflow-y: auto; place-items: stretch; animation: none; }
+  #setup-veil { z-index: 60; padding: 0; background: var(--solid-bg, var(--bg)); overflow-y: auto; place-items: stretch; animation: none; }
   #setup-veil .setup-page { width: min(560px, 100%); margin: 0 auto; min-height: 100%; padding: 12vh 24px 40px; }
   #setup-veil .card { width: 100%; max-height: none; overflow: visible; padding: 0; background: none; border: 0; box-shadow: none; animation: none; }
   #setup-veil .setup-bar { display: flex; gap: 6px; margin-bottom: 28px; }
@@ -5679,6 +5680,24 @@ try {
     check();
   }
 } catch (e) {}
+
+// ChalkBored's "Apps follow my look" (Settings > Experimental) sends its colours; while it is on the page uses them
+// and lets the wallpaper show behind. Anything from another origin is ignored.
+{
+  const LOOK = { rail: ['--rail-bg', '--panel'], card: ['--card-bg', '--solid-bg'], cardSoft: ['--card-2', '--panel-2'], ink: ['--ink'], pencil: ['--muted'], accent: ['--accent'] };
+  const clean = (v) => (typeof v === 'string' && /^[#a-z0-9(),.%\s/-]{3,60}$/i.test(v) && !/url\(|expression/i.test(v) ? v : null);
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data.chalkLook !== 'object' || !e.data.chalkLook) return;
+    const look = e.data.chalkLook, root = document.documentElement.style;
+    const all = ['--bg'].concat(...Object.values(LOOK));
+    all.forEach((v) => root.removeProperty(v));
+    root.removeProperty('background');
+    if (!look.on) { document.documentElement.classList.remove('follow-look'); return; }
+    document.documentElement.classList.add('follow-look');
+    root.setProperty('--bg', 'transparent');
+    Object.entries(LOOK).forEach(([key, vars]) => { const c = clean(look[key]); if (c) vars.forEach((v) => root.setProperty(v, c)); });
+  });
+}
 
 // ------------------------------------------------------------------ go
 
