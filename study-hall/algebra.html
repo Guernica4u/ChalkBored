@@ -675,6 +675,8 @@
   /* the advanced tools frame */
   .frame { flex: 1; width: 100%; min-height: 70vh; border: 1px solid var(--edge); border-radius: var(--r); background: #0c0d10; }
   .frame.blend { border: 0; background: transparent; min-height: 80vh; }
+  .frame.blend.glass { background: var(--card); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }   /* Chalk TV on a light wallpaper: one frosted page */
+  html.fast .frame.blend.glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
   /* Music, TV and Browser fill the page: no title, search or buttons above them */
   body.app-open .topbar { display: none; }
   body.app-open .main { height: 100vh; }
@@ -702,8 +704,7 @@
      or bright pictures; the few lines that used to sit straight on the picture get a glass panel of their own */
   body.os.has-bg.wall-light :is(.hn-panel, .group, .card, .sort-by select, .ui-look, .chooser-card) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   body.os.has-bg.wall-light :is(.lead, .sort-by) { display: inline-flex; padding: 0.35rem 0.75rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); text-shadow: none; }
-  body.os.has-bg.wall-light.home-new .home-hero { padding: 1rem 1.15rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  body.os.has-bg.wall-light.home-new .home-hero :is(.home-title, .hello-meta, .hn-online) { text-shadow: none; }
+  body.os.has-bg.wall-light.home-new .home-hero { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }   /* its panel is in home.js */
   html.fast body.os :is(.lead, .sort-by, .home-hero) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   body.os .main, body.os footer { background: transparent; }
   body.os footer, body.os .topbar h1 { display: none; }
@@ -835,7 +836,7 @@
           <span>Chalk Music</span>
         </button>
         <button class="nav-btn" type="button" data-panel="tv" id="nav-tv" style="--tab:#c9a45f">
-          <svg viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="9" rx="1.2"/><path d="M5.5 1.5 8 4.3l2.5-2.8"/></svg>
+          <svg viewBox="0 0 16 16"><rect x="2" y="5" width="12" height="8.5" rx="1.2"/><path d="M5.6 2.2 8 4.6l2.4-2.4"/></svg>
           <span>Chalk TV</span>
         </button>
         <button class="nav-btn" type="button" data-panel="browser" id="nav-browser" style="--tab:#b18cd9">
@@ -2135,16 +2136,25 @@
       let extra = '';
       if (frame === tvFrame) {
         vars.push('--paper: ' + v.card);   // Chalk TV's player and finding screens sit on --paper
-        // the featured picture sits on one solid panel instead of fading into the wallpaper; row titles stay readable
+        // the whole page is one surface: on a light wallpaper the frame itself is the frosted panel (see .frame.glass);
+        // the top bar has no panel of its own until the page scrolls under it
         const glass = 'background: ' + v.card + ' !important;' + (v.wallLight ? ' -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);' : '');
+        frame.classList.toggle('glass', !!v.wallLight);
         extra = '\n#hero { display: none !important; } #spacer { display: block !important; height: 84px; }'   // the one big banner is gone
-          + ' #top { position: fixed; ' + glass.replace(v.card, v.rail) + ' border-bottom: 1px solid var(--edge); text-shadow: none; }'
-          + (v.wallLight ? ' #main { min-height: calc(100vh - 84px); ' + glass + ' } footer { ' + glass + ' margin: 0; }' : ' h2 { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }')
+          + ' #top { position: fixed; background: none; border-bottom: 1px solid var(--edge); text-shadow: none; transition: background-color .15s ease; }'
+          + ' #top.lifted { ' + (v.wallLight ? glass.replace(v.card, v.solid) : 'background: ' + v.rail + ' !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);') + ' }'
+          + (v.wallLight ? '' : ' h2, #top { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }')
           + ' #q, .btn:not(.main), #toast, #sug { ' + glass + ' }'
           + ' #sug { background: ' + v.solid + ' !important; }'
           + ' .crest, .face .ring.logo img { background: ' + v.cardSoft + ' !important; }'
           + ' .arrow { background: ' + v.solid + ' !important; }'
           + ' #player .bar { background: ' + v.solid + ' !important; }';
+        const w = frame.contentWindow;
+        if (w && !w.chalkLift) {   // the top bar gets its panel once the page scrolls under it
+          w.chalkLift = () => { const t = w.document.getElementById('top'); if (t) t.classList.toggle('lifted', w.scrollY > 4); };
+          w.addEventListener('scroll', w.chalkLift, { passive: true });
+        }
+        if (w && w.chalkLift) setTimeout(w.chalkLift);
       }
       // Chalk Music: the song list is a panel like the sidebar, and the words over the picture stay readable
       if (frame === musicFrame) extra = '\n#side { background: ' + v.rail + '; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } ' + (v.wallLight ? '#main { background: ' + v.card + '; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }' : '#main { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }');
