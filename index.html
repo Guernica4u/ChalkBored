@@ -922,7 +922,7 @@
       let autoTimer = null;
       function startAuto() {
         const asked = new URL(location.href).searchParams.get('open');
-        if (asked && PAGES.includes(asked)) { chooser.hidden = true; openPage(asked, 'ChalkBored'); return; }
+        if (asked && PAGES.includes(asked)) { chooser.hidden = true; openPage(asked === 'studyhall.html' || asked === 'notes.html' ? asked : 'algebra.html', 'ChalkBored'); return; }   // the old copies are gone: they open the Open page
         dropOpen();
         if (!auto.checked || !pinned || location.hash === '#pick') { showChooser(); return; }
         chooser.hidden = true;
