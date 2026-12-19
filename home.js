@@ -268,8 +268,6 @@
   .hn-prev-body { display: grid; gap: .25rem; padding: 12px 14px 14px; margin-top: .8rem; border-top: 1px solid var(--edge); }
   .hn-prev-body .hn-prof-sec:not(:first-child) { margin-top: .6rem; }
   .hn-prev-body p { margin: 0; }
-  .hn-ed .hn-cp-grid { grid-template-columns: repeat(8, 18px); }
-  .hn-ed .hn-cp-grid button, .hn-ed .hn-cp-ready button { width: 18px; height: 18px; }
   .hn-as-others .hn-prof-x { position: static; flex: none; }
   .hn-prev-hint { margin: .6rem 0 0; font-size: .8rem; color: var(--pencil); }
   .hn-as-others { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 10px 24px; background: var(--paper-2); border-bottom: 1px solid var(--edge); font-size: .88rem; color: var(--pencil); }
@@ -280,16 +278,13 @@
   .hn-pic-color { width: 24px; height: 24px; padding: 0; border: 2px solid transparent; border-radius: var(--r); cursor: pointer; }
   .hn-pic.on, .hn-pic-color.on { border-color: var(--ink); }
   /* colour picker: hue, a grid of shades for that hue, and ready colours */
-  .hn-cp { display: grid; gap: .4rem; }
-  .hn-cp-hue { width: 100%; max-width: 260px; height: 14px; margin: 0; -webkit-appearance: none; appearance: none; border-radius: var(--r); background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); cursor: pointer; }
-  .hn-cp-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 18px; border: 2px solid #fff; border-radius: 2px; background: transparent; box-shadow: 0 0 0 1px #000; }
-  .hn-cp-hue::-moz-range-thumb { width: 6px; height: 16px; border: 2px solid #fff; border-radius: 2px; background: transparent; }
-  .hn-cp-grid { display: grid; grid-template-columns: repeat(8, 22px); gap: 2px; }
-  .hn-cp-grid button, .hn-cp-ready button { width: 22px; height: 22px; padding: 0; border: 2px solid transparent; border-radius: 2px; cursor: pointer; }
-  .hn-cp-ready { display: flex; flex-wrap: wrap; gap: 2px; }
-  .hn-cp button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px #000; }
-  .hn-cp-now { display: flex; align-items: center; gap: .45rem; color: var(--pencil); font-size: .8rem; font-family: ui-monospace, Consolas, monospace; }
-  .hn-cp-now i { width: 16px; height: 16px; border: 1px solid var(--edge); border-radius: 2px; }
+  .hn-cp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .hn-cp button { width: 24px; height: 24px; padding: 0; border: 2px solid transparent; border-radius: 2px; cursor: pointer; }
+  .hn-cp button.on, .hn-cp-custom.on i { border-color: var(--ink); box-shadow: inset 0 0 0 1px #000; }
+  .hn-cp-custom { position: relative; display: inline-flex; align-items: center; gap: .4rem; height: 24px; margin-left: 6px; padding: 0 .55rem 0 .3rem; border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font-size: .82rem; cursor: pointer; }
+  .hn-cp-custom:hover, .hn-cp-custom:focus-within { border-color: var(--pencil); }
+  .hn-cp-custom i { width: 16px; height: 16px; border: 2px solid transparent; border-radius: 2px; }
+  .hn-cp-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .hn-choice { display: flex; flex-wrap: wrap; gap: .3rem; }
   .hn-choice button { padding: .3rem .6rem; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font: inherit; font-size: .82rem; cursor: pointer; }
   .hn-choice button.on { background: var(--highlight); border-color: var(--highlight); color: var(--highlight-ink); font-weight: 700; }
@@ -984,54 +979,36 @@
   }
   // colour picker: a hue slider, a grid of shades of that hue, and a short row of ready colours
   const READY = ['#f2f2f2', '#9a9a9a', '#3a3d42', '#111111', '#4a5568', '#44614f', '#6b5a3c', '#6a4644', '#57496b', '#3f5a6b', '#3f625f', '#654558', '#b0413e', '#c98a2c', '#3f8f5a', '#3c6fb0'];
-  function hexToHsl(hex) {
-    const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-    if (!d) return [0, 0, l * 100];
-    const sat = d / (1 - Math.abs(2 * l - 1));
-    const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return [Math.round((h * 60 + 360) % 360), sat * 100, l * 100];
-  }
-  function hslToHex(h, sat, l) {
-    sat /= 100; l /= 100;
-    const k = (n) => (n + h / 30) % 12, a = sat * Math.min(l, 1 - l);
-    const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0');
-    return '#' + f(0) + f(8) + f(4);
-  }
-  const SATS = [12, 25, 38, 50, 62, 75, 88, 100], LIGHTS = [80, 66, 52, 40, 30, 20];
+  // one row of ready colors, and Custom: the browser's own color picker
   function colorPicker(label, start, onPick) {
     const box = el('div', 'hn-cp');
-    let now = start || '#4a5568';
-    let hue = hexToHsl(now)[0];
-    const range = el('input', 'hn-cp-hue');
-    range.type = 'range'; range.min = '0'; range.max = '359'; range.value = String(hue);
-    range.setAttribute('aria-label', label + ': hue');
-    const grid = el('div', 'hn-cp-grid');
-    const ready = el('div', 'hn-cp-ready');
-    const show = el('span', 'hn-cp-now');
-    const dot = el('i');
-    const code = el('span');
-    show.append(dot, code);
-    const swatch = (c, title) => {
+    let now = (start || '#4a5568').toLowerCase();
+    const swatch = (c) => {
       const b = el('button');
       b.type = 'button';
       b.style.background = c;
-      b.title = title || c;
-      b.setAttribute('aria-label', label + ' ' + (title || c));
+      b.title = c;
+      b.setAttribute('aria-label', label + ' ' + c);
       b.dataset.c = c;
       b.addEventListener('click', () => pick(c));
       return b;
     };
+    const custom = el('label', 'hn-cp-custom');
+    const input = el('input');
+    input.type = 'color';
+    input.setAttribute('aria-label', label + ': custom');
+    const dot = el('i');
+    custom.append(input, dot, 'Custom');
     function paint() {
-      grid.replaceChildren(...LIGHTS.flatMap((l) => SATS.map((sat) => swatch(hslToHex(hue, sat, l)))));
+      const ready = READY.includes(now);
       box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.c === now));
-      dot.style.background = now;
-      code.textContent = now;
+      custom.classList.toggle('on', !ready);
+      dot.style.background = ready ? 'conic-gradient(#c0605c, #c0a04a, #5e9b73, #5c8fc0, #8a74b5, #c0605c)' : now;
+      input.value = /^#[0-9a-f]{6}$/.test(now) ? now : '#4a5568';
     }
-    function pick(c) { now = c; paint(); onPick(c); }
-    range.addEventListener('input', () => { hue = Number(range.value); paint(); });
-    ready.append(...READY.map((c) => swatch(c)));
-    box.append(range, grid, ready, show);
+    function pick(c) { now = c.toLowerCase(); paint(); onPick(now); }
+    input.addEventListener('input', () => pick(input.value));
+    box.append(...READY.map(swatch), custom);
     paint();
     return box;
   }
