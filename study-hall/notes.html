@@ -42,6 +42,9 @@
   .ui-color input[type="color"] { width: 44px; height: 28px; padding: 0; background: none; border: 1px solid var(--edge); border-radius: var(--r); cursor: pointer; }
   .ui-color input[type="range"] { width: 100%; accent-color: var(--accent); }
   .ui-color output { color: var(--pencil); font-size: 0.85rem; text-align: right; }
+  /* Settings > Chalk Chat: the chat's own settings page, in a frame */
+  .chat-set { padding: 0.6rem 0 1rem; border-top: 1px solid var(--rule-line); }
+  #chat-settings-frame { display: block; width: 100%; height: 480px; margin-top: 0.7rem; border: 0; background: transparent; color-scheme: dark; }
   .ui-home { display: grid; gap: 0.15rem; padding: 0 0 0.9rem; }
   .ui-home-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; font-size: 0.92rem; }
   .ui-home-row label { display: flex; align-items: center; gap: 0.55rem; flex: 1; cursor: pointer; }
@@ -907,17 +910,17 @@
               </div>
             </div>
 
-            <div class="group">
+            <div class="group" id="chat-group">
               <h2>Chalk Chat</h2>
-              <p>Your chat account. Sign in to Chalk Chat first.</p>
-              <div class="setting">
-                <div><h3>Chat settings</h3><p>Your chat profile, friends and friend requests, people you bl0cked, and Log out.</p></div>
+              <p>Your chat profile, friends and friend requests, people you bl0cked, and your account.</p>
+              <div class="chat-set">
                 <div class="choice" id="chat-settings">
                   <button type="button" data-chat-tab="profile">Profile</button>
                   <button type="button" data-chat-tab="friends">Friends</button>
                   <button type="button" data-chat-tab="hidden">Bl0cked</button>
                   <button type="button" data-chat-tab="account">Account</button>
                 </div>
+                <iframe id="chat-settings-frame" title="Chalk Chat settings"></iframe>
               </div>
             </div>
 
@@ -2031,7 +2034,33 @@
     $('ui-reset').addEventListener('click', () => { settings.ui = {}; saveSettings(); applyUiColors(); drawUiColors(); });
     drawUiColors();
     // Chalk Chat's own settings pages (notify.js opens them once Chat has signed in)
-    document.querySelectorAll('[data-chat-tab]').forEach((b) => b.addEventListener('click', () => { if (window.openChatSettings) window.openChatSettings(b.dataset.chatTab); }));
+    // Settings > Chalk Chat: class-chat.html?settings=1 in a frame, loaded the first time the section comes into view
+    {
+      const frame = $('chat-settings-frame');
+      let tab = 'profile';
+      const mark = () => document.querySelectorAll('[data-chat-tab]').forEach((b) => b.classList.toggle('on', b.dataset.chatTab === tab));
+      const load = () => { if (!frame.src) frame.src = 'class-chat.html?settings=1&tab=' + tab; };
+      const pick = (t) => {
+        tab = t;
+        mark();
+        if (!frame.src) { load(); return; }
+        try { frame.contentWindow.postMessage({ chalkChatSettingsTab: t }, location.origin); } catch (e) {}
+      };
+      mark();
+      document.querySelectorAll('[data-chat-tab]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.chatTab)));
+      if ('IntersectionObserver' in window) new IntersectionObserver((seen, io) => { if (seen.some((x) => x.isIntersecting)) { load(); io.disconnect(); } }).observe(frame);
+      else load();
+      window.addEventListener('message', (e) => {
+        if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data || typeof e.data.chalkChatSettingsHeight !== 'number') return;
+        frame.style.height = Math.max(480, Math.min(4000, e.data.chalkChatSettingsHeight)) + 'px';
+      });
+      // friend request notices and the chat itself open this section on a tab
+      window.openChatSettings = (t) => {
+        showPanel('settings');
+        pick(t || 'profile');
+        $('chat-group').scrollIntoView({ block: 'start' });
+      };
+    }
     $('cloak-now').addEventListener('click', () => {
       const url = new URL(location.href);
       url.searchParams.set('blank', '1');

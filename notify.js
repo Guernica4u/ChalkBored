@@ -105,22 +105,7 @@
     }
   }
 
-  // Chalk Chat's own settings (friends, hidden people, log out), once it has signed in
-  window.openChatSettings = (tab) => {
-    if (typeof showPanel !== 'function') return;
-    showPanel('chat');
-    let tries = 0;
-    const go = () => {
-      let chat = null;
-      try {
-        const w = document.querySelector('#panel-chat iframe').contentWindow;
-        if (w.openChatSettings && w.document.getElementById('me-name').textContent !== '\u2014') chat = w;
-      } catch (e) {}
-      if (chat) chat.openChatSettings(tab);
-      else if (++tries < 50) setTimeout(go, 150);
-    };
-    go();
-  };
+  // Chalk Chat's own settings: window.openChatSettings(tab) is in the notebook (Settings > Chalk Chat)
 
   async function bell(db) {
     const { data: { user } } = await db.auth.getUser();
