@@ -5577,7 +5577,8 @@ function openSettings(tab) {
 function tellHeight() {
   if (window.parent === window) return;
   const gate = !$('gate').classList.contains('hide');
-  const h = gate ? 420 : Math.max(360, $('class-page').getBoundingClientRect().height + 8);
+  if (!gate && $('class-page').hidden) return;   // still loading
+  const h = (gate ? $('gate') : $('class-page')).getBoundingClientRect().height + 8;   // real content height, wrapping included
   window.parent.postMessage({ chalkChatSettingsHeight: Math.ceil(h) }, location.origin);
 }
 if (SET_ONLY) {
