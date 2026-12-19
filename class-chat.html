@@ -1012,9 +1012,26 @@
   .role-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
   .role-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.56rem; letter-spacing: 0.04em; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px 1px 6px; }
   .role-chip i { width: 8px; height: 8px; border-radius: 50%; display: block; }
-  .setup-steps { margin: 0 0 0.8rem; font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-  .setup-opts { display: grid; gap: 6px; margin: 0 0 0.8rem; }
-  .setup-opts button { text-align: left; }
+  /* first-time setup: the whole window, one plain column in the middle */
+  #setup-veil { z-index: 60; padding: 0; background: var(--bg); overflow-y: auto; place-items: stretch; animation: none; }
+  #setup-veil .setup-page { width: min(560px, 100%); margin: 0 auto; min-height: 100%; padding: 12vh 24px 40px; }
+  #setup-veil .card { width: 100%; max-height: none; overflow: visible; padding: 0; background: none; border: 0; box-shadow: none; animation: none; }
+  #setup-veil .setup-bar { display: flex; gap: 6px; margin-bottom: 28px; }
+  #setup-veil .setup-bar i { flex: 1; height: 3px; background: var(--line); border-radius: 2px; transition: background-color 0.3s ease; }
+  #setup-veil .setup-bar i.on { background: var(--accent); }
+  .setup-steps { margin: 0 0 0.6rem; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  #setup-veil .card h3 { margin: 0 0 1.1rem; font-size: 2rem; line-height: 1.15; }
+  #setup-veil .card p { font-size: 1rem; }
+  #setup-veil .setup-preview { margin: 0 0 1.2rem; }
+  #setup-veil .setup-preview .avatar { width: 84px; height: 84px; font-size: 2rem; }
+  #setup-veil .prof-symbols, #setup-veil .prof-colors { grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  #setup-veil .prof-colors { grid-template-columns: repeat(10, 1fr); margin-bottom: 1.6rem; }
+  #setup-veil .prof-symbols button svg { width: 40%; height: 40%; }
+  #setup-veil .gate-row { margin-top: 1.4rem; }
+  #setup-veil .gate-row button { padding: 0.85rem 0; font-size: 0.95rem; }
+  #setup-veil button:active { transform: none; }   /* no press-down bounce here */
+  .setup-opts { display: grid; gap: 8px; margin: 0 0 0.8rem; }
+  .setup-opts button { text-align: left; padding: 0.85rem 1rem; font-size: 0.95rem; }
   .setup-opts button.on { border-color: var(--accent); }
   .pf-tag { font-size: 0.5rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent-dim); border-radius: var(--radius-sm); padding: 1px 6px; }
   .pf-now { margin: 6px 0 0; font-size: 0.72rem; color: var(--muted); }
@@ -1389,10 +1406,15 @@
 </div>
 
 <div class="veil hide" id="setup-veil">
-  <div class="card" role="dialog" aria-labelledby="setup-title">
-    <p class="setup-steps" id="setup-steps"></p>
-    <h3 id="setup-title"></h3>
-    <div id="setup-body"></div>
+  <div class="setup-page">
+    <div class="card" role="dialog" aria-labelledby="setup-title">
+      <div class="setup-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="setup-stage">
+        <p class="setup-steps" id="setup-steps"></p>
+        <h3 id="setup-title"></h3>
+        <div id="setup-body"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -4074,26 +4096,37 @@ async function maybeSetup() {
   runSetup();
 }
 function runSetup() {
-  const veil = $('setup-veil'), body = $('setup-body');
+  const veil = $('setup-veil'), body = $('setup-body'), stage = $('setup-stage');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pick = { sym: state.me.avatar && splitAvatar(state.me.avatar) ? splitAvatar(state.me.avatar).sym : 0, color: 0, filter: null };
-  const finish = async (go) => {
+  // finished or skipped: save it, then Chalk Bot says hello in the messages
+  const finish = async (hello) => {
     await db.rpc('save_setup', { p_filter: pick.filter, p_round: SETUP_ROUND });
     veil.classList.add('hide');
-    if (!go) return;
-    const { data } = await db.from('channels').select('id, room_id').eq('purpose', go).limit(1).maybeSingle();
-    if (data) jumpTo(data.room_id, data.id);
+    if (hello) openHome(BOT);
   };
   const skip = make('button', 'ghost', 'Skip setup');
   skip.type = 'button';
-  skip.onclick = () => finish(null);
-  const step = (n, title) => { $('setup-steps').textContent = 'Step ' + n + ' of 3'; $('setup-title').textContent = title; body.replaceChildren(); };
+  skip.onclick = () => finish(false);
+  // quick fade out of the old step, fade and 8px rise of the new one; nothing bounces
+  const leave = (fn) => { if (calm || !stage.animate) { fn(); return; } stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' }).finished.then(fn, fn); };
+  const step = (n, title) => {
+    stage.getAnimations().forEach((x) => x.cancel());
+    document.querySelectorAll('#setup-veil .setup-bar i').forEach((bar, i) => bar.classList.toggle('on', i < n));
+    $('setup-steps').textContent = 'Step ' + n + ' of 3';
+    $('setup-title').textContent = title;
+    body.replaceChildren();
+    if (!calm && stage.animate) stage.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  };
   const row = (...btns) => { const d = make('div', 'gate-row'); d.append(...btns); body.appendChild(d); };
-  const next = (label, fn) => { const b = make('button', 'primary', label); b.type = 'button'; b.onclick = fn; return b; };
+  const next = (label, fn) => { const b = make('button', 'primary', label); b.type = 'button'; b.onclick = () => leave(fn); return b; };
 
   const stepPicture = () => {
     step(1, 'Pick a profile picture');
+    const preview = make('div', 'setup-preview');
     const syms = make('div', 'prof-symbols'), cols = make('div', 'prof-colors');
     const draw = () => {
+      preview.replaceChildren(makeAvatar(state.me.id, state.me.username, '', pick.sym + '.' + pick.color));
       syms.replaceChildren(); cols.replaceChildren();
       for (let i = 0; i < AVATAR_ICONS; i += 1) {
         const b = make('button', i === pick.sym ? 'on' : '');
@@ -4111,7 +4144,7 @@ function runSetup() {
       });
     };
     draw();
-    body.append(syms, cols);
+    body.append(preview, syms, cols);
     row(skip, next('Next', async () => {
       await db.rpc('save_profile', { p_avatar: pick.sym + '.' + pick.color, p_bio: state.me.bio || null });
       state.me.avatar = pick.sym + '.' + pick.color;
@@ -4133,17 +4166,9 @@ function runSetup() {
     row(skip, next('Next', stepGo));
   };
   const stepGo = () => {
-    step(3, 'Anything to tell us?');
-    body.appendChild(make('p', '', 'Suggest something for the site, or report something that’s bl0cked at your school. You can always do this later from Global.'));
-    const opts = make('div', 'setup-opts');
-    [['Suggest something', 'suggest'], ['Report something bl0cked', 'reports']].forEach(([label, purpose]) => {
-      const b = make('button', 'ghost', label);
-      b.type = 'button';
-      b.onclick = () => finish(purpose);
-      opts.appendChild(b);
-    });
-    body.appendChild(opts);
-    row(next('Done, take me to chat', () => finish(null)));
+    step(3, 'You’re all set');
+    body.appendChild(make('p', '', 'Chalk Bot will say hello in your messages. It has links for sending a suggestion or reporting something that’s bl0cked at your school.'));
+    row(next('Go to Chalk Bot', () => finish(true)));
   };
   veil.classList.remove('hide');
   stepPicture();
@@ -4873,7 +4898,18 @@ function openBotThread() {
     link,
     ': once they say yes you can message them here and invite them to a class you make.'
   );
-  bubble.append(meta, text);
+  const goTo = (purpose) => async () => {
+    const { data } = await db.from('channels').select('id, room_id').eq('purpose', purpose).limit(1).maybeSingle();
+    if (data) jumpTo(data.room_id, data.id);
+  };
+  const sug = make('button', 'bot-link', 'send a suggestion'), rep = make('button', 'bot-link', 'report something bl0cked');
+  sug.type = rep.type = 'button';
+  sug.onclick = goTo('suggest');
+  rep.onclick = goTo('reports');
+  const more = document.createElement('div');
+  more.className = 'bubble';
+  more.append('Got an idea? You can ', sug, '. Something bl0cked at your school? You can ', rep, '.');
+  bubble.append(meta, text, more);
   wrap.append(makeAvatar(BOT.id, BOT.username, 'sm', BOT.avatar), bubble);
   box.appendChild(wrap);
 
