@@ -388,6 +388,17 @@
 
   .secret-flash.on { opacity: 1; }
 
+
+  /* more to read below the fold: plain, no animation */
+  .more { max-width: 760px; margin: 0 auto; padding: 0 1.75rem 6rem; }
+  .more h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.25; margin: 0 0 2rem; }
+  .more-list { display: flex; flex-wrap: wrap; gap: 2.5rem 3rem; margin: 0; padding: 0; list-style: none; }
+  .more-list li { flex: 1 1 200px; border-top: 1px solid var(--line); padding-top: 1.1rem; }
+  .more-list h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 1.2rem; margin: 0 0 0.45rem; }
+  .more-list p { margin: 0; font-size: 1rem; line-height: 1.6; color: #3a3a3a; }
+  .more-quotes blockquote { margin: 0 0 1.75rem; padding: 0 0 0 1.25rem; border-left: 1px solid var(--accent); font-size: 1.15rem; line-height: 1.6; color: #3a3a3a; }
+  .more-quotes cite { display: block; margin-top: 0.4rem; font-size: 0.95rem; font-style: italic; color: var(--muted); }
+
   /* ---- the Study Hall chooser: the same look as the pages it opens (dark cards, square corners) ---- */
   body.choosing { overflow: hidden; }
   .chooser {
@@ -549,6 +560,62 @@
         </div>
       </a>
     </div>
+  </section>
+
+  <section class="more" aria-labelledby="tips-h">
+    <h2 id="tips-h">Study tips that work</h2>
+    <ul class="more-list">
+      <li><h3>Space it out</h3><p>Ten minutes on a topic across five days sticks better than one long night before the test.</p></li>
+      <li><h3>Test yourself</h3><p>Close the book and write down what you remember. Pulling it out of your head is what makes it stay.</p></li>
+      <li><h3>Explain it simply</h3><p>If you can teach an idea to a friend in plain words, you understand it. If you get stuck, that is the part to review.</p></li>
+      <li><h3>Mix it up</h3><p>Switch between problem types while you practice. It feels harder, and it works better than doing one kind in a row.</p></li>
+      <li><h3>Sleep counts</h3><p>Memory is sorted while you sleep. A good night before an exam beats an extra hour of cramming.</p></li>
+      <li><h3>Start small</h3><p>Stuck on getting started? Promise yourself five minutes. Most of the time you keep going.</p></li>
+    </ul>
+  </section>
+
+  <section class="more" aria-labelledby="subj-h">
+    <h2 id="subj-h">One habit for each subject</h2>
+    <ul class="more-list">
+      <li><h3>Math</h3><p>Show every step. Most lost points are small slips, and written steps let you find them.</p></li>
+      <li><h3>Science</h3><p>Ask what would change the result. Good science starts with a question you can test.</p></li>
+      <li><h3>English</h3><p>Read with a pencil. Mark what surprises you, then write one sentence about why.</p></li>
+      <li><h3>History</h3><p>Build a timeline. Events make more sense once you can see what came before them.</p></li>
+      <li><h3>Languages</h3><p>A little every day beats a lot once a week. Say new words out loud.</p></li>
+      <li><h3>Computer science</h3><p>Break a big problem into small ones. Then solve the smallest one first.</p></li>
+    </ul>
+  </section>
+
+  <section class="more" aria-labelledby="read-h">
+    <h2 id="read-h">Reading</h2>
+    <ul class="more-list">
+      <li><h3>Read a little every day</h3><p>Twenty pages a day is about a book every two weeks.</p></li>
+      <li><h3>Try a different kind</h3><p>Non-fiction, a short story, a graphic novel or a biography all count. Pick what makes you curious.</p></li>
+      <li><h3>Look it up</h3><p>When a word is new, check what it means and use it in a sentence that day.</p></li>
+      <li><h3>Keep a list</h3><p>Write down the books you want to read next, so you always have one ready.</p></li>
+    </ul>
+    <p style="margin-top:2rem"><a class="mission-faq-link" style="opacity:1;transform:none" href="library.html">Browse the Library.</a></p>
+  </section>
+
+  <section class="more" aria-labelledby="facts-h">
+    <h2 id="facts-h">Math and science, quick facts</h2>
+    <ul class="more-list">
+      <li><h3>A year on Mercury</h3><p>Mercury goes around the Sun in 88 Earth days, but one day there lasts about 176 Earth days.</p></li>
+      <li><h3>Zero</h3><p>The idea of zero as a number was worked out in India more than 1,300 years ago.</p></li>
+      <li><h3>Water</h3><p>A drop of water has about 1.7 sextillion molecules. That is a 17 followed by 20 zeros.</p></li>
+      <li><h3>Pi</h3><p>Pi never ends and never repeats. 3.14159 is only where we usually stop.</p></li>
+      <li><h3>Your cells</h3><p>Your body makes about two million new red blood cells every second.</p></li>
+      <li><h3>The library of Alexandria</h3><p>It was one of the first big libraries, collecting scrolls from all over the ancient world.</p></li>
+    </ul>
+  </section>
+
+  <section class="more more-quotes" aria-labelledby="quotes-h">
+    <h2 id="quotes-h">Words on learning</h2>
+    <blockquote>“An investment in knowledge pays the best interest.”<cite>— Benjamin Franklin</cite></blockquote>
+    <blockquote>“Education is not the filling of a pail, but the lighting of a fire.”<cite>— William Butler Yeats</cite></blockquote>
+    <blockquote>“It always seems impossible until it is done.”<cite>— Nelson Mandela</cite></blockquote>
+    <blockquote>“The more that you read, the more things you will know. The more that you learn, the more places you’ll go.”<cite>— Dr. Seuss</cite></blockquote>
+    <blockquote>“I have no special talent. I am only passionately curious.”<cite>— Albert Einstein</cite></blockquote>
   </section>
 
   <footer>
