@@ -26,7 +26,9 @@ async function routeWhenReady(event) {
 
 /* A page opened on its own in a new browser tab has no Tide behind it and
    would only show an error, so say so plainly. Tide opens links that ask for a
-   new tab as its own tabs; this catches the rest. */
+   new tab as its own tabs; this catches the rest. A sign-in window that a site
+   in Tide opened is let through: its referrer is that site's Tide page, and
+   Tide is still open behind it. */
 const ESCAPED = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opened in a new tab</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#eee;font:15px system-ui,sans-serif;text-align:center;padding:16px}
@@ -54,7 +56,8 @@ async function routeWithBody(event) {
 
 addEventListener("fetch", event => {
   const req = event.request;
-  if (req.mode === "navigate" && req.destination === "document" && new URL(req.url).pathname.startsWith(TIDE_GO))
+  const fromTide = req.referrer && new URL(req.referrer).origin === self.location.origin && new URL(req.referrer).pathname.startsWith(TIDE_GO);
+  if (req.mode === "navigate" && req.destination === "document" && new URL(req.url).pathname.startsWith(TIDE_GO) && !fromTide)
     event.respondWith(new Response(ESCAPED, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
   else if ($scramjetController.shouldRoute(event))
     event.respondWith(NO_BODY_STREAM && req.method !== "GET" && req.method !== "HEAD" ? routeWithBody(event) : $scramjetController.route(event));
