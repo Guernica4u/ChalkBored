@@ -617,10 +617,12 @@
     animation: rise 0.3s ease;
   }
   #notes .modal-box { width: min(520px, 100%); }
-  /* setups look like a Home panel: the panel color, see-through with the wallpaper softened behind */
-  #setup, #acts-setup { background: rgba(0, 0, 0, 0.3); }
-  #setup .modal-box, #acts-setup .modal-box { background: var(--card); box-shadow: none; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
-  html.fast #setup .modal-box, html.fast #acts-setup .modal-box { background: var(--solid, var(--card)); }
+  /* every pop-up (setups, notes, announcements, confirms) looks like a Home panel: the look's panel color,
+     see-through with the page softened behind, and the look's text and button colors */
+  .modal:not(.over-intro), .imp-veil { background: rgba(0, 0, 0, 0.3) !important; }
+  .modal-box { background: var(--card); box-shadow: none; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  html.fast .modal-box { background: var(--solid, var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .modal-box .btn:not(.primary):hover { background: var(--hover, var(--paper-2)); }
   #notes-list section + section { margin-top: 0.6rem; }
   #notes-list details { border-top: 1px solid var(--edge); padding-top: 0.6rem; }
   #notes-list summary { cursor: pointer; color: var(--pencil); font-size: 0.9rem; }
