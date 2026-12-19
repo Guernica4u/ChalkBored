@@ -14,7 +14,7 @@ const b = await chromium.launch(); let failed = 0;
 const check = (n, ok, x) => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
 const LOOK = { classroom: ['Home - Classroom', 'classroom'], docs: ['Untitled document - Google Docs', '/look/tabs/docs.ico'], drive: ['Home - Google Drive', 'drive'], google: ['Google', 'googleg'], schoology: ['Home | Schoology', '/look/tabs/schoology.ico'], canvas: ['Dashboard', 'canvas.instructure.com'], clever: ['Clever | Portal', 'clever.com'], classlink: ['ClassLink LaunchPad', 'classlink.com'] };
 const base = { setupDone: true, setupVersion: '1.5.5', cloakAsked: true, cloakDefaults: true, gamesSetup: true, shell: 'os', basic: 'mono', wallpaper: 'none', openTwoWays: true, noNewTabs: false, askCloak: false, disguise: 'classroom', cloakMode: 'classroom' };
-async function visit(over, { page = '/history.html', stop = false, real = false } = {}) {
+async function visit(over, { page = '/algebra.html', stop = false, real = false } = {}) {
   const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
   if (!real) await ctx.route(/(workers\.dev|chalkbored\.win)\/LESSONS/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>activity</title><h1 id="activity">activity</h1>' }));
   await ctx.route(/fonts\.(googleapis|gstatic)|supabase\.co/, (r) => r.abort());

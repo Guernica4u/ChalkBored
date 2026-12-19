@@ -809,8 +809,8 @@
       const auto = document.getElementById('auto-open');
       const bar = document.getElementById('auto-bar');
       const halls = [...grid.querySelectorAll('.hall')];
-      // every copy of the notebook; an ?open= for any of them still works
-      const PAGES = ['studyhall.html', 'algebra.html', 'biology.html', 'chemistry.html', 'english.html', 'history.html', 'notes.html', 'reading.html', 'practice.html', 'review.html', 'resources.html', 'handbook.html', 'planner.html', 'calendar.html', 'archive.html'];
+      // the notebook pages an ?open= can ask for (the old copies' addresses redirect to algebra.html)
+      const PAGES = ['studyhall.html', 'algebra.html', 'notes.html'];
       const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
       const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       let last = read(KEY);
@@ -922,7 +922,7 @@
       let autoTimer = null;
       function startAuto() {
         const asked = new URL(location.href).searchParams.get('open');
-        if (asked && PAGES.includes(asked)) { chooser.hidden = true; openPage(asked === 'studyhall.html' || asked === 'notes.html' ? asked : 'algebra.html', 'ChalkBored'); return; }   // the old copies are gone: they open the Open page
+        if (asked && PAGES.includes(asked)) { chooser.hidden = true; openPage(asked, 'ChalkBored'); return; }
         dropOpen();
         if (!auto.checked || !pinned || location.hash === '#pick') { showChooser(); return; }
         chooser.hidden = true;
