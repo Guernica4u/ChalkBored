@@ -239,6 +239,41 @@
   @media (max-width: 760px) { .hn-prof-body { grid-template-columns: 1fr; } .hn-prof-body .hn-prof-people { border-left: 0; border-top: 1px solid var(--edge); } }
   .hn-pick-open { justify-self: start; }
   .hn-pics { display: grid; gap: .45rem; }
+  /* Edit profile: sections on the left, a live preview on the right */
+  .hn-prof.editing { width: min(1040px, 100%); overflow: hidden; }
+  .hn-ed { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 48px); }
+  .hn-ed-bar { display: flex; align-items: center; gap: .6rem; padding: 14px 20px; border-bottom: 1px solid var(--edge); }
+  .hn-ed-bar h2 { margin: 0; margin-right: auto; font-size: 1.15rem; }
+  .hn-ed-bar .hn-prof-err { margin: 0; }
+  .hn-ed-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+  .hn-ed-form { min-height: 0; overflow-y: auto; padding: 4px 20px 24px; }
+  .hn-ed-side { min-height: 0; overflow-y: auto; padding: 16px 20px 24px; border-left: 1px solid var(--edge); }
+  .hn-ed-sec { padding: 16px 0; border-bottom: 1px solid var(--edge); }
+  .hn-ed-sec:last-child { border-bottom: 0; }
+  .hn-ed-sec > h3 { margin: 0 0 .7rem; font-size: .95rem; }
+  .hn-ed-sec .hn-field:first-of-type { margin-top: 0; }
+  .hn-ed-sub { margin: .8rem 0 .4rem; font-size: .8rem; font-weight: 700; color: var(--pencil); }
+  .hn-ed .hn-pic { border-radius: 50%; }
+  .hn-ed .hn-pic.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--card); }
+  .hn-banner-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .4rem; }
+  .hn-banner-tiles button { display: grid; gap: .3rem; padding: .3rem; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }
+  .hn-banner-tiles button.on { border-color: var(--ink); }
+  .hn-banner-tiles .hn-tile-art { position: relative; display: block; height: 34px; overflow: hidden; border-radius: 2px; }
+  .hn-prev-label { margin: 0 0 .5rem; font-size: .78rem; font-weight: 700; color: var(--pencil); }
+  .hn-prev { overflow: hidden; border: 1px solid var(--edge); border-radius: var(--r); background: var(--solid, var(--card)); }
+  .hn-prev .hn-prof-banner { height: 72px; }
+  .hn-prev .hn-prof-head { padding: 0 14px; gap: .7rem; }
+  .hn-prev .hn-av.big { width: 64px; height: 64px; margin-top: -32px; border-width: 3px; }
+  .hn-prev .hn-prof-name { font-size: 1.1rem; }
+  .hn-prev-body { display: grid; gap: .25rem; padding: 12px 14px 14px; margin-top: .8rem; border-top: 1px solid var(--edge); }
+  .hn-prev-body .hn-prof-sec:not(:first-child) { margin-top: .6rem; }
+  .hn-prev-body p { margin: 0; }
+  .hn-ed .hn-cp-grid { grid-template-columns: repeat(8, 18px); }
+  .hn-ed .hn-cp-grid button, .hn-ed .hn-cp-ready button { width: 18px; height: 18px; }
+  .hn-as-others .hn-prof-x { position: static; flex: none; }
+  .hn-prev-hint { margin: .6rem 0 0; font-size: .8rem; color: var(--pencil); }
+  .hn-as-others { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 10px 24px; background: var(--paper-2); border-bottom: 1px solid var(--edge); font-size: .88rem; color: var(--pencil); }
+  @media (max-width: 760px) { .hn-ed-body { grid-template-columns: 1fr; } .hn-ed-side { border-left: 0; border-top: 1px solid var(--edge); } .hn-ed { max-height: none; } }
   .hn-pic-row { display: flex; flex-wrap: wrap; gap: .3rem; }
   .hn-pic { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 2px solid transparent; border-radius: var(--r); color: #fff; cursor: pointer; }
   .hn-pic svg { width: 20px; height: 20px; }
@@ -262,14 +297,7 @@
   /* animated banners: light, and still in Fast mode (Fast mode stops every animation) */
   .hn-banner-a { position: relative; overflow: hidden; background: #0b0b0b; }
   .hn-banner-a canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .hn-banner-a.a2 { background: repeating-linear-gradient(90deg, #141414 0 14px, #1d1d1d 14px 28px); animation: hn-a2 4s linear infinite; }
-  @keyframes hn-a2 { to { background-position: 28px 0; } }
-  .hn-banner-a.a3 { background-color: #0d0d0d; background-image: radial-gradient(#5a5a5a 1px, transparent 1.4px); background-size: 14px 14px; animation: hn-a3 8s linear infinite; }
-  @keyframes hn-a3 { to { background-position: 14px 28px; } }
-  .hn-banner-a.a4::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: rgba(255, 255, 255, .55); animation: hn-a4 4s linear infinite; }
-  @keyframes hn-a4 { from { transform: translateX(-4px); } to { transform: translateX(900px); } }
-  .hn-banner-a.a4 { background-color: #101010; background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px); }
-  @media (prefers-reduced-motion: reduce) { .hn-banner-a, .hn-banner-a::after { animation: none !important; } }
+  .hn-banner-a > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hn-prof-plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .75rem; max-height: 260px; overflow-y: auto; }
   .hn-prof-person { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .35rem; background: none; border: 0; border-radius: var(--r); color: var(--ink); font: inherit; font-size: .88rem; text-align: left; cursor: pointer; }
   .hn-prof-person:hover, .hn-prof-person:focus-visible { background: var(--paper-2); outline: none; }
@@ -871,8 +899,8 @@
   }
 
   // ---- friends: who's online, and what they play or listen to if they chose to share ----
-  // Profile pictures are the same 14 shapes and 10 colours Chalk Chat draws.
-  const PFP = ["<path fill=\"currentColor\" d=\"M12.0 1.8 L14.59 8.44 L21.7 8.85 L16.18 13.36 L18.0 20.25 L12.0 16.4 L6.0 20.25 L7.82 13.36 L2.3 8.85 L9.41 8.44 Z\"/>", "<path fill=\"currentColor\" d=\"M12 2 L22 12 L12 22 L2 12 Z\"/>", "<path fill=\"currentColor\" d=\"M12 1 Q13 10 23 12 Q13 14 12 23 Q11 14 1 12 Q11 10 12 1 Z\"/>", "<path fill=\"currentColor\" d=\"M12.0 1.6 L14.45 7.76 L21.01 6.8 L16.9 12.0 L21.01 17.2 L14.45 16.24 L12.0 22.4 L9.55 16.24 L2.99 17.2 L7.1 12.0 L2.99 6.8 L9.55 7.76 Z\"/>", "<path fill=\"currentColor\" d=\"M12 2 L20.66 7 L20.66 17 L12 22 L3.34 17 L3.34 7 Z\"/>", "<path fill=\"currentColor\" d=\"M12 3 L21.6 20.4 L2.4 20.4 Z\"/>", "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"1\" fill=\"currentColor\"/>", "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\"/>", "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M12 1.5 L22.5 12 L12 22.5 L1.5 12 Z M12 7 L17 12 L12 17 L7 12 Z\"/>", "<path fill=\"currentColor\" d=\"M12 2.5 a4.3 4.3 0 0 1 3.1 7.3 a4.4 4.4 0 1 1 -3.1 7.4 a4.4 4.4 0 1 1 -3.1 -7.4 A4.3 4.3 0 0 1 12 2.5 Z M10.6 17.6 h2.8 l1.4 4.2 h-5.6 Z\"/>", "<path fill=\"currentColor\" d=\"M12 2 C9.4 7.4 3 10.6 3 14.6 A4.6 4.6 0 0 0 10.7 18.1 L9.2 22 h5.6 l-1.5 -3.9 A4.6 4.6 0 0 0 21 14.6 C21 10.6 14.6 7.4 12 2 Z\"/>", "<path fill=\"currentColor\" d=\"M12 21 C6 16.5 3 13.5 3 9.8 A4.9 4.9 0 0 1 12 7.1 A4.9 4.9 0 0 1 21 9.8 C21 13.5 18 16.5 12 21 Z\"/>", "<path fill=\"currentColor\" d=\"M10 6.4 L20 4.4 V14.6 a3.2 3.2 0 1 1 -2 -2.96 V8.1 L12 9.7 V16.6 a3.2 3.2 0 1 1 -2 -2.96 Z\"/>", "<path fill=\"currentColor\" d=\"M3 17.2 L14.1 6.1 l3.8 3.8 L6.8 21 H3 Z M15.6 4.6 l1.8 -1.8 3.8 3.8 -1.8 1.8 Z\"/>"];
+  // 14 pictures, drawn white on the picked color (Chalk Chat draws the same ones)
+  const PFP = ["<g fill=\"currentColor\"><circle cx=\"12\" cy=\"12\" r=\"7\"/></g>","<g fill=\"currentColor\"><rect x=\"5.5\" y=\"5.5\" width=\"13\" height=\"13\" rx=\"2.2\"/></g>","<g fill=\"currentColor\"><path d=\"M12 4.8c.5 0 .9.25 1.15.7l6.9 12.1c.5.9-.15 1.9-1.15 1.9H5.1c-1 0-1.65-1-1.15-1.9l6.9-12.1c.25-.45.65-.7 1.15-.7z\"/></g>","<g fill=\"currentColor\"><rect x=\"6.3\" y=\"6.3\" width=\"11.4\" height=\"11.4\" rx=\"1.8\" transform=\"rotate(45 12 12)\"/></g>","<g fill=\"currentColor\"><path d=\"M12 4.2l6.8 3.9v7.8L12 19.8l-6.8-3.9V8.1z\"/></g>","<g fill=\"currentColor\"><path stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linejoin=\"round\" d=\"M12.00 4.20 L14.17 9.81 L20.18 10.14 L15.52 13.94 L17.05 19.76 L12.00 16.50 L6.95 19.76 L8.48 13.94 L3.82 10.14 L9.83 9.81 Z\"/></g>","<g fill=\"currentColor\"><path d=\"M12 19.6c-.3 0-.6-.1-.8-.3C7.6 16.3 4.6 13.7 4.6 10.2A3.9 3.9 0 0 1 12 8.3a3.9 3.9 0 0 1 7.4 1.9c0 3.5-3 6.1-6.6 9.1-.2.2-.5.3-.8.3z\"/></g>","<g fill=\"currentColor\"><path d=\"M14.6 4.4a7.9 7.9 0 1 0 5 12.9A6.4 6.4 0 0 1 14.6 4.4z\"/></g>","<g fill=\"currentColor\"><circle cx=\"12\" cy=\"12\" r=\"3.8\"/><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" d=\"M12 3.4v1.8M12 18.8v1.8M3.4 12h1.8M18.8 12h1.8M5.9 5.9l1.3 1.3M16.8 16.8l1.3 1.3M5.9 18.1l1.3-1.3M16.8 7.2l1.3-1.3\"/></g>","<g fill=\"currentColor\"><path d=\"M18.8 5.2C10.6 4.9 5.4 8.6 5.4 14.6c0 1.5.4 2.8 1 3.8 1.3-3.6 4-6.4 7.9-8.2-3.1 2.2-5.2 5-6.1 8.7 1 .6 2.2.9 3.5.9 5.4 0 8.4-4.6 7.1-14.6z\"/></g>","<g fill=\"currentColor\"><path d=\"M13.4 3.6 6 13.1c-.4.5 0 1.2.6 1.2h4.3l-1.3 6c-.1.6.6.9 1 .4L18 11.2c.4-.5 0-1.2-.6-1.2h-4.3l1.3-6c.1-.6-.6-.9-1-.4z\"/></g>","<g fill=\"currentColor\"><path d=\"M12 3.8c.3 0 .5.1.7.3 1.6 1.9 5.9 7.2 5.9 10.4a6.6 6.6 0 0 1-13.2 0c0-3.2 4.3-8.5 5.9-10.4.2-.2.4-.3.7-.3z\"/></g>","<g fill=\"currentColor\"><path d=\"M18.3 4.3v10.4a2.7 2.7 0 1 1-1.8-2.55V8.5l-6 1.4v7.3a2.7 2.7 0 1 1-1.8-2.55V7.1c0-.45.3-.85.75-.95l7.75-1.8c.6-.15 1.1.3 1.1.95z\"/></g>","<g fill=\"currentColor\"><path d=\"M7.6 18.6a3.9 3.9 0 0 1-.5-7.75 5.3 5.3 0 0 1 10.1-1 4.4 4.4 0 0 1 .3 8.75z\"/></g>"];
   const PFP_COLORS = ['#4a5568', '#44614f', '#6b5a3c', '#6a4644', '#57496b', '#3f5a6b', '#3f625f', '#654558', '#505a70', '#4d5f47'];
   // a saved colour: an old number from a list, or six hex digits
   const colorOf = (v, list) => (/^[0-9a-f]{6}$/i.test(String(v)) ? '#' + String(v).toLowerCase() : /^[0-9]$/.test(String(v)) ? list[Number(v)] || list[0] : null);
@@ -889,7 +917,9 @@
   }
   const BANNERS = ['#2f4a3c', '#2f3f58', '#583332', '#3e3558', '#57482c', '#28494d', '#4c3250', '#3a3d42'];   // same as Chalk Chat
   // animated banners: a1 ones and zeros (like the 1.6 intro), a2 stripes, a3 dots, a4 scan line
-  const MOVING = [['a1', 'Ones and zeros'], ['a2', 'Stripes'], ['a3', 'Dots'], ['a4', 'Scan line']];
+  // picture banners: a1 ones and zeros (moving), a2 hills, a3 lines, a4 night sky (still)
+  const MOVING = [['a1', 'Ones and zeros'], ['a2', 'Hills'], ['a3', 'Lines'], ['a4', 'Night']];
+  const BANNER_ART = {"a2":"<svg viewBox=\"0 0 600 110\" preserveAspectRatio=\"xMidYMid slice\"><rect width=\"600\" height=\"110\" fill=\"#1c2430\"/><path fill=\"#283241\" d=\"M0 62C60 40 110 44 170 58S290 30 360 44 490 60 600 40V110H0Z\"/><path fill=\"#202937\" d=\"M0 82C80 62 150 70 230 80S380 60 460 70 560 84 600 74V110H0Z\"/><path fill=\"#161d27\" d=\"M0 98C90 86 170 92 260 98S430 86 520 94 580 100 600 96V110H0Z\"/></svg>","a3":"<svg viewBox=\"0 0 600 110\" preserveAspectRatio=\"xMidYMid slice\"><rect width=\"600\" height=\"110\" fill=\"#17191d\"/><g fill=\"none\" stroke=\"#2b2f36\" stroke-width=\"1.4\"><path d=\"M-10 8C90 -4 170 22 300 8S500 -6 610 10\"/><path d=\"M-10 22C90 10 170 36 300 22S500 8 610 24\"/><path d=\"M-10 36C90 24 170 50 300 36S500 22 610 38\"/><path d=\"M-10 50C90 38 170 64 300 50S500 36 610 52\"/><path d=\"M-10 64C90 52 170 78 300 64S500 50 610 66\"/><path d=\"M-10 78C90 66 170 92 300 78S500 64 610 80\"/><path d=\"M-10 92C90 80 170 106 300 92S500 78 610 94\"/><path d=\"M-10 106C90 94 170 120 300 106S500 92 610 108\"/></g></svg>","a4":"<svg viewBox=\"0 0 600 110\" preserveAspectRatio=\"xMidYMid slice\"><rect width=\"600\" height=\"110\" fill=\"#0f141e\"/><g fill=\"#cfd6e2\"><circle cx=\"40\" cy=\"22\" r=\"1.1\" opacity=\"0.45\"/><circle cx=\"92\" cy=\"58\" r=\"0.8\" opacity=\"0.65\"/><circle cx=\"130\" cy=\"16\" r=\"0.9\" opacity=\"0.85\"/><circle cx=\"171\" cy=\"40\" r=\"1.3\" opacity=\"0.45\"/><circle cx=\"214\" cy=\"74\" r=\"0.7\" opacity=\"0.65\"/><circle cx=\"248\" cy=\"26\" r=\"1\" opacity=\"0.85\"/><circle cx=\"300\" cy=\"52\" r=\"0.8\" opacity=\"0.45\"/><circle cx=\"333\" cy=\"14\" r=\"1.2\" opacity=\"0.65\"/><circle cx=\"376\" cy=\"64\" r=\"0.9\" opacity=\"0.85\"/><circle cx=\"402\" cy=\"32\" r=\"0.7\" opacity=\"0.45\"/><circle cx=\"455\" cy=\"20\" r=\"1.1\" opacity=\"0.65\"/><circle cx=\"489\" cy=\"57\" r=\"0.8\" opacity=\"0.85\"/><circle cx=\"523\" cy=\"36\" r=\"1\" opacity=\"0.45\"/><circle cx=\"566\" cy=\"18\" r=\"0.7\" opacity=\"0.65\"/><circle cx=\"585\" cy=\"70\" r=\"1.2\" opacity=\"0.85\"/><circle cx=\"70\" cy=\"84\" r=\"0.7\" opacity=\"0.45\"/><circle cx=\"262\" cy=\"92\" r=\"0.9\" opacity=\"0.65\"/><circle cx=\"440\" cy=\"88\" r=\"0.7\" opacity=\"0.85\"/></g><path fill=\"#d9dee8\" d=\"M520 22a14 14 0 1 0 12 22 11 11 0 0 1-12-22z\"/></svg>"};
   const stillNow = () => document.documentElement.classList.contains('fast') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   function paintBanner(box, v, id) {
     box.replaceChildren();
@@ -899,6 +929,7 @@
     if (!anim) { box.style.background = colorOf(v, BANNERS) || BANNERS[hashOf(id) % BANNERS.length]; return; }
     box.classList.add('hn-banner-a', anim);
     if (anim === 'a1') bitsCanvas(box);
+    else box.innerHTML = BANNER_ART[anim];
   }
   // ones and zeros drifting up, about 15 frames a second; one still frame in Fast mode
   function bitsCanvas(box) {
@@ -1096,7 +1127,7 @@
   }
   // the profile: banner, then name and what they're doing beside the picture,
   // then about on the left and the favorite activity on the right
-  function paintProfile(card, p, own, live) {
+  function paintProfile(card, p, own, live, asOthers) {
     card.classList.remove('editing');
     const banner = el('div', 'hn-prof-banner');
     paintBanner(banner, p.banner, p.id);
@@ -1115,10 +1146,13 @@
     paintRoles(who, p.id);
     const actions = el('div', 'hn-prof-actions');
     if (own) {
+      const view = el('button', 'hn-btn ghost', 'View as others');
+      view.type = 'button';
+      view.addEventListener('click', () => paintProfile(card, p, false, null, true));
       const edit = el('button', 'hn-btn', 'Edit profile');
       edit.type = 'button';
       edit.addEventListener('click', () => paintEdit(card, p));
-      actions.append(edit);
+      actions.append(view, edit);
     }
     if (!own && live && live.doing === 'play' && byPath(live.item)) {
       const go = el('button', 'hn-btn', 'Play too');
@@ -1153,6 +1187,15 @@
       col.append(head, main);
       body.append(col, peopleList());
       card.replaceChildren(banner, closeButton(), body);
+    } else if (asOthers) {
+      const bar = el('div', 'hn-as-others');
+      const back = el('button', 'hn-btn ghost', 'Back to my profile');
+      back.type = 'button';
+      back.addEventListener('click', () => paintProfile(card, me.profile || p, true));
+      const acts = el('div', 'hn-prof-actions');
+      acts.append(back, closeButton());
+      bar.append(el('span', '', 'This is how other people see your profile.'), acts);
+      card.replaceChildren(bar, banner, head, main);
     } else card.replaceChildren(banner, closeButton(), head, main);
     card.querySelector('.hn-prof-x').focus();
   }
@@ -1180,13 +1223,16 @@
     }).catch(() => list.replaceChildren(el('p', 'hn-muted', 'Couldn’t load the list.')));
     return wrap;
   }
-  // every field is optional: Save works with nothing filled in
+  // Edit profile: About you, Favorite game, Picture, Banner and Ring on the left; on the right, a live
+  // preview of how other people see it. Every field is optional: Save works with nothing filled in.
   function paintEdit(card, p) {
     card.classList.add('editing');
-    const form = el('form', 'hn-prof-edit');
-    const title = el('h2', 'hn-prof-name', 'Edit profile');
-    title.id = 'hn-prof-name';
+    card.classList.remove('with-people');
+    const form = el('form', 'hn-ed');
     const field = (labelText, input) => { const l = el('label', 'hn-field', labelText); l.append(input); return l; };
+    const section = (name) => { const sec = el('section', 'hn-ed-sec'); sec.append(el('h3', '', name)); return sec; };
+
+    // ---- about you ----
     const status = el('input');
     status.type = 'text';
     status.maxLength = 60;
@@ -1198,29 +1244,36 @@
     bio.value = p.bio || '';
     bio.placeholder = 'A line about you';
     const bioCount = el('span', 'hn-count');
-    const countBio = () => { bioCount.textContent = bio.value.length + ' / 140'; };
-    bio.addEventListener('input', countBio);
-    countBio();
     const bioField = field('About', bio);
     bioField.append(bioCount);
-    // favorite activity: search the activity list (names are drawn as pictures, like everywhere else)
+    const aboutSec = section('About you');
+    aboutSec.append(field('Status', status), bioField);
+
+    // ---- favorite game ----
     let chosen = p.fav_game && byPath(p.fav_game) ? p.fav_game : null;
     const pickedRow = el('div', 'hn-pick-now');
     const search = el('input');
     search.type = 'search';
-    search.placeholder = 'Search activities';
-    search.setAttribute('aria-label', 'Search for your favorite activity');
+    search.placeholder = 'Search games';
+    search.setAttribute('aria-label', 'Search for your favorite game');
     const results = el('div', 'hn-acts');
+    const pickBtn = el('button', 'hn-btn ghost hn-pick-open', 'Pick a favorite game');
+    pickBtn.type = 'button';
+    search.hidden = true;
+    results.hidden = true;
     function paintChosen() {
       const item = chosen && byPath(chosen);
       pickedRow.replaceChildren();
-      if (!item) { pickedRow.append(el('span', 'hn-muted', 'None picked')); return; }
-      const n = el('span', 'hn-row-name');
-      n.append(nameOf(item, 1));
-      const clear = el('button', 'hn-tiny ghost', 'Clear');
-      clear.type = 'button';
-      clear.addEventListener('click', () => { chosen = null; paintChosen(); });
-      pickedRow.append(cover(item, 'hn-row-art'), n, clear);
+      if (!item) pickedRow.append(el('span', 'hn-muted', 'None picked'));
+      else {
+        const n = el('span', 'hn-row-name');
+        n.append(nameOf(item, 1));
+        const clear = el('button', 'hn-tiny ghost', 'Clear');
+        clear.type = 'button';
+        clear.addEventListener('click', () => { chosen = null; paintChosen(); });
+        pickedRow.append(cover(item, 'hn-row-art'), n, clear);
+      }
+      preview();
     }
     function paintResults() {
       const q = search.value.trim().toLowerCase();
@@ -1238,25 +1291,18 @@
       if (!hits.length) results.append(el('p', 'hn-muted', 'Nothing matches.'));
     }
     search.addEventListener('input', paintResults);
-    paintChosen();
-    // the list of games shows only after Pick a favorite game
-    const pickBtn = el('button', 'hn-btn ghost hn-pick-open', 'Pick a favorite game');
-    pickBtn.type = 'button';
-    search.hidden = true;
-    results.hidden = true;
     pickBtn.addEventListener('click', () => {
       const show = search.hidden;
       search.hidden = results.hidden = !show;
       pickBtn.textContent = show ? 'Hide the list' : 'Pick a favorite game';
       if (show) { paintResults(); search.focus(); }
     });
-    const actBox = el('div', 'hn-field');
-    actBox.append(el('span', '', 'Favorite game'), pickedRow, pickBtn, search, results);
-    // picture: one of the shapes, in any colour
+    const gameSec = section('Favorite game');
+    gameSec.append(pickedRow, pickBtn, search, results);
+
+    // ---- picture ----
     const nowPic = /^([0-9]|1[0-3])\.([0-9]|[0-9a-f]{6})$/i.exec(String(p.avatar || ''));
     let picShape = nowPic ? Number(nowPic[1]) : null, picColor = nowPic ? colorOf(nowPic[2], PFP_COLORS) : null;
-    const picFs = el('fieldset', 'hn-pics');
-    picFs.append(el('legend', '', 'Picture'));
     const shapes = el('div', 'hn-pic-row');
     function paintPics() {
       const color = picColor || PFP_COLORS[0];
@@ -1265,44 +1311,45 @@
         b.type = 'button';
         b.style.background = color;
         b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>';
-        b.setAttribute('aria-label', 'Shape ' + (i + 1));
+        b.setAttribute('aria-label', 'Picture ' + (i + 1));
         b.setAttribute('aria-pressed', String(i === picShape));
-        b.addEventListener('click', () => { picShape = i; if (!picColor) picColor = PFP_COLORS[0]; paintPics(); });
+        b.addEventListener('click', () => { picShape = i; if (!picColor) picColor = PFP_COLORS[0]; paintPics(); preview(); });
         return b;
       }));
     }
     paintPics();
-    picFs.append(shapes, colorPicker('Picture color', picColor || PFP_COLORS[0], (c) => { picColor = c; if (picShape == null) picShape = 0; paintPics(); }));
-    // banner: any colour, or one of the moving ones
+    const picSec = section('Picture');
+    picSec.append(shapes, el('p', 'hn-ed-sub', 'Color'), colorPicker('Picture color', picColor || PFP_COLORS[0], (c) => { picColor = c; if (picShape == null) picShape = 0; paintPics(); preview(); }));
+
+    // ---- banner ----
     let bannerPick = p.banner != null && p.banner !== '' ? String(p.banner) : null;
-    const bannerFs = el('fieldset', 'hn-pics');
-    bannerFs.append(el('legend', '', 'Banner'));
-    const kinds = el('div', 'hn-choice');
+    const isArt = () => /^a[1-4]$/.test(String(bannerPick));
+    const plainColor = () => colorOf(bannerPick, BANNERS) || BANNERS[hashOf(p.id) % BANNERS.length];
+    let lastColor = plainColor();
+    const tiles = el('div', 'hn-banner-tiles');
     const bannerColorBox = el('div');
-    const isMoving = () => /^a[1-4]$/.test(String(bannerPick));
-    function paintKinds() {
-      kinds.replaceChildren(...[['color', 'Color'], ...MOVING].map(([v, name]) => {
-        const b = el('button', (v === 'color' ? !isMoving() : bannerPick === v) ? 'on' : '');
+    function paintTiles() {
+      tiles.replaceChildren(...[['color', 'Plain color'], ...MOVING].map(([v, name]) => {
+        const on = v === 'color' ? !isArt() : bannerPick === v;
+        const b = el('button', on ? 'on' : '');
         b.type = 'button';
-        if (v !== 'color') { const art = el('span', 'hn-choice-art'); paintBanner(art, v, ''); b.append(art); }
-        b.append(name);
-        b.setAttribute('aria-pressed', String(b.classList.contains('on')));
-        b.addEventListener('click', () => {
-          bannerPick = v === 'color' ? hex6(colorOf(bannerPick, BANNERS) || BANNERS[hashOf(p.id) % BANNERS.length]) : v;
-          paintKinds();
-        });
+        const art = el('span', 'hn-tile-art');
+        if (v === 'color') art.style.background = lastColor; else paintBanner(art, v, '');
+        b.append(art, el('span', '', name));
+        b.setAttribute('aria-pressed', String(on));
+        b.addEventListener('click', () => { bannerPick = v === 'color' ? hex6(lastColor) : v; paintTiles(); preview(); });
         return b;
       }));
-      bannerColorBox.hidden = isMoving();
+      bannerColorBox.hidden = isArt();
     }
-    bannerColorBox.append(colorPicker('Banner color', colorOf(bannerPick, BANNERS) || BANNERS[hashOf(p.id) % BANNERS.length], (c) => { bannerPick = hex6(c); paintKinds(); }));
-    paintKinds();
-    bannerFs.append(kinds, bannerColorBox);
-    // ring around the picture
+    bannerColorBox.append(el('p', 'hn-ed-sub', 'Color'), colorPicker('Banner color', lastColor, (c) => { lastColor = c; bannerPick = hex6(c); paintTiles(); preview(); }));
+    paintTiles();
+    const bannerSec = section('Banner');
+    bannerSec.append(tiles, bannerColorBox);
+
+    // ---- ring ----
     const ringNow = parseRing(p.accent);
     let ringStyle = ringNow ? ringNow.style : '', ringColor = ringNow ? ringNow.color : '#f2f2f2';
-    const ringFs = el('fieldset', 'hn-pics');
-    ringFs.append(el('legend', '', 'Ring'));
     const ringKinds = el('div', 'hn-choice');
     const ringColorBox = el('div');
     function paintRings() {
@@ -1310,42 +1357,80 @@
         const b = el('button', v === ringStyle ? 'on' : '', name);
         b.type = 'button';
         b.setAttribute('aria-pressed', String(v === ringStyle));
-        b.addEventListener('click', () => { ringStyle = v; paintRings(); });
+        b.addEventListener('click', () => { ringStyle = v; paintRings(); preview(); });
         return b;
       }));
       ringColorBox.hidden = !ringStyle;
     }
-    ringColorBox.append(colorPicker('Ring color', ringColor, (c) => { ringColor = c; }));
+    ringColorBox.append(el('p', 'hn-ed-sub', 'Color'), colorPicker('Ring color', ringColor, (c) => { ringColor = c; preview(); }));
     paintRings();
-    ringFs.append(ringKinds, ringColorBox);
-    const note = el('p', 'hn-muted hn-prof-note', 'What other people can see (online, playing, listening) is in Settings > Profile.');
+    const ringSec = section('Ring');
+    ringSec.append(ringKinds, ringColorBox);
+
+    // ---- live preview: what other people see ----
+    const prev = el('div', 'hn-prev');
+    const avatarNow = () => (picShape != null ? picShape + '.' + hex6(picColor || PFP_COLORS[0]) : (p.avatar || null));
+    const ringNowVal = () => (ringStyle ? ringStyle + '.' + hex6(ringColor) : '');
+    function preview() {
+      const banner = el('div', 'hn-prof-banner');
+      paintBanner(banner, bannerPick, p.id);
+      const pic = friendPic(p.id, avatarNow());
+      pic.classList.add('big');
+      pic.querySelector('i').remove();
+      paintRing(pic, ringNowVal());
+      const who = el('div', 'hn-prof-who');
+      who.append(el('p', 'hn-prof-name', p.username));
+      const head = el('div', 'hn-prof-head');
+      head.append(pic, who);
+      const body = el('div', 'hn-prev-body');
+      body.append(el('p', 'hn-prof-sec', 'Status'), el('p', status.value.trim() ? 'hn-prof-status' : 'hn-muted', status.value.trim() || 'No status yet.'));
+      body.append(el('p', 'hn-prof-sec', 'About'), el('p', bio.value.trim() ? 'hn-prof-bio' : 'hn-muted', bio.value.trim() || 'Nothing here yet.'));
+      body.append(el('p', 'hn-prof-sec', 'Favorite game'));
+      const item = chosen && byPath(chosen);
+      if (item) { const n = el('p', 'hn-row-name'); n.append(nameOf(item, 1)); body.append(n); } else body.append(el('p', 'hn-muted', 'None picked.'));
+      prev.replaceChildren(banner, head, body);
+    }
+    status.addEventListener('input', preview);
+    bio.addEventListener('input', () => { bioCount.textContent = bio.value.length + ' / 140'; preview(); });
+    bioCount.textContent = bio.value.length + ' / 140';
+    paintChosen();
+    const side = el('aside', 'hn-ed-side');
+    side.append(el('p', 'hn-prev-label', 'Preview'), prev, el('p', 'hn-prev-hint', 'Who can see you online and what you play is in Settings > Profile.'));
+
+    // ---- top bar: title, View my profile, Cancel, Save ----
+    const bar = el('div', 'hn-ed-bar');
+    const title = el('h2', '', 'Edit profile');
+    title.id = 'hn-prof-name';
     const err = el('p', 'hn-prof-err');
     err.setAttribute('role', 'status');
-    const save = el('button', 'hn-btn', 'Save');
-    save.type = 'submit';
+    const viewBtn = el('button', 'hn-btn ghost', 'View my profile');
+    viewBtn.type = 'button';
+    viewBtn.title = 'Your saved profile, the way other people see it';
+    viewBtn.addEventListener('click', () => paintProfile(card, me.profile || p, false, null, true));
     const cancel = el('button', 'hn-btn ghost', 'Cancel');
     cancel.type = 'button';
     cancel.addEventListener('click', () => paintProfile(card, me.profile || p, true));
-    const actions = el('div', 'hn-prof-actions');
-    actions.append(err, cancel, save);
-    const left = el('div', 'hn-prof-col');
-    left.append(field('Status', status), bioField, actBox);
-    const right = el('div', 'hn-prof-col');
-    right.append(picFs, bannerFs, ringFs);
-    const cols = el('div', 'hn-prof-cols');
-    cols.append(left, right);
-    form.append(title, cols, note, actions);
+    const save = el('button', 'hn-btn', 'Save');
+    save.type = 'submit';
+    const x = closeButton();
+    x.style.position = 'static';
+    bar.append(title, err, viewBtn, cancel, save, x);
+    const formCol = el('div', 'hn-ed-form');
+    formCol.append(aboutSec, gameSec, picSec, bannerSec, ringSec);
+    const body = el('div', 'hn-ed-body');
+    body.append(formCol, side);
+    form.append(bar, body);
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       save.disabled = true;
       err.textContent = '';
-      const ringVal = ringStyle ? ringStyle + '.' + hex6(ringColor) : '';
       try {
         const db = await loadOnline();
-        const { data: why, error } = await db.rpc('save_profile_more', { p_status: status.value, p_fav_game: chosen || '', p_accent: ringVal });
+        const { data: why, error } = await db.rpc('save_profile_more', { p_status: status.value, p_fav_game: chosen || '', p_accent: ringNowVal() });
         if (error || why) { err.textContent = error ? 'Couldn’t save. Try again.' : why; save.disabled = false; return; }
         // the about line, picture and banner are saved together
-        const avatar = picShape != null ? picShape + '.' + hex6(picColor || PFP_COLORS[0]) : (p.avatar || null);
+        const avatar = avatarNow();
         const bannerVal = bannerPick != null ? String(bannerPick) : (p.banner || null);
         if (bio.value.trim() !== (p.bio || '') || avatar !== (p.avatar || null) || bannerVal !== (p.banner || null)) {
           const { data: bioWhy, error: bioErr } = await db.rpc('save_profile', { p_avatar: avatar, p_bio: bio.value, p_banner: bannerVal });
@@ -1354,13 +1439,13 @@
         await loadMe(true);
         paintMeButton();
         paintProfile(card, me.profile, true);
-      } catch (x) {
+      } catch (x2) {
         err.textContent = 'Couldn’t save. Try again.';
         save.disabled = false;
       }
     });
     card.setAttribute('aria-labelledby', title.id);
-    card.replaceChildren(closeButton(), form);
+    card.replaceChildren(form);
     status.focus();
   }
   {
