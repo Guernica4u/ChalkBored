@@ -2358,8 +2358,10 @@
     // ---- patch notes: once per version, then behind the version number ----
     const notesEl = $('notes');
     $('hello-updated').addEventListener('click', () => { notesEl.hidden = false; });
-    $('updated-ver').textContent = 'v' + VERSION;
-    $('ver').textContent = 'v' + VERSION;
+    // the corner label shows x.y only: a patch number (x.y.z) appears just in its intro and notes
+    const LABEL = VERSION.split('.').slice(0, 2).join('.');
+    $('updated-ver').textContent = 'v' + LABEL;
+    $('ver').textContent = 'v' + LABEL;
     // someone who saw a later number (say 1.6.1, before it was pulled) has seen this one too
     const seenUpTo = (v) => { if (!v) return false; const a = String(v).split('.').map(Number), b = VERSION.split('.').map(Number); for (let k = 0; k < 3; k++) { if ((a[k] || 0) !== (b[k] || 0)) return (a[k] || 0) > (b[k] || 0); } return true; };
     const releaseName = (v) => (v.split('.').length > 2 ? 'Patch ' : 'ChalkBored ') + v;

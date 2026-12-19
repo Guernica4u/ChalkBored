@@ -230,6 +230,8 @@
       if (data && data[0]) show(data[0]);
       db.channel('announcements')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, ({ new: a }) => { window.dispatchEvent(new CustomEvent('chalk-announce', { detail: a })); if (a.important) window.dispatchEvent(new CustomEvent('chalk-important', { detail: a })); else if (!a.home) show(a); })   // important.js shows those
+        // a new /important deletes the old one (and a deleted message takes its row with it)
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'announcements' }, ({ old: a }) => { window.dispatchEvent(new CustomEvent('chalk-announce-gone', { detail: a || {} })); })
         .subscribe();
     } catch (e) {}
   }

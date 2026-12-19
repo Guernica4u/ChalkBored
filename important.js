@@ -1,4 +1,4 @@
-// Important announcements (/important-announcement in Chalk Chat): shown in the center of
+// The current announcement (/important in Chalk Chat; only one exists at a time): shown in the center of
 // the screen in Study Hall, and the button only works after 5 seconds. Each person sees
 // one once: signed in, the database remembers; signed out, this browser does.
 // Uses the page's loadOnline() and box styles. New ones arrive through notify.js.
@@ -91,18 +91,20 @@
     });
   }
 
-  window.addEventListener('chalk-important', (e) => { queue.push(e.detail); if (db) next(); });
+  // a new one replaces whatever was still waiting; a deleted one is dropped
+  window.addEventListener('chalk-important', (e) => { queue.splice(0, queue.length, e.detail); if (db) next(); });
+  window.addEventListener('chalk-announce-gone', (e) => { const id = e.detail && e.detail.id; const k = queue.findIndex((q) => q.id === id); if (k >= 0) queue.splice(k, 1); });
   (async () => {
     try {
       const client = await loadOnline();
       const { data: s } = await client.auth.getSession();
       user = (s.session && s.session.user) || null;
       const since = new Date(Date.now() - DAYS * 864e5).toISOString();
-      const { data } = await client.from('announcements').select('id, message_id, body, author').eq('important', true).gt('created_at', since).order('id', { ascending: false }).limit(3);
+      const { data } = await client.from('announcements').select('id, message_id, body, author').eq('important', true).gt('created_at', since).order('id', { ascending: false }).limit(1);
       db = client;
       const waiting = queue.splice(0);
       queue.push(...(data || []).reverse());
-      waiting.forEach((a) => { if (!queue.some((q) => q.id === a.id)) queue.push(a); });
+      if (waiting.length) queue.splice(0, queue.length, waiting[waiting.length - 1]);
       next();
     } catch (e) {}
   })();

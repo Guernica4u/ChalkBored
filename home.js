@@ -66,7 +66,7 @@
   }
 
   // ---- settings: new people get the new Home; anyone can switch in Settings or setup ----
-  const SECTIONS = { featured: 'Recently added', recent: 'Activity list', music: 'Chalk Music', vote: 'Vote', announce: 'Announcements', friends: 'Friends', notes: 'Notes and to do' };
+  const SECTIONS = { featured: 'Recently added', recent: 'Activity list', music: 'Chalk Music', vote: 'Vote', announce: 'Announcement', friends: 'Friends', notes: 'Notes and to do' };
   if (settings.homeLook !== 'new' && settings.homeLook !== 'classic') settings.homeLook = 'new';
   if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'vote', 'announce', 'friends', 'music'];
   // people who set up Home before these existed get them once (they can remove them)
@@ -1496,36 +1496,43 @@
     secs.friends.load = start;
   }
 
-  // ---- announcements: messages a mod marked with /important (home) and /important-announcement posts ----
+  // ---- announcement: the one current /important from Chalk Chat (a new one replaces it) ----
   {
     const panel = el('section', 'hn-panel');
     const list = el('ul', 'hn-ann');
-    panel.append(el('p', 'hn-label', 'Announcements'), list);
+    panel.append(el('p', 'hn-label', 'Announcement'), list);
     let items = [], loaded = false;
     function draw() {
-      if (!items.length) { list.replaceChildren(el('li', 'hn-muted', loaded ? 'No announcements yet.' : 'Loading…')); return; }
-      list.replaceChildren(...items.slice(0, 3).map((a) => {
+      if (!items.length) { list.replaceChildren(el('li', 'hn-muted', loaded ? 'No announcement right now.' : 'Loading…')); return; }
+      list.replaceChildren(...items.slice(0, 1).map((a) => {
         const li = el('li');
         const when = a.created_at ? new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
         li.append(el('p', '', a.body || ''), el('small', '', [a.author ? 'From ' + a.author : '', when].filter(Boolean).join(' · ')));
         return li;
       }));
     }
-    async function load() {
-      if (loaded) return;
+    async function load(again) {
+      if (loaded && !again) return;
       try {
         const db = await loadOnline();
-        const { data } = await db.from('announcements').select('id, body, author, created_at').or('home.eq.true,important.eq.true').order('id', { ascending: false }).limit(3);
-        items = data || [];
+        const { data, error } = await db.from('announcements').select('id, body, author, created_at').eq('important', true).order('id', { ascending: false }).limit(1);
+        if (!error) items = data || [];
       } catch (e) {}
       loaded = true;
       draw();
     }
     window.addEventListener('chalk-announce', (e) => {
       const a = e.detail;
-      if (!a || !(a.home || a.important) || items.some((x) => x.id === a.id)) return;
-      items.unshift(Object.assign({ created_at: new Date().toISOString() }, a));
+      if (!a || !a.important) return;
+      items = [Object.assign({ created_at: new Date().toISOString() }, a)];
       draw();
+    });
+    window.addEventListener('chalk-announce-gone', (e) => {
+      const a = e.detail || {};
+      if (!items.length || (a.id != null && a.id !== items[0].id)) return;
+      items = [];
+      draw();
+      load(true);   // look again: there may be a newer one, or none
     });
     draw();
     section('announce', panel);
