@@ -13,7 +13,7 @@ if (!/^https?:/.test(target)) {
 const b = await chromium.launch(); let failed = 0;
 const check = (n, ok, x) => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
 const LOOK = { classroom: ['Home - Classroom', 'classroom'], docs: ['Untitled document - Google Docs', '/look/tabs/docs.ico'], drive: ['Home - Google Drive', 'drive'], google: ['Google', 'googleg'], schoology: ['Home | Schoology', '/look/tabs/schoology.ico'], canvas: ['Dashboard', 'canvas.instructure.com'], clever: ['Clever | Portal', 'clever.com'], classlink: ['ClassLink LaunchPad', 'classlink.com'] };
-const base = { setupDone: true, setupVersion: '1.5.5', cloakAsked: true, cloakDefaults: true, gamesSetup: true, shell: 'os', basic: 'mono', wallpaper: 'none', openTwoWays: true, noNewTabs: false, askCloak: false, disguise: 'classroom', cloakMode: 'classroom' };
+const base = { setupDone: true, setupVersion: '1.6', cloakAsked: true, cloakDefaults: true, gamesSetup: true, shell: 'os', basic: 'mono', wallpaper: 'none', openTwoWays: true, noNewTabs: false, askCloak: false, disguise: 'classroom', cloakMode: 'classroom' };
 async function visit(over, { page = '/algebra.html', stop = false, real = false } = {}) {
   const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
   if (!real) await ctx.route(/(workers\.dev|chalkbored\.win)\/LESSONS/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>activity</title><h1 id="activity">activity</h1>' }));
@@ -22,7 +22,8 @@ async function visit(over, { page = '/algebra.html', stop = false, real = false 
     try { localStorage; } catch (e) { return; }
     if (top !== self) return;
     if (stop) window.open = () => null;
-    if (s && !localStorage.getItem('vault-settings')) { localStorage.setItem('vault-settings', JSON.stringify(s)); localStorage.setItem('vault-seen-notes', '1.5.5'); }
+    if (s && !localStorage.getItem('vault-settings')) { localStorage.setItem('vault-settings', JSON.stringify(s)); localStorage.setItem('vault-seen-notes', '1.6.1'); }
+    localStorage.setItem('cb-intro-seen', '1.6.1');  // the version intro plays once, for a first visit too
   }, [over && Object.assign({}, base, over), stop]);
   const p = await ctx.newPage(); p.errs = []; p.dialogs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
