@@ -34,7 +34,7 @@
   }
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text || ''; return e; };
-  const busy = () => ['setup', 'acts-setup'].some((id) => { const e = document.getElementById(id); return e && !e.hidden; });   // first-time setup goes first
+  const busy = () => ['setup', 'acts-setup', 'milestone', 'notes'].some((id) => { const e = document.getElementById(id); return e && !e.hidden; });   // first-time setup goes first
   async function next() {
     if (open || !queue.length) return;
     open = true;

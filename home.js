@@ -68,11 +68,16 @@
   // ---- settings: new people get the new Home; anyone can switch in Settings or setup ----
   const SECTIONS = { featured: 'Recently added', recent: 'Activity list', music: 'Chalk Music', vote: 'Vote', announce: 'Announcements', friends: 'Friends', notes: 'Notes and to do' };
   if (settings.homeLook !== 'new' && settings.homeLook !== 'classic') settings.homeLook = 'new';
-  if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'music', 'vote', 'friends', 'announce'];
+  if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'vote', 'announce', 'friends', 'music'];
   // people who set up Home before these existed get them once (they can remove them)
   if (!settings.homeFriendsBack) { settings.homeFriendsBack = true; if (!settings.homeOrder.includes('friends')) settings.homeOrder.splice(Math.max(0, settings.homeOrder.indexOf('announce')), 0, 'friends'); }
   if (!settings.homeAnnounceAdded) { settings.homeAnnounceAdded = true; if (!settings.homeOrder.includes('announce')) settings.homeOrder.push('announce'); }
   settings.homeOrder = settings.homeOrder.filter((k, i, a) => SECTIONS[k] && a.indexOf(k) === i);
+  // 1.6: Chalk Music moves to the end of the old default order (a changed order stays as it is)
+  if (!settings.homeMusicLast) {
+    settings.homeMusicLast = true;
+    if (settings.homeOrder.join() === 'featured,recent,music,vote,friends,announce') settings.homeOrder = ['featured', 'recent', 'vote', 'announce', 'friends', 'music'];
+  }
   saveSettings();
 
   const css = document.createElement('style');
