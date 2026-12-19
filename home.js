@@ -1642,35 +1642,28 @@
   // ---- Settings > Profile: what everyone can see (on unless turned off) ----
   const shareGroup = el('div', 'group');
   shareGroup.id = 'profile-group';
-  shareGroup.append(el('h2', '', 'Profile'), el('p', '', 'What other people can see. These are public: anyone signed in can see them on your profile.'));
-  const shareSwitches = {};
-  [['online', 'When I’m online', 'Shows you as online to everyone.'], ['play', 'What I’m playing', 'Also counts you in “playing” and “watching” on Home.'], ['listen', 'What I’m listening to', 'Also counts you in “listening” on Home.']].forEach(([key, title, about]) => {
-    const row = el('div', 'setting');
-    const text = el('div');
-    text.append(el('h3', '', title), el('p', '', about));
-    const sw = el('button', 'switch');
-    sw.type = 'button';
-    sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-label', title);
-    sw.addEventListener('click', async () => {
-      const on = (k) => shareSwitches[k].getAttribute('aria-checked') === 'true';
-      sw.setAttribute('aria-checked', String(!on(key)));
-      await setSharing(on('play'), on('listen'), me.profile ? on('online') : undefined);
-      paintShare();
-    });
-    shareSwitches[key] = sw;
-    row.append(text, sw);
-    shareGroup.append(row);
+  shareGroup.append(el('h2', '', 'Profile'), el('p', '', 'What other people can see on your profile and on Home.'));
+  const shareRow = el('div', 'setting');
+  const shareText = el('div');
+  shareText.append(el('h3', '', 'Share activity'), el('p', '', 'Shows when you’re online and what you play, watch and listen to. Off: you look offline and aren’t counted on Home.'));
+  const shareSw = el('button', 'switch');
+  shareSw.type = 'button';
+  shareSw.setAttribute('role', 'switch');
+  shareSw.setAttribute('aria-label', 'Share activity');
+  const sharingAll = () => sharing('play') || sharing('listen') || (!!me.profile && me.profile.share_online !== false);
+  shareSw.addEventListener('click', async () => {
+    const on = !sharingAll();
+    shareSw.setAttribute('aria-checked', String(on));
+    await setSharing(on, on, me.profile ? on : undefined);
+    paintShare();
   });
+  shareRow.append(shareText, shareSw);
   const shareNote = el('p', 'hn-muted');
   shareNote.style.cssText = 'margin: 0; padding: 0 0 0.9rem; font-size: 0.85rem;';
-  shareGroup.append(shareNote);
+  shareGroup.append(shareRow, shareNote);
   function paintShare() {
-    shareSwitches.online.setAttribute('aria-checked', String(!!me.profile && me.profile.share_online !== false));
-    shareSwitches.online.disabled = !me.profile;
-    shareSwitches.play.setAttribute('aria-checked', String(sharing('play')));
-    shareSwitches.listen.setAttribute('aria-checked', String(sharing('listen')));
-    shareNote.textContent = me.profile ? '' : 'Signed out, these are kept in this browser. Sign in to Chalk Chat to choose who sees you online.';
+    shareSw.setAttribute('aria-checked', String(sharingAll()));
+    shareNote.textContent = me.profile ? '' : 'Signed out, this is kept in this browser.';
   }
   $('ui-group').after(shareGroup);
   paintShare();
