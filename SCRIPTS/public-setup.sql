@@ -749,8 +749,8 @@ declare v_avatar text := nullif(btrim(coalesce(p_avatar, '')), ''); v_bio text :
 begin
   if auth.uid() is null then return 'Sign in first.'; end if;
   if is_banned() then return 'Your account is banned.'; end if;
-  if v_avatar is not null and v_avatar !~ '^([0-9]|1[0-9])\.[0-9]$' then return 'Pick one of the pictures.'; end if;
-  if v_banner is not null and v_banner !~ '^[0-7]$' then return 'Pick one of the banners.'; end if;
+  if v_avatar is not null and v_avatar !~ '^([0-9]|1[0-9])\.([0-9]|[0-9a-f]{6})$' then return 'Pick one of the pictures.'; end if;
+  if v_banner is not null and v_banner !~ '^([0-7]|[0-9a-f]{6}|a[1-4])$' then return 'Pick one of the banners.'; end if;
   if v_bio is not null and char_length(v_bio) > 140 then return 'Keep your about line under 140 characters.'; end if;
   if v_bio is not null and (has_blocked_word(v_bio) or has_link(v_bio)) then return 'That about line isn''t allowed.'; end if;
   update profiles set avatar = v_avatar, bio = v_bio, banner = coalesce(v_banner, banner) where id = auth.uid();
@@ -2092,7 +2092,7 @@ begin
   if v_status is not null and char_length(v_status) > 60 then return 'Keep your status under 60 characters.'; end if;
   if v_status is not null and (has_blocked_word(v_status) or has_link(v_status)) then return 'That status isn''t allowed.'; end if;
   if v_game is not null and not is_activity_path(v_game) then return 'Pick a game from the list.'; end if;
-  if v_accent is not null and v_accent !~ '^[0-9]$' then return 'Pick one of the colours.'; end if;
+  if v_accent is not null and v_accent !~ '^([0-9]|[1-4]\.([0-9]|[0-9a-f]{6}))$' then return 'Pick one of the rings.'; end if;
   update profiles set status = v_status, fav_game = v_game, accent = v_accent where id = auth.uid();
   return null;
 end; $$;
@@ -2539,6 +2539,16 @@ revoke execute on function public.save_setup(text), public.save_chat_role(uuid, 
   public.give_chat_role(uuid, uuid, boolean), public.rename_me(text), public.delete_me() from public, anon;
 grant execute on function public.save_setup(text), public.save_chat_role(uuid, uuid, text, int), public.delete_chat_role(uuid),
   public.give_chat_role(uuid, uuid, boolean), public.rename_me(text), public.delete_me() to authenticated;
+
+-- ---- Profile colours: a picture colour, a banner and a ring (kept in `accent`) may be a plain 6-digit hex
+-- colour (lower case, no #) as well as the old numbers. Banners may also be a1-a4 (animated). Rings are
+-- style 1-4 plus a colour ("2.ff8800"); a bare digit is the old accent, drawn as a style-1 ring.
+alter table public.profiles drop constraint if exists profiles_avatar_check;
+alter table public.profiles add constraint profiles_avatar_check check (avatar is null or avatar ~ '^([0-9]|1[0-9])\.([0-9]|[0-9a-f]{6})$');
+alter table public.profiles drop constraint if exists profiles_banner_check;
+alter table public.profiles add constraint profiles_banner_check check (banner is null or banner ~ '^([0-7]|[0-9a-f]{6}|a[1-4])$');
+alter table public.profiles drop constraint if exists profiles_accent_check;
+alter table public.profiles add constraint profiles_accent_check check (accent is null or accent ~ '^([0-9]|[1-4]\.([0-9]|[0-9a-f]{6}))$');
 
 -- ================================================================ Last step
 -- Keep this at the very end. Signed-out visitors can only reach the vote on
