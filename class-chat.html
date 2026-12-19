@@ -1527,14 +1527,17 @@ function hashKey(value) {
 }
 
 // "picture.colour" as saved by save_profile
+// the colour is an old number (0-9) or a plain 6-digit hex colour, kept as the text that was saved
 function splitAvatar(spec) {
-  const m = /^([0-9]|1[0-3])\.([0-9])$/.exec(String(spec || ''));
-  return m ? { sym: Number(m[1]), color: Number(m[2]) } : null;
+  const m = /^([0-9]|1[0-3])\.([0-9]|[0-9a-f]{6})$/.exec(String(spec || ''));
+  return m ? { sym: Number(m[1]), color: m[2].length === 1 ? Number(m[2]) : m[2] } : null;
 }
+const avColor = (c) => (typeof c === 'string' ? '#' + c : AVATAR_COLORS[c % AVATAR_COLORS.length]);
 
+// an old number (0-7), a hex colour, or a1-a4 (animated on the profile page, drawn plain here)
 function splitBanner(spec) {
-  const m = /^([0-7])$/.exec(String(spec || ''));
-  return m ? Number(m[1]) : null;
+  const m = /^([0-7]|[0-9a-f]{6}|a[1-4])$/.exec(String(spec || ''));
+  return m ? (m[1].length === 1 && m[1] < 'a' ? Number(m[1]) : m[1]) : null;
 }
 
 // an icon from the shape sheet at the top of the page
@@ -1558,7 +1561,7 @@ function avatarStyle(el, id, username, spec) {
   const color = picked ? picked.color : (h >>> 4) % AVATAR_COLORS.length;
   el.textContent = '';
   el.appendChild(shape('pfp-' + (sym % AVATAR_ICONS), 'av-sym'));
-  el.style.setProperty('--av-bg', AVATAR_COLORS[color % AVATAR_COLORS.length]);
+  el.style.setProperty('--av-bg', avColor(color));
   el.title = username || '';
   return el;
 }
@@ -1589,7 +1592,7 @@ function paintClassIcon(el, room) {
   if (picked) el.appendChild(shape('pfp-' + picked.sym, 'av-sym'));
   else el.textContent = classInitials(room.name);
 }
-const classBg = (room) => { const picked = splitAvatar(room.icon); return picked ? AVATAR_COLORS[picked.color] : classColor(room.name); };
+const classBg = (room) => { const picked = splitAvatar(room.icon); return picked ? avColor(picked.color) : classColor(room.name); };
 
 function paintClassHead() {
   const icon = $('class-icon');
@@ -5399,6 +5402,7 @@ function watchDms() {
 
 function bannerFor(spec, id) {
   const picked = splitBanner(spec);
+  if (typeof picked === 'string') return /^a/.test(picked) ? '#111' : '#' + picked;
   return BANNERS[picked === null ? hashKey(id) % BANNERS.length : picked];
 }
 
