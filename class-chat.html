@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chalk Chat</title>
+<script>if (/[?&]settings=1\b/.test(location.search)) document.documentElement.classList.add('set-only');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -562,6 +563,15 @@
   }
 
   .gate.hide { display: none; }
+
+  /* ?settings=1: only your own settings, drawn inside ChalkBored Settings */
+  html.set-only, html.set-only body { height: auto; min-height: 0; background: transparent; }
+  html.set-only .app { display: block; height: auto; overflow: visible; background: transparent; }
+  html.set-only .app > :not(#class-page) { display: none !important; }
+  html.set-only .class-page { position: static; display: block; background: transparent; animation: none; }
+  html.set-only .cp-nav, html.set-only .cp-top { display: none; }
+  html.set-only .cp-main { overflow: visible; padding: 4px 0 24px; min-height: 360px; }
+  html.set-only .gate { position: static; min-height: 420px; background: transparent; }
 
   .gate-box { width: min(320px, 100%); text-align: center; }
   .gate h2 { margin: 0 0 0.5rem; font-size: 1.1rem; font-weight: 500; }
@@ -1219,9 +1229,6 @@
           <span class="user-sub" id="me-sub">student</span>
         </span>
         <span class="tag" id="me-tag" hidden>mod</span>
-        <button class="icon-btn" id="settings-btn" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-gear"></use></svg>
-        </button>
         <button class="icon-btn" id="notif-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" title="Notifications" aria-label="Notifications">
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-bell"></use></svg>
           <span class="notif-count" id="notif-count" hidden></span>
@@ -1968,7 +1975,7 @@ function openClassPage(tab) {
   $('class-page').hidden = false;
   paintClassPage();
 }
-function closeClassPage() { $('class-page').hidden = true; cp.user = false; }
+function closeClassPage() { if (SET_ONLY) return; $('class-page').hidden = true; cp.user = false; }
 $('cp-close').onclick = closeClassPage;
 $('class-head').onclick = () => openClassPage();
 document.addEventListener('keydown', (e) => {
@@ -2019,7 +2026,7 @@ async function upFriends(box) {
     const row = make('div', 'cp-row');
     const name = make('button', 'cp-name', p.username);
     name.type = 'button';
-    name.onclick = () => openPersonCard(p);
+    if (!SET_ONLY) name.onclick = () => openPersonCard(p);
     row.append(makeAvatar(p.id, p.username, 'sm', p.avatar), name, ...buttons);
     box.appendChild(row);
   };
@@ -2039,7 +2046,7 @@ async function upFriends(box) {
     const msg = make('button', 'mini', 'Message');
     msg.type = 'button';
     msg.onclick = () => { closeClassPage(); openHome(p); };
-    person(p, msg, act('Remove', () => dropFriend(p)));
+    person(p, ...(SET_ONLY ? [] : [msg]), act('Remove', () => dropFriend(p)));
   });
 }
 
@@ -2069,7 +2076,7 @@ async function upHidden(box) {
 function upAccount(box) {
   box.appendChild(make('p', '', 'Signed in as ' + state.me.username + '.'));
   const actions = make('div', 'cp-actions');
-  ['open-reports', 'voice-calls', 'mod-tools'].filter((id) => !$(id).hidden).forEach((id) => {
+  ['open-reports', 'voice-calls', 'mod-tools'].filter((id) => !SET_ONLY && !$(id).hidden).forEach((id) => {
     const b = make('button', 'ghost', $(id).textContent);
     b.type = 'button';
     b.onclick = () => { closeClassPage(); $(id).click(); };
@@ -5520,7 +5527,7 @@ async function loadFriends() {
   });
   // someone new asked while you were here (not the ones waiting when you signed in)
   if (state.friendsLoaded && [...incoming].some((id) => !state.friendIn.has(id))) {
-    showToast('You have a new friend request.', () => openUserPage('friends'));
+    if (!SET_ONLY) showToast('You have a new friend request.', () => openSettings('friends'));
   }
   const changed = !state.friendsLoaded || !sameSet(accepted, state.friends) || !sameSet(incoming, state.friendIn) || !sameSet(outgoing, state.friendOut);
   state.friendsLoaded = true;
@@ -5560,8 +5567,27 @@ function answerFriendRequest(p, accept) {
 
 // ------------------------------------------------------------------ settings
 
-$('settings-btn').onclick = () => openUserPage();
-window.openChatSettings = openUserPage;   // Settings > Chalk Chat and friend requests open it (notify.js)
+// Your own settings (profile, friends, bl0cked people, account) live in ChalkBored Settings, which draws
+// class-chat.html?settings=1 in a frame. In here nothing opens them: ask the page around us to
+const SET_ONLY = document.documentElement.classList.contains('set-only');
+function openSettings(tab) {
+  try { if (window.parent !== window && window.parent.openChatSettings) { window.parent.openChatSettings(tab); return; } } catch (e) {}
+  window.open('class-chat.html?settings=1' + (tab ? '&tab=' + encodeURIComponent(tab) : ''), '_blank');
+}
+function tellHeight() {
+  if (window.parent === window) return;
+  const gate = !$('gate').classList.contains('hide');
+  const h = gate ? 420 : Math.max(360, $('class-page').getBoundingClientRect().height + 8);
+  window.parent.postMessage({ chalkChatSettingsHeight: Math.ceil(h) }, location.origin);
+}
+if (SET_ONLY) {
+  new ResizeObserver(tellHeight).observe(document.body);
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || !state.me) return;
+    const t = e.data.chalkChatSettingsTab;
+    if (USER_TABS.some(([id]) => id === t)) { cp.tab = t; paintClassPage(); }
+  });
+}
 
 // beside the sidebar, its profile, bell and Settings buttons are enough. Folded, on a phone,
 // before its bell is there, or with no sidebar at all, the ones here stay
@@ -5611,6 +5637,13 @@ async function start() {
   if (me.banned) {
     renderEmpty('Your account is banned.');
     lockComposer(true);
+  }
+
+  if (SET_ONLY) {
+    await Promise.all([loadRoles(), loadFriends()]);
+    openUserPage(new URLSearchParams(location.search).get('tab') || 'profile');
+    tellHeight();
+    return;
   }
 
   hiddenReady = loadHidden();
