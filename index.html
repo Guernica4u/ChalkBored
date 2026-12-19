@@ -891,10 +891,22 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !chooser.hidden) close(); });
       window.showChooser = () => {
         bar.hidden = true;
+        // first visit: plain. After that: the wallpaper picked in ChalkBored (your own picture too)
         try {
-          const st = JSON.parse(localStorage.getItem('vault-settings') || '{}');
-          const w = st.wallpaper || 'hands';
-          if (!st.fast && ['hands', 'ribbons', 'planets', 'liquid', 'figure', 'lake'].includes(w)) chooser.style.setProperty('--chooser-bg', 'url(look/backdrops/' + w + '.webp)');
+          const saved = localStorage.getItem('vault-settings');
+          const st = saved ? JSON.parse(saved) : null;
+          const w = st && st.shell !== 'classic' && !st.fast ? st.wallpaper || 'hands' : 'none';
+          if (['hands', 'ribbons', 'planets', 'liquid', 'figure', 'lake'].includes(w)) chooser.style.setProperty('--chooser-bg', 'url(look/backdrops/' + w + '.webp)');
+          else if (w === 'own') {
+            const open = indexedDB.open('chalk-look', 1);
+            open.onupgradeneeded = () => open.result.createObjectStore('files');
+            open.onsuccess = () => {
+              try {
+                const get = open.result.transaction('files', 'readonly').objectStore('files').get('background');
+                get.onsuccess = () => { if (get.result) chooser.style.setProperty('--chooser-bg', 'url("' + URL.createObjectURL(get.result) + '")'); };
+              } catch (e) {}
+            };
+          }
         } catch (e) {}
         chooser.hidden = false;
         document.body.classList.add('choosing');
