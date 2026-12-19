@@ -1867,7 +1867,7 @@ function settings(first) {
       if (!S.tLyrics) document.body.classList.remove("lyrics");
       applyFx(); vis.follow();
     }
-    S.setup = true;
+    S.setup = 2;   // 2: the setup shown again in ChalkBored 1.6
     save(); paintToggles(); veil.remove();
     if (first) importStep();
   };
@@ -2195,7 +2195,7 @@ wake();
 /* nothing here scrolls; a box getting focus mustn't push the page up */
 for (const id of ["app", "main"]) $(id).addEventListener("scroll", () => { $(id).scrollTop = 0; $(id).scrollLeft = 0; });
 paintToggles();
-if (!S.setup) settings(true);
+if (S.setup !== 2) settings(true);   // everyone sees the setup once more in 1.6
 if (S.now && S.songs[S.now.id]) {
   playingList = S.now.list;
   build();

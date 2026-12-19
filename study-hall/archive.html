@@ -753,7 +753,10 @@
   }
 
   /* version intro: ones and zeros form the number (drawn on a canvas), shown once per version */
-  .milestone { position: fixed; inset: 0; z-index: 45; background: #000; cursor: pointer; }
+  .milestone { position: fixed; inset: 0; z-index: 45; background: #000; cursor: pointer; transition: opacity 0.6s ease; }
+  .milestone.out { opacity: 0; pointer-events: none; }
+  .milestone:focus { outline: none; }
+  #notes.over-intro { z-index: 50; background: transparent; }
   .milestone[hidden] { display: none; }
   .milestone canvas { display: block; width: 100%; height: 100%; }
   .ms-hint { position: absolute; left: 0; right: 0; bottom: 6vh; margin: 0; text-align: center; color: #6d6d6d; font: 12px ui-monospace, Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; pointer-events: none; }
@@ -791,7 +794,7 @@
           <span>Home</span>
         </button>
         <button class="nav-btn" type="button" data-panel="acts" id="nav-acts" style="--tab:#e0736a">
-          <svg viewBox="0 0 16 16"><rect x="1" y="4.5" width="14" height="7.5" rx="3.75"/><path d="M4.8 6.7v3.1M3.25 8.25h3.1"/><circle cx="10.5" cy="7.4" r=".85" class="solid"/><circle cx="12.2" cy="9.1" r=".85" class="solid"/></svg>
+          <svg viewBox="0 0 16 16"><path d="M1.8 14.2h12.4l-1.4-3.8H3.2z"/><path d="M8 10.4V5.8"/><circle cx="8" cy="3.9" r="2.4" class="solid"/></svg>
           <span>Games</span>
           <span class="tally" id="tally-acts"></span>
         </button>
@@ -804,7 +807,7 @@
           <span>Chalk Music</span>
         </button>
         <button class="nav-btn" type="button" data-panel="tv" id="nav-tv" style="--tab:#c9a45f">
-          <svg viewBox="0 0 16 16" style="stroke-linejoin:miter"><rect x="2" y="6.5" width="12" height="7.5" rx="0.5"/><path d="M2 9.2h12"/><path d="M2 6.5 1.7 4.3 13.6 2.6l.3 2.2"/><path d="M5.2 6.5l.9-2.6M8.6 6.5l.9-3.1M12 6.5l.9-3.6"/></svg>
+          <svg viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="9" rx="1.2"/><path d="M5.5 1.5 8 4.3l2.5-2.8"/><rect x="3.5" y="6.5" width="6.5" height="5" rx=".5"/><path d="M12.2 7.2v.01M12.2 9.4v.01"/></svg>
           <span>Chalk TV</span>
         </button>
         <button class="nav-btn" type="button" data-panel="browser" id="nav-browser" style="--tab:#b18cd9">
@@ -992,7 +995,7 @@
   <div class="milestone" id="milestone" hidden role="dialog" aria-modal="true" aria-label="ChalkBored 1.6">
     <canvas id="ms-canvas" aria-hidden="true"></canvas>
     <button class="ms-sound" id="ms-sound" type="button">Play with sound</button>
-    <p class="ms-hint">Click or press a key to skip</p>
+    <p class="ms-hint" id="ms-hint">Click to see what's new</p>
   </div>
 
   <!-- patch notes -->
@@ -1039,7 +1042,7 @@
     const SEEN_STORE = 'vault-seen-notes';
     const FAVS_STORE = 'vault-favorites';
     const VERSION = '1.6';
-    const SETUP_VERSION = '1.5.5';   // bump this when everyone should see setup again
+    const SETUP_VERSION = '1.6';   // bump this when everyone should see setup again
     const THEMES = ['basic'];
     const BASIC_COLORS = [['mono', 'Mono']];
 
@@ -2289,17 +2292,17 @@
     // once per version: ones and zeros fly in and form the number (from version-1.6.html).
     // Skip with a click or a key. Sound only after "Play with sound", since browsers stop sound until a click.
     function showMilestone(after) {
-      const box = $('milestone'), canvas = $('ms-canvas'), ctx = canvas.getContext('2d'), soundBtn = $('ms-sound');
+      const box = $('milestone'), canvas = $('ms-canvas'), ctx = canvas.getContext('2d'), soundBtn = $('ms-sound'), hint = $('ms-hint');
       const still = calm();
-      const NUM = VERSION, LANDED = 4.6, GLITCH = 4.85, SNAP = 5.2, HOLD = 1.1;
+      const NUM = VERSION, LANDED = 4.6, REST = LANDED + 0.4;
       const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
       const PLAIN = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
       const clamp = (t) => Math.max(0, Math.min(1, t));
       const rand = (a, b) => a + Math.random() * (b - a);
-      let W, H, cell, cols, rows, bits = [], start = null, snapped = false, done = false, raf = 0, timer = 0;
+      let W, H, cell, cols, rows, bits = [], start = null, done = false, step = 0, raf = 0;
       const plainFont = (k = 1) => '600 ' + Math.floor(Math.min(H * 0.62, W / 2.6) * k) + 'px ' + PLAIN;
 
-      // sound, made in the browser
+      // sound, made in the browser: a soft hiss while the digits fly in and a blip as each lands
       let ac = null, noise = null, lastTick = 0;
       const live = () => ac && ac.state === 'running';
       function audio() {
@@ -2307,11 +2310,10 @@
           ac = new (window.AudioContext || window.webkitAudioContext)();
           noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
           const d = noise.getChannelData(0);
-          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+          for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
         }
         return ac;
       }
-      const noiseSrc = () => { const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; return n; };
       function tick() {
         if (!live()) return;
         const now = ac.currentTime;
@@ -2327,45 +2329,19 @@
       }
       function startBed() {
         if (!live()) return;
-        const now = ac.currentTime, n = noiseSrc(), fl = ac.createBiquadFilter(), g = ac.createGain();
+        const now = ac.currentTime, n = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+        n.buffer = noise; n.loop = true;
         fl.type = 'bandpass'; fl.Q.value = 0.8;
         fl.frequency.setValueAtTime(300, now);
-        fl.frequency.exponentialRampToValueAtTime(2500, now + SNAP);
+        fl.frequency.exponentialRampToValueAtTime(1800, now + LANDED);
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.exponentialRampToValueAtTime(0.05, now + LANDED);
-        g.gain.exponentialRampToValueAtTime(0.14, now + SNAP - 0.02);
-        g.gain.setValueAtTime(0, now + SNAP);
+        g.gain.exponentialRampToValueAtTime(0.05, now + LANDED - 0.6);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + REST);
         n.connect(fl).connect(g).connect(ac.destination);
-        n.start(now); n.stop(now + SNAP + 0.05);
-      }
-      function crackle(amount) {
-        if (!live()) return;
-        const now = ac.currentTime, n = noiseSrc(), fl = ac.createBiquadFilter(), g = ac.createGain();
-        fl.type = 'highpass'; fl.frequency.value = rand(1500, 5000);
-        g.gain.setValueAtTime(0.12 * amount, now);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + rand(0.02, 0.07));
-        n.connect(fl).connect(g).connect(ac.destination);
-        n.start(now, Math.random()); n.stop(now + 0.08);
-      }
-      function hit() {
-        if (!live()) return;
-        const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(160, now);
-        o.frequency.exponentialRampToValueAtTime(38, now + 0.35);
-        g.gain.setValueAtTime(0.9, now);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
-        o.connect(g).connect(ac.destination);
-        o.start(now); o.stop(now + 0.65);
-        const n = noiseSrc(), fl = ac.createBiquadFilter(), ng = ac.createGain();
-        fl.type = 'lowpass'; fl.frequency.setValueAtTime(8000, now); fl.frequency.exponentialRampToValueAtTime(400, now + 0.25);
-        ng.gain.setValueAtTime(0.35, now);
-        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-        n.connect(fl).connect(ng).connect(ac.destination);
-        n.start(now); n.stop(now + 0.32);
+        n.start(now); n.stop(now + REST + 0.05);
       }
 
-      // picture
+      // picture: ones and zeros fly in from every side and land in the shape of the number
       function offScreen() {
         const side = Math.floor(Math.random() * 4), m = 3;
         if (side === 0) return [rand(-m, cols + m), -rand(m, rows * 0.35)];
@@ -2401,106 +2377,97 @@
             wob: rand(0.5, 2), wf: rand(3, 9), ph: Math.random() * 6.3, landed: false, v: Math.random() < 0.5 ? '0' : '1' };
         });
       }
-      function plain(alpha, scale, dx) {
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = plainFont(scale);
-        ctx.fillText(NUM, W / 2 + dx, H / 2);
-        ctx.restore();
-      }
-      function frame(now) {
-        if (done) return;
-        raf = requestAnimationFrame(frame);
-        if (start === null) start = now;   // the clock starts at the first drawn frame, so a hidden tab misses nothing
-        const t = (now - start) / 1000;
-        if (t >= SNAP) {
-          if (!snapped) { snapped = true; hit(); }
-          const k = t - SNAP;
-          if (k > HOLD) { finish(); return; }
-          if (k > 0.16) { if (k < 0.3) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); plain(1, 1, 0); } return; }
-          ctx.fillStyle = '#000';
-          ctx.fillRect(0, 0, W, H);
-          plain(1, 1 + 0.1 * Math.pow(1 - clamp(k / 0.12), 3), k < 0.1 ? rand(-1, 1) * 16 * (1 - k / 0.1) : 0);
-          if (k < 0.04) {
-            ctx.globalCompositeOperation = 'difference';
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(0, 0, W, H);
-            ctx.globalCompositeOperation = 'source-over';
-          }
-        } else {
-          ctx.fillStyle = 'rgba(0,0,0,0.4)';
-          ctx.fillRect(0, 0, W, H);
-          ctx.font = 'bold ' + Math.floor(cell * 0.95) + 'px ' + MONO;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          for (const b of bits) {
-            if (Math.random() < 0.05) b.v = b.v === '0' ? '1' : '0';
-            const raw = clamp((t - b.delay) / b.fly);
-            const p = 1 - Math.pow(1 - raw, b.ease);
-            const dx = b.gx - b.sx, dy = b.gy - b.sy, bend = Math.sin(p * Math.PI) * b.curve;
-            const w = Math.sin(t * b.wf + b.ph) * b.wob * (1 - p);
-            let x = b.sx + dx * p - dy * bend + w, y = b.sy + dy * p + dx * bend - w;
-            if (raw >= 1) {
-              if (!b.landed) { b.landed = true; tick(); }
-              x += Math.sin(t * 9 + b.ph) * 0.12;
-              y += Math.cos(t * 8 + b.ph) * 0.12;
-            }
-            ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + 0.6 * p).toFixed(2) + ')';
-            ctx.fillText(b.v, (x + 0.5) * cell, (y + 0.5) * cell);
-          }
-          if (t > GLITCH) {
-            const build = clamp((t - GLITCH) / (SNAP - GLITCH));
-            if (Math.random() < 0.6) {
-              for (let i = 0; i < 2 + Math.floor(build * 3); i++) {
-                const y = Math.floor(rand(0.2, 0.8) * H), h = Math.floor(rand(2, 10));
-                ctx.drawImage(canvas, 0, y, W, h, Math.round(rand(-1, 1) * (6 + 18 * build)), y, W, h);
-              }
-              crackle(0.4 + 0.6 * build);
-            }
-            if (Math.random() < 0.35) plain(0.2 + 0.4 * build, 1, 0);
-          }
+      function draw(t, trail) {
+        ctx.fillStyle = trail ? 'rgba(0,0,0,0.4)' : '#000';
+        ctx.fillRect(0, 0, W, H);
+        ctx.font = 'bold ' + Math.floor(cell * 0.95) + 'px ' + MONO;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const b of bits) {
+          const raw = clamp((t - b.delay) / b.fly);
+          if (raw < 1 && Math.random() < 0.05) b.v = b.v === '0' ? '1' : '0';
+          const p = 1 - Math.pow(1 - raw, b.ease);
+          const dx = b.gx - b.sx, dy = b.gy - b.sy, bend = Math.sin(p * Math.PI) * b.curve;
+          const w = Math.sin(t * b.wf + b.ph) * b.wob * (1 - p);
+          const x = b.sx + dx * p - dy * bend + w, y = b.sy + dy * p + dx * bend - w;
+          if (raw >= 1 && !b.landed) { b.landed = true; tick(); }
+          ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + 0.6 * p).toFixed(2) + ')';
+          ctx.fillText(b.v, (x + 0.5) * cell, (y + 0.5) * cell);
         }
         ctx.fillStyle = 'rgba(0,0,0,0.18)';
         for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
       }
+      function frame(now) {
+        if (done) return;
+        if (start === null) start = now;   // the clock starts at the first drawn frame, so a hidden tab misses nothing
+        const t = (now - start) / 1000;
+        if (t >= REST) { draw(REST, false); return; }   // every digit has landed: one clean frame, then nothing moves
+        draw(t, true);
+        raf = requestAnimationFrame(frame);
+      }
       function play() {
         cancelAnimationFrame(raf);
-        clearTimeout(timer);
         setup();
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, W, H);
-        if (still) { plain(1, 1, 0); timer = setTimeout(finish, 2500); return; }   // Fast mode or less motion: just the number
-        snapped = false;
+        if (still) { draw(REST, false); return; }   // Fast mode or less motion: the digits already in place
         start = null;
         raf = requestAnimationFrame(frame);
+      }
+      // first click: what's new over the number. Second click: fade to Home.
+      function next() {
+        if (done) return;
+        if (step === 0) {
+          step = 1;
+          hint.hidden = true;
+          soundBtn.hidden = true;
+          try { localStorage.setItem(SEEN_STORE, VERSION); } catch (e) {}
+          seenVersion = VERSION;
+          notesEl.classList.add('over-intro');
+          notesEl.hidden = false;
+          $('notes-close').focus();
+          return;
+        }
+        finish();
       }
       function finish() {
         if (done) return;
         done = true;
         cancelAnimationFrame(raf);
-        clearTimeout(timer);
-        removeEventListener('resize', play);
+        removeEventListener('resize', onResize);
         document.removeEventListener('keydown', onKey, true);
-        box.hidden = true;
+        $('notes-close').removeEventListener('click', next);
+        notesEl.removeEventListener('click', onNotes);
+        notesEl.hidden = true;
+        notesEl.classList.remove('over-intro');
         if (ac) ac.close().catch(() => {});
+        box.classList.add('out');
+        setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, still ? 0 : 600);
         if (after) after();
       }
+      const onNotes = (e) => { if (e.target === notesEl) next(); };
       function onKey(e) {
-        if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target === soundBtn)) return;
+        if (!['Enter', ' ', 'Escape'].includes(e.key) || (e.target === soundBtn && e.key !== 'Escape')) return;
+        if (step === 1 && e.target === $('notes-close') && e.key !== 'Escape') return;   // the button's own click does it
         e.preventDefault();
         e.stopPropagation();
-        finish();
+        next();
       }
+      const onResize = () => { if (!done) play(); };
       soundBtn.hidden = still;
       soundBtn.onclick = (e) => {
         e.stopPropagation();
         soundBtn.hidden = true;
         audio().resume().then(() => { play(); startBed(); }).catch(play);
       };
-      box.onclick = finish;
+      hint.hidden = false;
+      box.onclick = next;
+      $('notes-close').addEventListener('click', next);
+      notesEl.addEventListener('click', onNotes);
       document.addEventListener('keydown', onKey, true);
-      addEventListener('resize', play);
+      addEventListener('resize', onResize);
       box.hidden = false;
+      box.tabIndex = -1;
+      box.focus();
       play();
     }
 
