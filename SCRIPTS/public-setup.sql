@@ -2396,10 +2396,11 @@ alter table public.channels add constraint channels_purpose_check check (purpose
 update public.channels c set purpose = case when c.name = 'suggestions' then 'suggest' else 'reports' end
   from public.rooms r where r.id = c.room_id and r.is_global and c.purpose is null and (c.name = 'suggestions' or c.name like 'bl%-reports');
 
--- ---- Roles: site mods make named, coloured roles and give them to people. Everyone signed in sees them.
+-- ---- Roles: every class has its own named, coloured roles. A class's owner and mods (and site mods) make
+-- them and give them to that class's members; people in the class see them. Global's roles belong to Global.
 create table if not exists public.chat_roles (
   id         uuid primary key default gen_random_uuid(),
-  name       extensions.citext not null unique check (char_length(name) between 1 and 20),
+  name       extensions.citext not null check (char_length(name) between 1 and 20),
   color      smallint not null default 0 check (color between 0 and 9),
   position   int not null default 0,
   created_at timestamptz not null default now()
@@ -2410,56 +2411,78 @@ create table if not exists public.user_chat_roles (
   primary key (user_id, role_id)
 );
 create index if not exists user_chat_roles_role_idx on public.user_chat_roles (role_id);
+
+-- upgrade from the one-list version: the roles that exist now become Global's
+alter table public.chat_roles add column if not exists room_id uuid references public.rooms on delete cascade;
+update public.chat_roles set room_id = (select id from public.rooms where is_global limit 1) where room_id is null;
+alter table public.chat_roles alter column room_id set not null;
+alter table public.chat_roles drop constraint if exists chat_roles_name_key;
+create unique index if not exists chat_roles_room_name on public.chat_roles (room_id, name);
+
 alter table public.chat_roles enable row level security;
 alter table public.user_chat_roles enable row level security;
 drop policy if exists chat_roles_read on public.chat_roles;
-create policy chat_roles_read on public.chat_roles for select to authenticated using (true);
+create policy chat_roles_read on public.chat_roles for select to authenticated using (public.can_read_room(room_id));
 drop policy if exists user_chat_roles_read on public.user_chat_roles;
-create policy user_chat_roles_read on public.user_chat_roles for select to authenticated using (true);
+create policy user_chat_roles_read on public.user_chat_roles for select to authenticated
+  using (exists (select 1 from public.chat_roles r where r.id = role_id and public.can_read_room(r.room_id)));
 revoke all on public.chat_roles, public.user_chat_roles from anon, authenticated;
 grant select on public.chat_roles, public.user_chat_roles to authenticated;
 
--- Make a role (p_role null) or change one. 20 roles at most. Returns null or a reason.
-create or replace function public.save_chat_role(p_role uuid, p_name text, p_color int)
+-- Make a role in a class (p_role null) or change one. 20 roles per class at most. Returns null or a reason.
+drop function if exists public.save_chat_role(uuid, text, int);
+create or replace function public.save_chat_role(p_room uuid, p_role uuid, p_name text, p_color int)
 returns text language plpgsql security definer set search_path = public, extensions as $$
-declare v_name text := btrim(coalesce(p_name, ''));
+declare v_name text := btrim(coalesce(p_name, '')); v_room uuid := p_room;
 begin
-  if not is_site_mod() then return 'Only site mods can do that.'; end if;
+  if p_role is not null then
+    select room_id into v_room from chat_roles where id = p_role;
+    if v_room is null then return 'That role is gone.'; end if;
+  end if;
+  if v_room is null or not can_manage_room(v_room) then return 'Only this class''s mods can do that.'; end if;
   if v_name !~ '^[A-Za-z0-9 _.-]{1,20}$' then return 'Role names: 1–20 characters, letters, numbers, spaces, _ . - only.'; end if;
   if has_blocked_word(v_name) or has_blocked_word(regexp_replace(v_name, '[_.-]', ' ', 'g')) or has_link(v_name) then return 'That name isn''t allowed.'; end if;
   if p_color is null or p_color not between 0 and 9 then return 'Pick one of the colours.'; end if;
-  if exists (select 1 from chat_roles where name = v_name::extensions.citext and id is distinct from p_role) then return 'There is already a role with that name.'; end if;
+  if exists (select 1 from chat_roles where room_id = v_room and name = v_name::extensions.citext and id is distinct from p_role) then return 'There is already a role with that name here.'; end if;
   if p_role is null then
-    if (select count(*) from chat_roles) >= 20 then return 'That''s the most roles there can be (20).'; end if;
-    insert into chat_roles (name, color, position) values (v_name, p_color, coalesce((select max(position) + 1 from chat_roles), 0));
+    if (select count(*) from chat_roles where room_id = v_room) >= 20 then return 'That''s the most roles a class can have (20).'; end if;
+    insert into chat_roles (room_id, name, color, position) values (v_room, v_name, p_color, coalesce((select max(position) + 1 from chat_roles where room_id = v_room), 0));
   else
     update chat_roles set name = v_name, color = p_color where id = p_role;
-    if not found then return 'That role is gone.'; end if;
   end if;
   return null;
 end; $$;
 
 create or replace function public.delete_chat_role(p_role uuid)
 returns text language plpgsql security definer set search_path = public, extensions as $$
+declare v_room uuid;
 begin
-  if not is_site_mod() then return 'Only site mods can do that.'; end if;
+  select room_id into v_room from chat_roles where id = p_role;
+  if v_room is null then return null; end if;
+  if not can_manage_room(v_room) then return 'Only this class''s mods can do that.'; end if;
   delete from chat_roles where id = p_role;
   return null;
 end; $$;
 
--- Give someone a role, or take it back (p_give false). Five roles each at most.
+-- Give someone in the class a role, or take it back (p_give false). Five roles each per class at most.
+drop function if exists public.give_chat_role(uuid, uuid, boolean);
 create or replace function public.give_chat_role(p_user uuid, p_role uuid, p_give boolean default true)
 returns text language plpgsql security definer set search_path = public, extensions as $$
+declare v_room uuid;
 begin
-  if not is_site_mod() then return 'Only site mods can do that.'; end if;
+  select room_id into v_room from chat_roles where id = p_role;
+  if v_room is null then return 'That role is gone.'; end if;
+  if not can_manage_room(v_room) then return 'Only this class''s mods can do that.'; end if;
   if not p_give then
     delete from user_chat_roles where user_id = p_user and role_id = p_role;
     return null;
   end if;
-  if not exists (select 1 from profiles where id = p_user and not banned) then return 'That person isn''t here.'; end if;
-  if not exists (select 1 from chat_roles where id = p_role) then return 'That role is gone.'; end if;
-  if (select count(*) from user_chat_roles where user_id = p_user) >= 5 and not exists (select 1 from user_chat_roles where user_id = p_user and role_id = p_role) then
-    return 'Five roles at most for one person.';
+  if not exists (select 1 from room_members m join profiles p on p.id = m.user_id where m.room_id = v_room and m.user_id = p_user and not p.banned) then
+    return 'That person isn''t in this class.';
+  end if;
+  if (select count(*) from user_chat_roles u join chat_roles r on r.id = u.role_id where u.user_id = p_user and r.room_id = v_room) >= 5
+     and not exists (select 1 from user_chat_roles where user_id = p_user and role_id = p_role) then
+    return 'Five roles at most for one person in a class.';
   end if;
   insert into user_chat_roles (user_id, role_id) values (p_user, p_role) on conflict do nothing;
   return null;
@@ -2512,9 +2535,9 @@ begin
   return null;
 end; $$;
 
-revoke execute on function public.save_setup(text), public.save_chat_role(uuid, text, int), public.delete_chat_role(uuid),
+revoke execute on function public.save_setup(text), public.save_chat_role(uuid, uuid, text, int), public.delete_chat_role(uuid),
   public.give_chat_role(uuid, uuid, boolean), public.rename_me(text), public.delete_me() from public, anon;
-grant execute on function public.save_setup(text), public.save_chat_role(uuid, text, int), public.delete_chat_role(uuid),
+grant execute on function public.save_setup(text), public.save_chat_role(uuid, uuid, text, int), public.delete_chat_role(uuid),
   public.give_chat_role(uuid, uuid, boolean), public.rename_me(text), public.delete_me() to authenticated;
 
 -- ================================================================ Last step

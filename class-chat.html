@@ -67,7 +67,6 @@
     padding: 12px 0;
     overflow-y: auto;
     background: var(--rail-bg);
-    border-right: 1px solid var(--line);
   }
   .server-brand {
     width: 40px; height: 40px;
@@ -152,7 +151,6 @@
     display: flex; flex-direction: column;
     min-width: 0; min-height: 0;
     background: var(--panel);
-    border-right: 1px solid var(--line);
   }
   .class-head {
     display: flex; align-items: center; gap: 10px;
@@ -570,8 +568,17 @@
   html.set-only .app > :not(#class-page) { display: none !important; }
   html.set-only .class-page { position: static; display: block; background: transparent; animation: none; }
   html.set-only .cp-nav, html.set-only .cp-top { display: none; }
-  html.set-only .cp-main { overflow: visible; padding: 4px 0 24px; min-height: 360px; }
-  html.set-only .gate { position: static; min-height: 420px; background: transparent; }
+  html.set-only { font-size: 14px; }
+  html.set-only .cp-main { overflow: visible; padding: 0 0 4px; }
+  html.set-only .cp-sec h3 { margin: 10px 0 4px; }
+  html.set-only .cp-sec p { margin: 0 0 6px; font-size: 0.78rem; line-height: 1.4; }
+  html.set-only .cp-row { min-height: 32px; padding: 2px 0; }
+  html.set-only .cp-actions { margin-top: 6px; gap: 6px; }
+  html.set-only .cp-hint { margin-top: 8px; }
+  html.set-only .gate { position: static; min-height: 0; padding: 0; background: transparent; place-items: start; }
+  html.set-only .gate-box { width: min(300px, 100%); text-align: left; }
+  html.set-only .gate-box h2, html.set-only .gate-box p:not(.err) { display: none; }
+  html.set-only .gate-box input { margin-bottom: 6px; }
 
   .gate-box { width: min(320px, 100%); text-align: center; }
   .gate h2 { margin: 0 0 0.5rem; font-size: 1.1rem; font-weight: 500; }
@@ -1953,9 +1960,10 @@ const make = (tag, cls, text) => {
 
 function classTabs() {
   const room = state.room;
-  if (room.is_global) return [['overview', 'Overview']];
+  const roles = canManage(room) ? [['roles', 'Roles']] : [];
+  if (room.is_global) return [['overview', 'Overview']].concat(roles);
   return [['overview', 'Overview'], ['members', 'Members']]
-    .concat(canManage(room) ? [['invites', 'Invites'], ['bans', 'Bans']] : []);
+    .concat(canManage(room) ? [['invites', 'Invites'], ['bans', 'Bans']] : [], roles);
 }
 
 const USER_TABS = [['profile', 'Profile'], ['friends', 'Friends'], ['hidden', 'Bl0cked'], ['account', 'Account']];
@@ -1998,7 +2006,7 @@ function paintClassPage() {
   });
   $('cp-title').textContent = (tabs.find(([id]) => id === cp.tab) || ['', ''])[1];
   $('cp-body').innerHTML = '';
-  ({ overview: cpOverview, members: cpMembers, invites: cpInvites, bans: cpBans,
+  ({ overview: cpOverview, members: cpMembers, invites: cpInvites, bans: cpBans, roles: cpRoles,
     profile: upProfile, friends: upFriends, hidden: upHidden, account: upAccount })[cp.tab]($('cp-body'), room);
 }
 
@@ -2089,12 +2097,7 @@ function upAccount(box) {
   rename.type = 'button';
   rename.onclick = changeName;
   actions.append(rename, out);
-  if (state.me.is_mod) {
-    const roles = make('button', 'ghost', 'Manage roles');
-    roles.type = 'button';
-    roles.onclick = manageRoles;
-    actions.appendChild(roles);
-  } else {
+  if (!state.me.is_mod) {
     const del = make('button', 'ghost', 'Delete account');
     del.type = 'button';
     del.onclick = deleteMyAccount;
@@ -2140,16 +2143,16 @@ state.roles = [];            // [{ id, name, color }]
 state.roleOf = new Map();    // user id -> [role id]
 async function loadRoles() {
   const [{ data: roles }, { data: links }] = await Promise.all([
-    db.from('chat_roles').select('id, name, color, position').order('position'),
+    db.from('chat_roles').select('id, room_id, name, color, position').order('position'),
     db.from('user_chat_roles').select('user_id, role_id').limit(5000),
   ]);
   state.roles = roles || [];
   state.roleOf = new Map();
   (links || []).forEach((l) => { const a = state.roleOf.get(l.user_id) || []; a.push(l.role_id); state.roleOf.set(l.user_id, a); });
 }
-function paintRoleChips(box, userId) {
+function paintRoleChips(box, userId, roomId) {
   box.replaceChildren();
-  (state.roleOf.get(userId) || []).map((id) => state.roles.find((r) => r.id === id)).filter(Boolean).forEach((role) => {
+  (state.roleOf.get(userId) || []).map((id) => state.roles.find((r) => r.id === id)).filter((r) => r && (!roomId || r.room_id === roomId)).forEach((role) => {
     const chip = make('span', 'role-chip');
     const dot = make('i');
     dot.style.background = ROLE_COLORS[role.color] ? ROLE_COLORS[role.color][1] : ROLE_COLORS[0][1];
@@ -2158,13 +2161,32 @@ function paintRoleChips(box, userId) {
   });
   box.hidden = !box.children.length;
 }
-async function manageRoles() {
-  await loadRoles();
-  const pick = await openForm({ title: 'Roles', text: 'Make a role, or pick one to change or delete. Give roles from a person’s profile card.', fields: [
-    { key: 'which', label: 'Role', type: 'select', options: [{ value: '', label: 'Make a new role' }].concat(state.roles.map((r) => ({ value: r.id, label: r.name }))) },
-  ], submit: 'Next' });
-  if (!pick) return;
-  const role = state.roles.find((r) => r.id === pick.which);
+// a class's own roles: made, changed and deleted here by that class's mods
+async function cpRoles(box, room) {
+  box.appendChild(make('p', '', 'Roles belong to this class. Give them from a member’s profile card.'));
+  const mine = state.roles.filter((r) => r.room_id === room.id);
+  mine.forEach((role) => {
+    const row = make('div', 'cp-row');
+    const chip = make('span', 'role-chip');
+    const dot = make('i');
+    dot.style.background = ROLE_COLORS[role.color] ? ROLE_COLORS[role.color][1] : ROLE_COLORS[0][1];
+    chip.append(dot, role.name);
+    const spacer = make('span', 'cp-name');
+    const edit = make('button', 'mini', 'Change');
+    edit.type = 'button';
+    edit.onclick = () => editRole(room, role);
+    row.append(chip, spacer, edit);
+    box.appendChild(row);
+  });
+  if (!mine.length) box.appendChild(make('p', '', 'No roles yet.'));
+  const add = make('button', 'primary', 'New role');
+  add.type = 'button';
+  add.onclick = () => editRole(room, null);
+  const actions = make('div', 'cp-actions');
+  actions.appendChild(add);
+  box.appendChild(actions);
+}
+async function editRole(room, role) {
   const v = await openForm({ title: role ? 'Change role' : 'New role', fields: [
     { key: 'name', label: 'Name', value: role ? role.name : '', max: 20, required: true },
     { key: 'color', label: 'Colour', type: 'select', options: ROLE_COLORS.map((c, i) => ({ value: String(i), label: c[0] })), value: role ? String(role.color) : '0' },
@@ -2172,22 +2194,24 @@ async function manageRoles() {
   if (!v) return;
   const { data: why, error } = v.del
     ? await db.rpc('delete_chat_role', { p_role: role.id })
-    : await db.rpc('save_chat_role', { p_role: role ? role.id : null, p_name: v.name, p_color: Number(v.color) });
+    : await db.rpc('save_chat_role', { p_room: room.id, p_role: role ? role.id : null, p_name: v.name, p_color: Number(v.color) });
   if (error || why) alert(error ? error.message : why);
   await loadRoles();
+  if (!$('class-page').hidden && !cp.user && cp.tab === 'roles') paintClassPage();
 }
 async function giveRole(p) {
-  if (!state.roles.length) { alert('There are no roles yet. Make one in Settings > Account > Manage roles.'); return; }
+  const roles = state.roles.filter((r) => state.room && r.room_id === state.room.id);
+  if (!roles.length) { alert('This class has no roles yet. Make one from the class name > Roles.'); return; }
   const mine = state.roleOf.get(p.id) || [];
   const v = await openForm({ title: 'Roles for ' + p.username, fields: [
-    { key: 'role', label: 'Role', type: 'select', options: state.roles.map((r) => ({ value: r.id, label: r.name + (mine.includes(r.id) ? ' (has it)' : '') })) },
+    { key: 'role', label: 'Role', type: 'select', options: roles.map((r) => ({ value: r.id, label: r.name + (mine.includes(r.id) ? ' (has it)' : '') })) },
     { key: 'give', label: 'Action', type: 'select', options: [{ value: '1', label: 'Give' }, { value: '', label: 'Take away' }] },
   ], submit: 'Done' });
   if (!v) return;
   const { data: why, error } = await db.rpc('give_chat_role', { p_user: p.id, p_role: v.role, p_give: !!v.give });
   if (error || why) { alert(error ? error.message : why); return; }
   await loadRoles();
-  if (state.pfWho === p) paintRoleChips($('pf-roles'), p.id);
+  if (state.pfWho === p) paintRoleChips($('pf-roles'), p.id, state.room && state.room.id);
 }
 
 // run a database call, show its answer, and redraw this section
@@ -5407,7 +5431,7 @@ function paintPersonActions(p) {
   if (state.me.is_mod && p.id !== state.me.id && !p.is_mod) {
     add(p.banned ? 'Unban' : 'Ban', () => setSiteBan(p, !p.banned, $('pf-note')), 'ghost');
   }
-  if (state.me.is_mod) add('Roles', () => giveRole(p), 'ghost');
+  if (state.room && canManage(state.room)) add('Roles', () => giveRole(p), 'ghost');
 }
 
 const lastClick = { x: 40, y: 40 };
@@ -5426,7 +5450,7 @@ async function openPersonCard(p) {
   $('pf-tag').textContent = tag;
   paintPersonAbout(p);
   paintPersonActions(p);
-  paintRoleChips($('pf-roles'), p.id);
+  paintRoleChips($('pf-roles'), p.id, state.room && state.room.id);
   $('pf-note').textContent = '';
   $('person-veil').classList.add('pop');
   $('person-veil').classList.remove('hide');
@@ -5578,11 +5602,13 @@ function tellHeight() {
   if (window.parent === window) return;
   const gate = !$('gate').classList.contains('hide');
   if (!gate && $('class-page').hidden) return;   // still loading
-  const h = (gate ? $('gate') : $('class-page')).getBoundingClientRect().height + 8;   // real content height, wrapping included
+  const dialog = [...document.querySelectorAll('.veil')].some((v) => !v.classList.contains('hide'));
+  const h = Math.max((gate ? $('gate') : $('class-page')).getBoundingClientRect().height + 8, dialog ? 420 : 0);   // real content height, wrapping included
   window.parent.postMessage({ chalkChatSettingsHeight: Math.ceil(h) }, location.origin);
 }
 if (SET_ONLY) {
   new ResizeObserver(tellHeight).observe(document.body);
+  new MutationObserver(tellHeight).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });   // a dialog opening needs room
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data || !state.me) return;
     const t = e.data.chalkChatSettingsTab;
