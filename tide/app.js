@@ -473,7 +473,7 @@ function frameFor(t) {
   el.title = 'Page';
   el.allow = 'fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-write';
   el.allowFullscreen = true;
-  el.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-presentation allow-orientation-lock' + (CFG.tv ? '' : ' allow-downloads'));
+  el.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-presentation allow-orientation-lock allow-popups allow-popups-to-escape-sandbox' + (CFG.tv ? '' : ' allow-downloads'));
   el.addEventListener('load', () => {
     try { if (el.contentWindow.location.href === 'about:blank') return; } catch (e) {}   // the empty frame, before the site
     t.loading = false; t.painted = true; if (t === active) showBar(false); follow(t); keepInTide(t); renderTabs(); });
@@ -523,9 +523,13 @@ function keepInTide(t) {
     };
     const elsewhere = target => !!target && !/^_(self|parent|top)$/i.test(target);
     const targetOf = a => a.getAttribute('target') || (doc.querySelector('base[target]') || { getAttribute: () => '' }).getAttribute('target');
-    win.open = function (url) {
+    /* A sign-in button (Google, Apple, others) opens a small window and waits for it to answer, so
+       that one opens as a real window the site can talk to. Other new windows become Tide tabs. */
+    const nativeOpen = win.open;
+    win.open = function (url, target, features) {
       const real = url == null || String(url) === '' ? null : realUrl(url);
       const clicked = !win.navigator.userActivation || win.navigator.userActivation.isActive;
+      if (clicked && /\b(popup|width|height)\b/i.test(String(features || ''))) return nativeOpen.apply(win, arguments);
       if (real && clicked) openNew(real);
       return null;
     };

@@ -55,8 +55,8 @@ f.id = "tide-full";
 f.title = "Chalk Browser";
 f.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-write";
 f.allowFullscreen = true;
-/* a site can't take over the whole tab or open real tabs (Tide opens them as its own tabs) */
-f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-presentation allow-orientation-lock allow-downloads");
+/* a site can't take over the whole tab; new tabs open as Tide tabs, and only sign-in windows (Google, Apple) open for real */
+f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-presentation allow-orientation-lock allow-downloads allow-popups allow-popups-to-escape-sandbox");
 const start = startUrl();
 /* inside ChalkBored, which always sends its look: start see-through, and have Tide paint with the
    look it kept from last time ("look":1) instead of its plain black until the message arrives */
