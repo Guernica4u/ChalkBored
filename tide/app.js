@@ -711,12 +711,13 @@ window.addEventListener('message', e => {
 /* ChalkBored's "Apps follow my look": its colours for Tide's bars, panels, hovers and text (index.html, html.look) */
 const LOOK = ['card', 'cardSoft', 'rail', 'ink', 'pencil', 'accent', 'hover', 'active', 'solid'];
 function followLook(l) {
-  const st = html.style;
+  const st = html.style, kept = {};
   for (const k of LOOK) {
     const v = l.on && l[k];
-    if (typeof v === 'string' && v.length < 200 && CSS.supports('color', v)) st.setProperty('--l-' + k, v); else st.removeProperty('--l-' + k);
+    if (typeof v === 'string' && v.length < 200 && CSS.supports('color', v)) st.setProperty('--l-' + k, kept[k] = v); else st.removeProperty('--l-' + k);
   }
   html.classList.toggle('look', !!l.on);
+  store.set('look', l.on ? JSON.stringify(kept) : null);   // index.html paints with it next time, before this script runs
 }
 
 /* ---- start ---- */
