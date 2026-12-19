@@ -942,6 +942,15 @@
               </div>
             </div>
 
+            <div class="group" id="experimental-group">
+              <h2>Experimental</h2>
+              <p>Still being tried out. Things may look off.</p>
+              <div class="setting">
+                <div><h3>Apps follow my look</h3><p>Chalk Music, Chalk TV, Chalk Browser and Chalk Chat use your colors and see-through levels from UI, with your wallpaper behind them.</p></div>
+                <button class="switch" id="app-look" type="button" role="switch" aria-checked="false" aria-label="Apps follow my look"></button>
+              </div>
+            </div>
+
             <div class="group">
               <h2>Connection</h2>
               <div class="setting">
@@ -1817,6 +1826,7 @@
       if (name === 'music' && !musicFrame) {
         musicFrame = document.createElement('iframe');
         musicFrame.className = 'frame blend';
+        musicFrame.addEventListener('load', (e) => tintFrame(e.target));
         musicFrame.title = 'Chalk Music';
         musicFrame.src = 'listening.html';
         musicFrame.setAttribute('allow', 'autoplay; encrypted-media; display-capture; fullscreen');
@@ -1825,6 +1835,7 @@
       if (name === 'tv' && !tvFrame) {
         tvFrame = document.createElement('iframe');
         tvFrame.className = 'frame blend';
+        tvFrame.addEventListener('load', (e) => tintFrame(e.target));
         tvFrame.title = 'Chalk TV';
         tvFrame.src = 'chalk-tv.html';
         tvFrame.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture');
@@ -1834,6 +1845,7 @@
       if (name === 'browser' && !browserFrame) {
         browserFrame = document.createElement('iframe');
         browserFrame.className = 'frame blend';
+        browserFrame.addEventListener('load', (e) => tintFrame(e.target));
         browserFrame.title = 'Chalk Browser';
         browserFrame.src = 'chalk-browser.html';
         browserFrame.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-write');
@@ -1843,6 +1855,7 @@
       if (name === 'chat' && !chatFrame) {
         chatFrame = document.createElement('iframe');
         chatFrame.className = 'frame blend';
+        chatFrame.addEventListener('load', (e) => tintFrame(e.target));
         chatFrame.title = 'Chalk Chat';
         chatFrame.src = 'class-chat.html';
         chatFrame.setAttribute('allow', 'clipboard-write; microphone');   // voice calls
@@ -2002,6 +2015,7 @@
 
       document.documentElement.classList.toggle('fast', !!settings.fast);
       $('fast-mode').setAttribute('aria-checked', String(!!settings.fast));
+      $('app-look').setAttribute('aria-checked', String(!!settings.appLook));
       showOpenWays();
       document.querySelectorAll('#disguise-choice button').forEach((b) => b.classList.toggle('on', b.dataset.disguise === settings.disguise));
       applyDisguise();
@@ -2024,6 +2038,38 @@
       const c = (x) => Math.round(x * a + b * (1 - a));
       return 'rgb(' + c(n >> 16) + ', ' + c((n >> 8) & 255) + ', ' + c(n & 255) + ')';
     }
+    // Experimental: the app pages get the same colors. Their pages are on this address, so a small style
+    // is added inside each one; Chat also gets the values as a message, for its own parts.
+    function lookValues() {
+      const part = (k) => settings.ui[k] || ((k === 'rail' || k === 'card') && UI_PARTS.find(([p]) => p === k).slice(2)) || null;
+      const card = part('card'), rail = part('rail'), ink = settings.ui.ink, accent = settings.ui.accent, top = settings.ui.top;
+      return {
+        on: !!settings.appLook,
+        card: rgba(card[0], card[1]), cardSoft: rgba(card[0], Math.round(card[1] * 0.7)),
+        rail: rgba(rail[0], rail[1]), top: top ? rgba(top[0], top[1]) : null,
+        ink: ink ? rgba(ink[0], 100) : null, pencil: ink ? rgba(ink[0], 62) : null, accent: accent ? rgba(accent[0], 100) : null,
+      };
+    }
+    function tintFrame(frame) {
+      if (!frame) return;
+      const v = lookValues();
+      try { frame.contentWindow.postMessage({ chalkLook: v }, location.origin); } catch (e) {}
+      let d = null;
+      try { d = frame.contentDocument; } catch (e) {}
+      if (!d || !d.head) return;
+      frame.style.colorScheme = v.on ? 'dark' : '';   // the frame and its page must agree, or the browser paints it white
+      let st = d.getElementById('chalk-look');
+      if (!v.on) { if (st) st.remove(); return; }
+      if (!st) { st = d.createElement('style'); st.id = 'chalk-look'; d.head.appendChild(st); }
+      const vars = ['--card: ' + v.card, '--paper-2: ' + v.cardSoft, '--panel: ' + v.card];
+      if (v.ink) vars.push('--ink: ' + v.ink, '--pencil: ' + v.pencil);
+      if (v.accent) vars.push('--accent: ' + v.accent);
+      st.textContent = 'html, body { background: transparent !important; } :root { color-scheme: dark !important; }\n'
+        + ':root, body, body[data-theme], body[data-basic] { ' + vars.map((x) => x + ' !important').join('; ') + '; }';
+    }
+    function tintApps() {
+      try { [musicFrame, tvFrame, browserFrame, chatFrame, $('chat-settings-frame')].forEach(tintFrame); } catch (e) {}   // the frames don't exist yet on the first call
+    }
     function applyUiColors() {
       const st = document.body.style;
       for (const [k, , hex, pct] of UI_PARTS) {
@@ -2035,6 +2081,7 @@
       if (settings.ui.ink) st.setProperty('--pencil', rgba(settings.ui.ink[0], 62)); else st.removeProperty('--pencil');
       const card = settings.ui.card || UI_PARTS[1].slice(2);
       st.setProperty('--solid', mix(card[0], card[1]));
+      tintApps();
       // the primary button's words keep readable on a custom accent
       if (settings.ui.accent) st.setProperty('--highlight-ink', settings.ui.ink ? rgba(settings.ui.ink[0], 100) : '#f2f2f2'); else st.removeProperty('--highlight-ink');
     }
@@ -2072,6 +2119,7 @@
     }
 
     $('fast-mode').addEventListener('click', () => change('fast', !settings.fast));
+    $('app-look').addEventListener('click', () => { change('appLook', !settings.appLook); tintApps(); });
     $('ui-reset').addEventListener('click', () => { settings.ui = {}; saveSettings(); applyUiColors(); drawUiColors(); });
     const sameLook = (a, b) => JSON.stringify(UI_PARTS.map(([k]) => a[k] || null)) === JSON.stringify(UI_PARTS.map(([k]) => b[k] || null));
     function drawLooks() {
@@ -2117,7 +2165,7 @@
       const frame = $('chat-settings-frame');
       let tab = 'profile';
       const mark = () => document.querySelectorAll('[data-chat-tab]').forEach((b) => b.classList.toggle('on', b.dataset.chatTab === tab));
-      const load = () => { if (!frame.src) frame.src = 'class-chat.html?settings=1&tab=' + tab; };
+      const load = () => { if (!frame.src) { frame.addEventListener('load', () => tintFrame(frame)); frame.src = 'class-chat.html?settings=1&tab=' + tab; } };
       const pick = (t) => {
         tab = t;
         mark();
