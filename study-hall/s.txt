@@ -744,23 +744,13 @@
     .theme-stack { align-items: flex-start; }
   }
 
-  /* version milestone: a quiet reveal. A line draws, the number rises from
-     behind it, then a short note. Only transform and opacity move. */
-  .milestone { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 1.5rem; background: rgba(5, 7, 12, 0.94); cursor: pointer; animation: ms-fade 0.5s ease both; }
+  /* version intro: ones and zeros form the number (drawn on a canvas), shown once per version */
+  .milestone { position: fixed; inset: 0; z-index: 45; background: #000; cursor: pointer; }
   .milestone[hidden] { display: none; }
-  .milestone-inner { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; text-align: center; color: #f2f4f8; }
-  .ms-name { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.42em; text-transform: uppercase; color: rgba(242, 244, 248, 0.6); animation: ms-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both; }
-  .ms-mask { overflow: hidden; padding: 0 0.1em; }
-  .ms-num { margin: 0; font-size: clamp(4.5rem, 16vw, 8.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; animation: ms-rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s both; }
-  .ms-line { display: block; width: min(320px, 70vw); height: 1px; background: rgba(242, 244, 248, 0.5); animation: ms-draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s both; }
-  @keyframes ms-fade { from { opacity: 0; } }
-  @keyframes ms-up { from { opacity: 0; transform: translateY(6px); } }
-  @keyframes ms-rise { from { transform: translateY(105%); } }
-  @keyframes ms-draw { from { opacity: 0; transform: scaleX(0); } }
-  .milestone-msg { margin: 0.4rem 0 0; font-size: 1.05rem; font-weight: 700; opacity: 0; transform: translateY(6px); transition: opacity 0.5s ease, transform 0.5s ease; }
-  .milestone-msg.on { opacity: 1; transform: none; }
-  .milestone-hint { margin: 0; font-size: 0.8rem; color: rgba(242, 244, 248, 0.55); opacity: 0; transition: opacity 0.5s ease 0.3s; }
-  .milestone-msg.on + .milestone-hint { opacity: 1; }
+  .milestone canvas { display: block; width: 100%; height: 100%; }
+  .ms-hint { position: absolute; left: 0; right: 0; bottom: 6vh; margin: 0; text-align: center; color: #6d6d6d; font: 12px ui-monospace, Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; pointer-events: none; }
+  .ms-sound { position: absolute; right: 1.2rem; top: 1.2rem; padding: 0.35rem 0.75rem; border: 1px solid #333; background: #000; color: #9a9a9a; font: 12px ui-monospace, Consolas, monospace; cursor: pointer; }
+  .ms-sound:hover, .ms-sound:focus-visible { color: #fff; border-color: #777; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -820,7 +810,7 @@
 
     </nav>
 
-    <button class="ver-corner" id="hello-updated" type="button" title="What's new"><b id="updated-ver">v1.5.5</b></button>
+    <button class="ver-corner" id="hello-updated" type="button" title="What's new"><b id="updated-ver">v1.6</b></button>
 
     <div class="main">
       <header class="topbar">
@@ -953,7 +943,7 @@
       </main>
 
       <footer>
-        <span>Chalk &middot; Made For Fun &middot; <button class="ver" id="ver" type="button" title="What's new">v1.5.5</button></span>
+        <span>Chalk &middot; Made For Fun &middot; <button class="ver" id="ver" type="button" title="What's new">v1.6</button></span>
         <p class="tip" id="tip"></p>
       </footer>
     </div>
@@ -985,32 +975,30 @@
     </div>
   </div>
 
-  <!-- version milestone screen, shown once before what's new -->
-  <div class="milestone" id="milestone" hidden role="dialog" aria-modal="true" aria-label="ChalkBored 1.5.5">
-    <div class="milestone-inner">
-      <p class="ms-name">ChalkBored</p>
-      <div class="ms-mask"><p class="ms-num">1.5.5</p></div>
-      <span class="ms-line" aria-hidden="true"></span>
-      <p class="milestone-msg" id="milestone-msg">New music, profiles and a new Tide.</p>
-      <p class="milestone-hint">Click anywhere to see what’s new</p>
-    </div>
+  <!-- version intro, shown once per version before what's new -->
+  <div class="milestone" id="milestone" hidden role="dialog" aria-modal="true" aria-label="ChalkBored 1.6">
+    <canvas id="ms-canvas" aria-hidden="true"></canvas>
+    <button class="ms-sound" id="ms-sound" type="button">Play with sound</button>
+    <p class="ms-hint">Click or press a key to skip</p>
   </div>
 
   <!-- patch notes -->
   <div class="modal" id="notes" hidden role="dialog" aria-modal="true" aria-labelledby="notes-title">
     <div class="modal-box">
       <p class="modal-step">What's new</p>
-      <h2 id="notes-title">ChalkBored 1.5.5</h2>
+      <h2 id="notes-title">ChalkBored 1.6</h2>
       <ul>
-        <li><b>Chalk Music:</b> songs come from more than one place, so music still plays when one won’t load. Watch videos full screen, keep listening from a small player on other tabs, and see pictures for every song.</li>
-        <li><b>Tide:</b> a new look for Chalk Browser, with clearer tabs and a smaller address bar.</li>
-        <li><b>Profiles:</b> click anyone on Home to see their profile. Add a bio, a favorite activity and a picture.</li>
-        <li><b>Sharing:</b> what you play and listen to shows on Home and on your profile, unless you turn it off.</li>
-        <li><b>Home:</b> friends with what they're playing, and how many people are online.</li>
-        <li><b>Chalk Chat:</b> loads faster and uses less power.</li>
-        <li><b>Activities:</b> the extra pages are in one folder (old links still work), with new stars and fuller pictures. A small C marks activities ChalkBored made or changed.</li>
-        <li><b>Setup again:</b> tab icons, and an account step with no email needed. Your saved choices stay picked.</li>
-      </ul>
+        <li><b>Home:</b> pick your widgets and their order in Settings. New ones for music and announcements, and friends are back.</li>
+        <li><b>Settings:</b> a UI section for the colors and see-through levels of the sidebar, panels, top bar, text and accent. Fast mode for slower computers.</li>
+        <li><b>Profile:</b> who can see you online, what you play and what you listen to now sit in Settings &gt; Profile. Pick a picture shape and color and a banner color. Your friends list sits beside your profile.</li>
+        <li><b>Chalk Chat:</b> a short setup for new people, class roles, important announcements, change your name or delete your account. Its settings are in ChalkBored Settings.</li>
+        <li><b>Page picker:</b> fills the screen, with one Open button and a Backup. It opens a blank tab or a file tab with your cloak.</li>
+        <li><b>Wallpapers:</b> Planets, Liquid, Figure and Lake are new.</li>
+        <li><b>Sidebar:</b> new icons, and Games has its own button.</li>
+        <li><b>Chalk TV:</b> a new layout with Home, Anime, Live and Social media.</li>
+        <li><b>Activities:</b> a menu with three ways to open each one, new cloaks, and new activities.</li>
+        <li><b>Chalk Music:</b> add your own sound files.</li>
+      
       <div class="modal-actions"><span class="spacer"></span><button class="btn primary" id="notes-close" type="button">Got it</button></div>
     </div>
   </div>
@@ -1037,7 +1025,7 @@
     const SETTINGS_STORE = 'vault-settings';
     const SEEN_STORE = 'vault-seen-notes';
     const FAVS_STORE = 'vault-favorites';
-    const VERSION = '1.5.5';
+    const VERSION = '1.6';
     const SETUP_VERSION = '1.5.5';   // bump this when everyone should see setup again
     const THEMES = ['basic'];
     const BASIC_COLORS = [['mono', 'Mono']];
@@ -2231,36 +2219,229 @@
     $('ver').addEventListener('click', () => { notesEl.hidden = false; });
     $('notes-close').addEventListener('click', () => { notesEl.hidden = true; });
 
-    // the first time someone sees a new version: the quiet reveal, a note, then what's new
-    function showMilestone() {
-      const box = $('milestone');
-      const msg = $('milestone-msg');
-      const quiet = calm();
-      box.hidden = false;
-      msg.classList.remove('on');
-      let done = false;
-      const timers = [];
-      const finish = () => {
+    // once per version: ones and zeros fly in and form the number (from version-1.6.html).
+    // Skip with a click or a key. Sound only after "Play with sound", since browsers stop sound until a click.
+    function showMilestone(after) {
+      const box = $('milestone'), canvas = $('ms-canvas'), ctx = canvas.getContext('2d'), soundBtn = $('ms-sound');
+      const still = calm();
+      const NUM = VERSION, LANDED = 4.6, GLITCH = 4.85, SNAP = 5.2, HOLD = 1.1;
+      const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
+      const PLAIN = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+      const clamp = (t) => Math.max(0, Math.min(1, t));
+      const rand = (a, b) => a + Math.random() * (b - a);
+      let W, H, cell, cols, rows, bits = [], start = null, snapped = false, done = false, raf = 0, timer = 0;
+      const plainFont = (k = 1) => '600 ' + Math.floor(Math.min(H * 0.62, W / 2.6) * k) + 'px ' + PLAIN;
+
+      // sound, made in the browser
+      let ac = null, noise = null, lastTick = 0;
+      const live = () => ac && ac.state === 'running';
+      function audio() {
+        if (!ac) {
+          ac = new (window.AudioContext || window.webkitAudioContext)();
+          noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+          const d = noise.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        return ac;
+      }
+      const noiseSrc = () => { const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; return n; };
+      function tick() {
+        if (!live()) return;
+        const now = ac.currentTime;
+        if (now - lastTick < 0.025) return;
+        lastTick = now;
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'square';
+        o.frequency.value = [880, 1320, 1760, 2640][Math.floor(Math.random() * 4)];
+        g.gain.setValueAtTime(0.025, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+        o.connect(g).connect(ac.destination);
+        o.start(now); o.stop(now + 0.035);
+      }
+      function startBed() {
+        if (!live()) return;
+        const now = ac.currentTime, n = noiseSrc(), fl = ac.createBiquadFilter(), g = ac.createGain();
+        fl.type = 'bandpass'; fl.Q.value = 0.8;
+        fl.frequency.setValueAtTime(300, now);
+        fl.frequency.exponentialRampToValueAtTime(2500, now + SNAP);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.05, now + LANDED);
+        g.gain.exponentialRampToValueAtTime(0.14, now + SNAP - 0.02);
+        g.gain.setValueAtTime(0, now + SNAP);
+        n.connect(fl).connect(g).connect(ac.destination);
+        n.start(now); n.stop(now + SNAP + 0.05);
+      }
+      function crackle(amount) {
+        if (!live()) return;
+        const now = ac.currentTime, n = noiseSrc(), fl = ac.createBiquadFilter(), g = ac.createGain();
+        fl.type = 'highpass'; fl.frequency.value = rand(1500, 5000);
+        g.gain.setValueAtTime(0.12 * amount, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + rand(0.02, 0.07));
+        n.connect(fl).connect(g).connect(ac.destination);
+        n.start(now, Math.random()); n.stop(now + 0.08);
+      }
+      function hit() {
+        if (!live()) return;
+        const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(160, now);
+        o.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+        g.gain.setValueAtTime(0.9, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+        o.connect(g).connect(ac.destination);
+        o.start(now); o.stop(now + 0.65);
+        const n = noiseSrc(), fl = ac.createBiquadFilter(), ng = ac.createGain();
+        fl.type = 'lowpass'; fl.frequency.setValueAtTime(8000, now); fl.frequency.exponentialRampToValueAtTime(400, now + 0.25);
+        ng.gain.setValueAtTime(0.35, now);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+        n.connect(fl).connect(ng).connect(ac.destination);
+        n.start(now); n.stop(now + 0.32);
+      }
+
+      // picture
+      function offScreen() {
+        const side = Math.floor(Math.random() * 4), m = 3;
+        if (side === 0) return [rand(-m, cols + m), -rand(m, rows * 0.35)];
+        if (side === 1) return [cols + rand(m, cols * 0.25), rand(-m, rows + m)];
+        if (side === 2) return [rand(-m, cols + m), rows + rand(m, rows * 0.35)];
+        return [-rand(m, cols * 0.25), rand(-m, rows + m)];
+      }
+      function targets() {
+        const off = document.createElement('canvas');
+        off.width = W; off.height = H;
+        const o = off.getContext('2d');
+        o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
+        o.font = plainFont();
+        o.fillText(NUM, W / 2, H / 2);
+        const px = o.getImageData(0, 0, W, H).data, out = [];
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+          const sx = Math.min(W - 1, Math.floor((x + 0.5) * cell)), sy = Math.min(H - 1, Math.floor((y + 0.5) * cell));
+          if (px[(sy * W + sx) * 4 + 3] > 128) out.push([x, y]);
+        }
+        return out;
+      }
+      function setup() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = canvas.width = Math.max(1, Math.floor(innerWidth * dpr));
+        H = canvas.height = Math.max(1, Math.floor(innerHeight * dpr));
+        cell = Math.max(8, Math.round(Math.min(W, H) / 80));
+        cols = Math.ceil(W / cell);
+        rows = Math.ceil(H / cell);
+        bits = targets().map(([gx, gy]) => {
+          const [sx, sy] = offScreen();
+          const fly = rand(1.8, 3.0);
+          return { sx, sy, gx, gy, delay: rand(0, LANDED - fly - 0.1), fly, ease: rand(1.4, 2.6), curve: rand(-0.4, 0.4),
+            wob: rand(0.5, 2), wf: rand(3, 9), ph: Math.random() * 6.3, landed: false, v: Math.random() < 0.5 ? '0' : '1' };
+        });
+      }
+      function plain(alpha, scale, dx) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = plainFont(scale);
+        ctx.fillText(NUM, W / 2 + dx, H / 2);
+        ctx.restore();
+      }
+      function frame(now) {
+        if (done) return;
+        raf = requestAnimationFrame(frame);
+        if (start === null) start = now;   // the clock starts at the first drawn frame, so a hidden tab misses nothing
+        const t = (now - start) / 1000;
+        if (t >= SNAP) {
+          if (!snapped) { snapped = true; hit(); }
+          const k = t - SNAP;
+          if (k > HOLD) { finish(); return; }
+          if (k > 0.16) { if (k < 0.3) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); plain(1, 1, 0); } return; }
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0, 0, W, H);
+          plain(1, 1 + 0.1 * Math.pow(1 - clamp(k / 0.12), 3), k < 0.1 ? rand(-1, 1) * 16 * (1 - k / 0.1) : 0);
+          if (k < 0.04) {
+            ctx.globalCompositeOperation = 'difference';
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalCompositeOperation = 'source-over';
+          }
+        } else {
+          ctx.fillStyle = 'rgba(0,0,0,0.4)';
+          ctx.fillRect(0, 0, W, H);
+          ctx.font = 'bold ' + Math.floor(cell * 0.95) + 'px ' + MONO;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          for (const b of bits) {
+            if (Math.random() < 0.05) b.v = b.v === '0' ? '1' : '0';
+            const raw = clamp((t - b.delay) / b.fly);
+            const p = 1 - Math.pow(1 - raw, b.ease);
+            const dx = b.gx - b.sx, dy = b.gy - b.sy, bend = Math.sin(p * Math.PI) * b.curve;
+            const w = Math.sin(t * b.wf + b.ph) * b.wob * (1 - p);
+            let x = b.sx + dx * p - dy * bend + w, y = b.sy + dy * p + dx * bend - w;
+            if (raw >= 1) {
+              if (!b.landed) { b.landed = true; tick(); }
+              x += Math.sin(t * 9 + b.ph) * 0.12;
+              y += Math.cos(t * 8 + b.ph) * 0.12;
+            }
+            ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + 0.6 * p).toFixed(2) + ')';
+            ctx.fillText(b.v, (x + 0.5) * cell, (y + 0.5) * cell);
+          }
+          if (t > GLITCH) {
+            const build = clamp((t - GLITCH) / (SNAP - GLITCH));
+            if (Math.random() < 0.6) {
+              for (let i = 0; i < 2 + Math.floor(build * 3); i++) {
+                const y = Math.floor(rand(0.2, 0.8) * H), h = Math.floor(rand(2, 10));
+                ctx.drawImage(canvas, 0, y, W, h, Math.round(rand(-1, 1) * (6 + 18 * build)), y, W, h);
+              }
+              crackle(0.4 + 0.6 * build);
+            }
+            if (Math.random() < 0.35) plain(0.2 + 0.4 * build, 1, 0);
+          }
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+      }
+      function play() {
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+        setup();
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H);
+        if (still) { plain(1, 1, 0); timer = setTimeout(finish, 2500); return; }   // Fast mode or less motion: just the number
+        snapped = false;
+        start = null;
+        raf = requestAnimationFrame(frame);
+      }
+      function finish() {
         if (done) return;
         done = true;
-        timers.forEach(clearTimeout);
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+        removeEventListener('resize', play);
+        document.removeEventListener('keydown', onKey, true);
         box.hidden = true;
-        notesEl.hidden = false;
-        $('notes-close').focus();
+        if (ac) ac.close().catch(() => {});
+        if (after) after();
+      }
+      function onKey(e) {
+        if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target === soundBtn)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        finish();
+      }
+      soundBtn.hidden = still;
+      soundBtn.onclick = (e) => {
+        e.stopPropagation();
+        soundBtn.hidden = true;
+        audio().resume().then(() => { play(); startBed(); }).catch(play);
       };
       box.onclick = finish;
-      box.onkeydown = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish(); };
-      box.tabIndex = -1;
-      box.focus();
-      if (quiet) { msg.classList.add('on'); return; }
-      timers.push(setTimeout(() => msg.classList.add('on'), 1700));
-      timers.push(setTimeout(finish, 5600));
+      document.addEventListener('keydown', onKey, true);
+      addEventListener('resize', play);
+      box.hidden = false;
+      play();
     }
 
-    // what's new for a version you haven't seen, after the milestone screen
+    // what's new for a version you haven't seen (the intro already played on arrival)
     function showNewNotes() {
       try { localStorage.setItem(SEEN_STORE, VERSION); } catch (e) {}
-      showMilestone();
+      notesEl.hidden = false;
+      $('notes-close').focus();
     }
 
     // ---- first visit to Activities: how they open (shown once) ----
@@ -2396,12 +2577,21 @@
     panelStarted = true;
 
     // everyone walks through the new setup once per big update
-    if (settings.setupVersion !== SETUP_VERSION) {
-      settings.gamesSetup = false;
-      notesPending = seenVersion !== VERSION && returningVisitor;
-      openSetup();
+    function arrive() {
+      if (settings.setupVersion !== SETUP_VERSION) {
+        settings.gamesSetup = false;
+        notesPending = seenVersion !== VERSION && returningVisitor;
+        openSetup();
+      }
+      else if (seenVersion !== VERSION && returningVisitor) showNewNotes();
     }
-    else if (seenVersion !== VERSION && returningVisitor) showNewNotes();
+    // the version intro plays once per version for everyone, then setup or what's new
+    let introSeen = null;
+    try { introSeen = localStorage.getItem('cb-intro-seen'); } catch (e) {}
+    if (introSeen !== VERSION) {
+      try { localStorage.setItem('cb-intro-seen', VERSION); } catch (e) {}
+      showMilestone(arrive);
+    } else arrive();
 
     // the first screen fades in once its wallpaper, fonts and pictures are in (1.5s at most),
     // then the first Activities covers load in the background so that tab opens fully drawn
