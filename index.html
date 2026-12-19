@@ -425,7 +425,7 @@
     line-height: 1.2;
   }
   .chooser-card > p {
-    margin: 0 0 1.1rem;
+    margin: 0 0 1.2rem;
     color: var(--c-pencil);
     font-size: 0.95rem;
     line-height: 1.45;
@@ -476,42 +476,26 @@
     cursor: pointer;
   }
   .auto-bar button:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .chooser-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.45rem;
-  }
+  .chooser-grid { display: grid; gap: 0.5rem; justify-items: center; }
   .hall {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.8rem 0.95rem;
-    background: var(--c-card-2);
+    display: block;
+    text-align: center;
     border: 1px solid var(--c-edge);
     color: var(--c-ink);
-    font-size: 1rem;
     font-weight: 700;
     text-decoration: none;
     transition: background-color 0.15s ease, color 0.15s ease;
   }
-  .hall:hover,
-  .hall:focus-visible {
-    background: var(--c-ink);
-    border-color: var(--c-ink);
-    color: var(--c-paper);
-    outline: none;
-  }
-  .hall.pinned { grid-column: 1 / -1; border-color: #5a5a5a; }
-  .hall .tag {
-    color: var(--c-pencil);
-    font-size: 0.78rem;
-    font-weight: 400;
-  }
-  .hall.pinned:hover .tag, .hall.pinned:focus-visible .tag { color: #555; }
-  @media (max-width: 560px) {
-    .chooser-grid { grid-template-columns: 1fr 1fr; }
-  }
+  .hall.main { width: 100%; padding: 1.3rem 1rem; background: var(--c-ink); border-color: var(--c-ink); color: var(--c-paper); font-size: 1.4rem; }
+  .hall.main:hover, .hall.main:focus-visible { background: #cfcfcf; border-color: #cfcfcf; outline: none; }
+  .hall.backup { min-width: 9rem; padding: 0.5rem 1.2rem; background: var(--c-card-2); font-size: 0.95rem; }
+  .hall.backup:hover, .hall.backup:focus-visible { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-paper); outline: none; }
+  .chooser-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.75rem 0; border-top: 1px solid var(--c-edge); font-size: 0.95rem; }
+  .chooser-ways > span { flex: 0 0 4.5rem; color: var(--c-pencil); }
+  .chooser-choice { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .chooser-choice button { padding: 0.4rem 0.75rem; background: transparent; border: 1px solid var(--c-edge); color: var(--c-ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
+  .chooser-choice button:hover { border-color: var(--c-pencil); }
+  .chooser-choice button.on { background: #3a3a3a; border-color: #3a3a3a; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -577,28 +561,26 @@
   <div class="chooser" id="chooser" role="dialog" aria-modal="true" aria-labelledby="chooser-title" tabindex="-1">
     <div class="chooser-card">
       <p class="chooser-kicker">ChalkBored</p>
-      <h2 id="chooser-title">Pick a page</h2>
-      <p>They’re all the same. If one stops working, use another.</p>
+      <h2 id="chooser-title">Open ChalkBored</h2>
+      <p>Just don't mind this, it helps unbl0ck things.</p>
       <div class="chooser-grid" id="chooser-grid">
-        <a class="hall" href="studyhall.html">Study Hall</a>
-        <a class="hall" href="algebra.html">Algebra</a>
-        <a class="hall" href="biology.html">Biology</a>
-        <a class="hall" href="chemistry.html">Chemistry</a>
-        <a class="hall" href="english.html">English</a>
-        <a class="hall" href="history.html">History</a>
-        <a class="hall" href="notes.html">Notes</a>
-        <a class="hall" href="reading.html">Reading</a>
-        <a class="hall" href="practice.html">Practice</a>
-        <a class="hall" href="review.html">Review</a>
-        <a class="hall" href="resources.html">Resources</a>
-        <a class="hall" href="handbook.html">Handbook</a>
-        <a class="hall" href="planner.html">Planner</a>
-        <a class="hall" href="calendar.html">Calendar</a>
-        <a class="hall" href="archive.html">Archive</a>
+        <a class="hall main" href="algebra.html">Open</a>
+        <a class="hall backup" href="notes.html">Backup</a>
       </div>
       <p class="chooser-note" id="chooser-note" role="status" aria-live="polite"></p>
-      <label class="chooser-auto"><input type="checkbox" id="open-cloaked"> Open in a cloaked tab</label>
-      <label class="chooser-auto"><input type="checkbox" id="auto-open"> Open my page automatically</label>
+      <div class="chooser-ways">
+        <span>Open in</span>
+        <div class="chooser-choice" id="chooser-way">
+          <button type="button" data-way="blank">Blank tab</button>
+          <button type="button" data-way="file">File tab</button>
+          <button type="button" data-way="here">This tab</button>
+        </div>
+      </div>
+      <div class="chooser-ways">
+        <span>Address</span>
+        <div class="chooser-choice" id="chooser-host"></div>
+      </div>
+      <label class="chooser-auto"><input type="checkbox" id="auto-open"> Open automatically next time</label>
       <p class="chooser-auto"><a href="connection.html">Connection check</a>: which ChalkBored addresses work on this network</p>
     </div>
   </div>
@@ -764,57 +746,97 @@
       const auto = document.getElementById('auto-open');
       const bar = document.getElementById('auto-bar');
       const halls = [...grid.querySelectorAll('.hall')];
-      let last = null;
-      try { last = localStorage.getItem(KEY); } catch (e) {}
+      // every copy of the notebook; an ?open= for any of them still works
+      const PAGES = ['studyhall.html', 'algebra.html', 'biology.html', 'chemistry.html', 'english.html', 'history.html', 'notes.html', 'reading.html', 'practice.html', 'review.html', 'resources.html', 'handbook.html', 'planner.html', 'calendar.html', 'archive.html'];
+      const HOSTS = ['https://chalkbored.win', 'https://chalkbored.guernica4u.workers.dev', 'https://chalkboredforall.vercel.app'];
+      const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+      const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+      let last = read(KEY);
       const pinned = last && halls.find((a) => a.getAttribute('href') === last);
-      if (pinned) {
-        pinned.classList.add('pinned');
-        const tag = document.createElement('span');
-        tag.className = 'tag';
-        tag.textContent = 'Last opened';
-        pinned.appendChild(tag);
-        grid.prepend(pinned);
+      // the notebook's own picks: the cloak and the kind of tab, as when opening a game
+      let nb = {};
+      try { nb = JSON.parse(read('vault-settings') || '{}') || {}; } catch (e) {}
+      const CLOAKS = {
+        classroom: ['Home - Classroom', 'https://ssl.gstatic.com/classroom/favicon.png'],
+        docs: ['Untitled document - Google Docs', new URL('look/tabs/docs.ico', location.href).href],
+        drive: ['Home - Google Drive', 'https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web-32dp/logo_drive_2026_color_1x_web_32dp.png'],
+        google: ['Google', 'https://www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_32dp.png'],
+        schoology: ['Home | Schoology', new URL('look/tabs/schoology.ico', location.href).href],
+        canvas: ['Dashboard', 'https://canvas.instructure.com/favicon.ico'],
+        clever: ['Clever | Portal', 'https://clever.com/favicon.ico'],
+        classlink: ['ClassLink LaunchPad', 'https://cdn.classlink.com/production/launchpad/resources/images/favicon/favicon.ico'],
+      };
+      const cloak = CLOAKS[nb.cloakMode] || CLOAKS.classroom;
+      // how to open: a blank tab, a file tab, or this tab (an older "no cloak" answer means this tab)
+      const WAY = 'chalk-studyhall-way';
+      let way = read(WAY) || (read('chalk-studyhall-cloak') === '0' ? 'here' : nb.openVia === 'file' ? 'file' : 'blank');
+      if (!['blank', 'file', 'here'].includes(way)) way = 'blank';
+      const wayBox = document.getElementById('chooser-way');
+      const paintWay = () => wayBox.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.way === way));
+      wayBox.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { way = b.dataset.way; keep(WAY, way); paintWay(); }));
+      paintWay();
+      // which address: this one, or another ChalkBored address if this one gets stopped
+      const here = location.origin;
+      let host = here;
+      const hostBox = document.getElementById('chooser-host');
+      const hostList = HOSTS.includes(here) ? HOSTS : [here, ...HOSTS];
+      hostBox.replaceChildren(...hostList.map((h) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = h === here ? 'This one' : h.replace('https://', '');
+        b.dataset.host = h;
+        b.addEventListener('click', () => { host = h; hostBox.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
+        b.classList.toggle('on', h === here);
+        return b;
+      }));
+      // the page to load: on this address it's this landing page with ?open=, on another it's theirs
+      function pageUrl(href, inTab) {
+        const url = new URL(host === here ? location.pathname : '/', host === here ? location.href : host);
+        url.search = '';
+        url.hash = '';
+        url.searchParams.set('open', href);
+        if (inTab) url.searchParams.set('blank', '1');
+        return url.href;
       }
-      const CLOAK = 'chalk-studyhall-cloak';
-      const cloak = document.getElementById('open-cloaked');
-      cloak.checked = true;   // on unless you turned it off
-      try { cloak.checked = localStorage.getItem(CLOAK) !== '0'; } catch (e) {}
-      cloak.addEventListener('change', () => {
-        try { localStorage.setItem(CLOAK, cloak.checked ? '1' : '0'); } catch (e) {}
-      });
-      // ChalkBored inside a blank tab; the page inside puts its own cloak on the tab.
-      // Must run straight from a click, or the browser blocks the new tab.
-      function openCloaked(href) {
+      // ChalkBored inside a new tab wearing the cloak; the page inside puts its own cloak on the tab.
+      // Must run straight from a click, or the browser stops the new tab.
+      function openCloaked(href, asFile) {
         const win = window.open('about:blank', '_blank');
         if (!win) return false;
         const doc = win.document;
-        doc.title = 'Home - Classroom';
+        doc.title = cloak[0];
+        const icon = doc.createElement('link');
+        icon.rel = 'icon';
+        icon.href = cloak[1];
+        doc.head.appendChild(icon);
         doc.body.style.margin = '0';
         doc.body.style.background = '#fff';
         const frame = doc.createElement('iframe');
-        const url = new URL(location.pathname, location.href);
-        url.searchParams.set('open', href);
-        url.searchParams.set('blank', '1');
-        frame.src = url.href;
+        frame.src = pageUrl(href, true);
         frame.title = 'ChalkBored';
         frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:none;background:#fff;';
-        frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write');
+        frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; microphone');
         frame.setAttribute('allowfullscreen', '');
-        doc.body.appendChild(frame);
+        if (asFile) {
+          // the same page handed to the tab as a file (a blob address) instead of about:blank
+          const page = doc.documentElement.cloneNode(true);
+          page.querySelector('body').appendChild(frame);
+          win.location.replace(URL.createObjectURL(new Blob(['<!DOCTYPE html><meta charset="utf-8">' + page.innerHTML], { type: 'text/html' })));
+        } else doc.body.appendChild(frame);
         location.replace('about:blank');
         return true;
       }
       function go(href, label) {
-        if (cloak.checked && openCloaked(href)) return;
-        if (cloak.checked) setOpenNote('Your browser stopped the cloaked tab, so it opened here. Allow pop-ups for this site to use the cloak.');
+        if (way !== 'here' && openCloaked(href, way === 'file')) return;
+        if (way !== 'here') setOpenNote('Your browser stopped the new tab, so it opened here. Allow pop-ups for this site to open it in a tab.');
+        if (host !== here) { location.href = pageUrl(href, false); return; }
         enterHall(href, label);
       }
       halls.forEach((a) => a.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
-        try { localStorage.setItem(KEY, a.getAttribute('href')); } catch (err) {}
-        const label = a.textContent.replace('Last opened', '').trim();
-        go(a.getAttribute('href'), label);
+        keep(KEY, a.getAttribute('href'));
+        go(a.getAttribute('href'), 'ChalkBored');
       }));
       const close = () => { chooser.hidden = true; document.body.classList.remove('choosing'); };
       chooser.addEventListener('click', (e) => { if (e.target === chooser) close(); });
@@ -840,12 +862,11 @@
       let autoTimer = null;
       function startAuto() {
         const asked = new URL(location.href).searchParams.get('open');
-        const hall = asked && halls.find((a) => a.getAttribute('href') === asked);
-        if (hall) { chooser.hidden = true; openPage(asked, hall.textContent.replace('Last opened', '').trim()); return; }
+        if (asked && PAGES.includes(asked)) { chooser.hidden = true; openPage(asked, 'ChalkBored'); return; }
         dropOpen();
         if (!auto.checked || !pinned || location.hash === '#pick') { showChooser(); return; }
         chooser.hidden = true;
-        const label = pinned.textContent.replace('Last opened', '').trim();
+        const label = pinned.classList.contains('backup') ? 'Backup' : 'ChalkBored';
         document.getElementById('auto-bar-text').textContent = 'Opening ' + label + '…';
         bar.hidden = false;
         autoTimer = setTimeout(() => { bar.hidden = true; go(pinned.getAttribute('href'), label); }, 1500);
