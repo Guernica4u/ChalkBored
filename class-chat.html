@@ -5698,18 +5698,26 @@ try {
 // ChalkBored's "Apps follow my look" (Settings > Experimental) sends its colours; while it is on the page uses them
 // and lets the wallpaper show behind. Anything from another origin is ignored.
 {
-  const LOOK = { rail: ['--rail-bg', '--panel'], card: ['--card-bg', '--solid-bg'], cardSoft: ['--card-2', '--panel-2'], ink: ['--ink'], pencil: ['--muted'], accent: ['--accent'] };
-  const clean = (v) => (typeof v === 'string' && /^[#a-z0-9(),.%\s/-]{3,60}$/i.test(v) && !/url\(|expression/i.test(v) ? v : null);
+  // look field -> the page colours it paints. hover/active are shades of the panel (hover, selected and pressed
+  // states); solid is one opaque colour for menus, pop-ups and dialogs so they're never see-through; shade is "r, g, b"
+  const LOOK = {
+    rail: ['--rail-bg', '--panel'], cardSoft: ['--card-2', '--panel-2'], ink: ['--ink'], pencil: ['--muted'], accent: ['--accent'],
+    hover: ['--hover', '--btn-hover'], active: ['--sel', '--mine', '--btn'],
+  };
+  const clean = (v) => (typeof v === 'string' && /^[#a-z0-9(),.%\s/-]{3,200}$/i.test(v) && !/url\(|expression/i.test(v) ? v : null);
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data || typeof e.data.chalkLook !== 'object' || !e.data.chalkLook) return;
     const look = e.data.chalkLook, root = document.documentElement.style;
-    const all = ['--bg'].concat(...Object.values(LOOK));
-    all.forEach((v) => root.removeProperty(v));
+    ['--bg', '--card-bg', '--solid-bg', '--at-bg'].concat(...Object.values(LOOK)).forEach((v) => root.removeProperty(v));
     root.removeProperty('background');
     if (!look.on) { document.documentElement.classList.remove('follow-look'); return; }
     document.documentElement.classList.add('follow-look');
     root.setProperty('--bg', 'transparent');
     Object.entries(LOOK).forEach(([key, vars]) => { const c = clean(look[key]); if (c) vars.forEach((v) => root.setProperty(v, c)); });
+    const solid = clean(look.solid) || clean(look.card);
+    if (solid) { root.setProperty('--card-bg', solid); root.setProperty('--solid-bg', solid); }
+    const shade = typeof look.shade === 'string' && /^\d{1,3}, ?\d{1,3}, ?\d{1,3}$/.test(look.shade) ? look.shade : null;
+    if (shade) root.setProperty('--at-bg', 'rgba(' + shade + ', 0.35)');
   });
 }
 
