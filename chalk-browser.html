@@ -58,7 +58,12 @@ f.allowFullscreen = true;
 /* a site can't take over the whole tab or open real tabs (Tide opens them as its own tabs) */
 f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-presentation allow-orientation-lock allow-downloads");
 const start = startUrl();
-f.src = TIDE_PAGE + (start ? "#tide=" + encodeURIComponent(JSON.stringify({ open: start })) : "");
+/* inside ChalkBored, which always sends its look: start see-through, and have Tide paint with the
+   look it kept from last time ("look":1) instead of its plain black until the message arrives */
+const inChalk = parent !== window;
+if (inChalk) document.body.classList.add("look");
+const opts = Object.assign(start ? { open: start } : {}, inChalk ? { look: 1 } : {});
+f.src = TIDE_PAGE + (Object.keys(opts).length ? "#tide=" + encodeURIComponent(JSON.stringify(opts)) : "");
 document.body.appendChild(f);
 
 /* Settings > Experimental > "Apps follow my look": ChalkBored posts its colours here; pass them on to Tide,
