@@ -1023,16 +1023,6 @@
       <p class="modal-step">What's new</p>
       <h2 id="notes-title">ChalkBored</h2>
       <div id="notes-list">
-        <section data-ver="1.6.1">
-          <ul>
-            <li><b>Profile:</b> Edit profile is redone, with a live preview of how others see you and a View my profile button. The pictures are redrawn, and there are new banners: Hills, Lines and Night.</li>
-            <li><b>Settings:</b> one Share activity switch in Profile. Save your own looks in UI; the ready-made ones are Default and Glass. Your Text color also colors quieter text, like sidebar names.</li>
-            <li><b>Experimental:</b> a new section in Settings. Apps follow my look gives Chalk Music, Chalk TV, Chalk Browser and Chalk Chat your colors and wallpaper.</li>
-            <li><b>Cloak:</b> Cloak this page opens in a blank tab or a file tab. The page picker opens a blank tab by default.</li>
-            <li><b>Chalk Chat:</b> roles per class, shown on profiles. A new full-screen setup, and pop-ups that match ChalkBored.</li>
-            <li><b>Other:</b> new Games and Chalk TV icons, the search list sits on top, setups no longer bounce, and the music widget moved to the end of Home.</li>
-          </ul>
-        </section>
         <section data-ver="1.6">
           <ul>
             <li><b>Home:</b> pick your widgets and their order in Settings. New ones for music and announcements, and friends are back.</li>
@@ -1074,7 +1064,7 @@
     const SETTINGS_STORE = 'vault-settings';
     const SEEN_STORE = 'vault-seen-notes';
     const FAVS_STORE = 'vault-favorites';
-    const VERSION = '1.6.1';   // a patch is x.y.z: bump this and add its notes at the top of #notes-list
+    const VERSION = '1.6';   // a patch is x.y.z: bump this and add its notes at the top of #notes-list
     const SETUP_VERSION = '1.6';   // bump this when everyone should see setup again
     const THEMES = ['basic'];
     const BASIC_COLORS = [['mono', 'Mono']];
@@ -2370,6 +2360,8 @@
     $('hello-updated').addEventListener('click', () => { notesEl.hidden = false; });
     $('updated-ver').textContent = 'v' + VERSION;
     $('ver').textContent = 'v' + VERSION;
+    // someone who saw a later number (say 1.6.1, before it was pulled) has seen this one too
+    const seenUpTo = (v) => { if (!v) return false; const a = String(v).split('.').map(Number), b = VERSION.split('.').map(Number); for (let k = 0; k < 3; k++) { if ((a[k] || 0) !== (b[k] || 0)) return (a[k] || 0) > (b[k] || 0); } return true; };
     const releaseName = (v) => (v.split('.').length > 2 ? 'Patch ' : 'ChalkBored ') + v;
     (function paintNotes() {
       const list = $('notes-list');
@@ -2716,15 +2708,15 @@
     function arrive() {
       if (settings.setupVersion !== SETUP_VERSION) {
         settings.gamesSetup = false;
-        notesPending = seenVersion !== VERSION && returningVisitor;
+        notesPending = !seenUpTo(seenVersion) && returningVisitor;
         openSetup();
       }
-      else if (seenVersion !== VERSION && returningVisitor) showNewNotes();
+      else if (!seenUpTo(seenVersion) && returningVisitor) showNewNotes();
     }
     // the version intro plays once per version for everyone, then setup or what's new
     let introSeen = null;
     try { introSeen = localStorage.getItem('cb-intro-seen'); } catch (e) {}
-    if (introSeen !== VERSION) {
+    if (!seenUpTo(introSeen)) {
       try { localStorage.setItem('cb-intro-seen', VERSION); } catch (e) {}
       showMilestone(arrive);
     } else arrive();
