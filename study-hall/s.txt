@@ -31,24 +31,24 @@
   }
 
 
-  /* Light mode (Settings > Sidebar and look) */
-  body.light {
-    --paper: #f3f3f1; --paper-2: #e7e7e4; --card: #ffffff; --ink: #161616; --pencil: #66666a;
-    --edge: #d4d4d0; --accent: #161616; --highlight: #dcdcd8; --highlight-ink: #161616;
-    --danger: #222222; --rail: #ebebe8;
-    color-scheme: light;
-  }
-  body.light.os.has-bg .rail { background: rgba(243, 243, 241, 0.86); }
-  body.light.os .modal-box { background: var(--card); }
-  body.light.os.has-bg :is(.lead, .sort-by, .home-title, .hello-meta, .hn-online) { text-shadow: 0 0 10px rgba(255, 255, 255, 0.8); }
-  /* the profile and Settings buttons by the version number can swap places */
+  /* by the version number: Settings first, then the profile button */
   .ver-row .ver-corner { order: -2; }
-  body.swap-corner .ver-row #gear { order: -1; }
-  /* Calm animations: slower, softer fades, nothing slides */
-  body.anim-calm .panel.active { animation: calm-in 0.6s ease-in-out both; }
-  @keyframes calm-in { from { opacity: 0; } }
-  body.anim-calm .brand { transform: none !important; transition: opacity 0.8s ease-in-out !important; }
-  body.anim-calm .nav-btn::before { transition: opacity 0.4s ease-in-out, top 0.45s ease-in-out, bottom 0.45s ease-in-out; }
+  .ver-row #gear { order: -1; }
+  /* Settings > UI colors: each part can have its own color and see-through level */
+  body.ui-rail .rail, body.ui-rail.os.has-bg .rail { background: var(--ui-rail) !important; }
+  body.ui-top .viewer-bar { background: var(--ui-top); }
+  .ui-colors { display: grid; gap: 0.15rem; padding: 0 0 0.9rem; }
+  .ui-color { display: grid; grid-template-columns: minmax(8rem, 1fr) 44px minmax(7rem, 12rem) 3.2rem; align-items: center; gap: 0.8rem; padding: 0.35rem 0; font-size: 0.92rem; }
+  .ui-color input[type="color"] { width: 44px; height: 28px; padding: 0; background: none; border: 1px solid var(--edge); border-radius: var(--r); cursor: pointer; }
+  .ui-color input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .ui-color output { color: var(--pencil); font-size: 0.85rem; text-align: right; }
+  .ui-home { display: grid; gap: 0.15rem; padding: 0 0 0.9rem; }
+  .ui-home-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; font-size: 0.92rem; }
+  .ui-home-row label { display: flex; align-items: center; gap: 0.55rem; flex: 1; cursor: pointer; }
+  .ui-home-row input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--accent); }
+  .ui-home-row button { display: grid; place-items: center; width: 2rem; height: 1.8rem; padding: 0; background: transparent; border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font: inherit; cursor: pointer; }
+  .ui-home-row button:disabled { opacity: 0.35; cursor: default; }
+  @media (max-width: 560px) { .ui-color { grid-template-columns: 1fr 44px; } .ui-color input[type="range"] { grid-column: 1 / 2; } }
 
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -148,8 +148,7 @@
   .nav-btn.active::before { opacity: 1; top: 5px; bottom: 5px; }
   .nav-btn svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .nav-btn svg .solid { fill: currentColor; stroke: none; }
-  .nav-btn.icon-only { width: auto; align-self: flex-start; padding-right: 0.9rem; }
-  .nav-btn.icon-only .tally { display: none; }
+  #nav-acts .tally { display: none; }   /* Games shows no count */
   .nav-btn .out { margin-left: auto; width: 13px; height: 13px; opacity: 0.6; }
   .ping {
     margin-left: auto;
@@ -782,8 +781,9 @@
           <svg viewBox="0 0 16 16"><path d="M2.5 7.2 8 2.5l5.5 4.7V13a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8z"/><path d="M6.4 13.8V9.2h3.2v4.6"/></svg>
           <span>Home</span>
         </button>
-        <button class="nav-btn icon-only" type="button" data-panel="acts" id="nav-acts" style="--tab:#e0736a" aria-label="Games" title="Games">
-          <svg viewBox="0 0 16 16"><rect x="2" y="10.3" width="12" height="3.7" rx="1.2"/><path d="M7 10.3V6.4"/><circle cx="7" cy="4.3" r="2.1" class="solid"/><path d="M11.3 10.3V9"/></svg>
+        <button class="nav-btn" type="button" data-panel="acts" id="nav-acts" style="--tab:#e0736a">
+          <svg viewBox="0 0 16 16"><path d="M5 4.8h6a3.2 3.2 0 0 1 3.1 2.5l.8 3.7a1.7 1.7 0 0 1-2.9 1.5L10.4 10.8H5.6L4 12.5a1.7 1.7 0 0 1-2.9-1.5l.8-3.7A3.2 3.2 0 0 1 5 4.8z"/><path d="M4.6 7v2.2M3.5 8.1h2.2"/><circle cx="10.4" cy="7.3" r=".8" class="solid"/><circle cx="12" cy="8.9" r=".8" class="solid"/></svg>
+          <span>Games</span>
           <span class="tally" id="tally-acts"></span>
         </button>
         <button class="nav-btn" type="button" data-panel="chat" id="nav-chat" style="--tab:#5fb3a1">
@@ -791,11 +791,11 @@
           <span>Chalk Chat</span>
         </button>
         <button class="nav-btn" type="button" data-panel="music" id="nav-music" style="--tab:#7fb8d9">
-          <svg viewBox="0 0 16 16"><path d="M6 12.2V3.4l7-1.6v8.8"/><circle cx="4.3" cy="12.2" r="1.7" class="solid"/><circle cx="11.3" cy="10.6" r="1.7" class="solid"/></svg>
+          <svg viewBox="0 0 16 16"><path d="M6.3 12.6V2.9l7.4-1.7v9.7"/><circle cx="4.2" cy="12.6" r="2.1" class="solid"/><circle cx="11.6" cy="10.9" r="2.1" class="solid"/></svg>
           <span>Chalk Music</span>
         </button>
         <button class="nav-btn" type="button" data-panel="tv" id="nav-tv" style="--tab:#c9a45f">
-          <svg viewBox="0 0 16 16"><rect x="2" y="6.5" width="12" height="7.5" rx="1"/><rect x="2" y="2.5" width="12" height="3" rx="0.6"/><path d="M5.6 2.5 4.3 5.5M9.4 2.5 8.1 5.5M13.2 2.5l-1.3 3"/></svg>
+          <svg viewBox="0 0 16 16"><rect x="2" y="7" width="12" height="7" rx="1"/><path d="M2 7 1.5 4.6l11.3-2.4.5 2.4"/><path class="solid" d="M4 4.1l1.9-.4 1.2 2.1-1.9.4zM8.1 3.2l1.9-.4 1.2 2.1-1.9.4z"/></svg>
           <span>Chalk TV</span>
         </button>
         <button class="nav-btn" type="button" data-panel="browser" id="nav-browser" style="--tab:#b18cd9">
@@ -876,26 +876,23 @@
               </div>
             </div>
 
-            <div class="group">
-              <h2>Sidebar and look</h2>
-              <p>Colors, where buttons sit, and how things move.</p>
+            <div class="group" id="ui-group">
+              <h2>UI</h2>
+              <p>Colors, see-through levels, speed and Home.</p>
               <div class="setting">
-                <div><h3>Light mode</h3><p>Light pages and sidebar instead of dark.</p></div>
-                <button class="switch" id="ui-light" type="button" role="switch" aria-checked="false" aria-label="Light mode"></button>
+                <div><h3>Colors</h3><p>A color for each part, and how see-through it is. Your wallpaper shows through.</p></div>
+                <button class="btn" id="ui-reset" type="button">Reset colors</button>
               </div>
+              <div class="ui-colors" id="ui-colors"></div>
               <div class="setting">
-                <div><h3>Swap profile and Settings</h3><p>Puts the Settings button before your profile button, by the version number.</p></div>
-                <button class="switch" id="ui-swap" type="button" role="switch" aria-checked="false" aria-label="Swap profile and Settings"></button>
-              </div>
-              <div class="setting">
-                <div><h3>Animations</h3><p>Calm: slower, softer fades with no sliding. Fast mode turns animations off.</p></div>
-                <div class="choice" id="anim-choice"><button type="button" data-anim="standard">Standard</button><button type="button" data-anim="calm">Calm</button></div>
+                <div><h3>Fast mode</h3><p>For slower computers: no animations, blur or wallpaper picture, and less loaded ahead.</p></div>
+                <button class="switch" id="fast-mode" type="button" role="switch" aria-checked="false" aria-label="Fast mode"></button>
               </div>
             </div>
 
             <div class="group">
               <h2>Tab cloak</h2>
-              <p>What this tab and opened pages pretend to be.</p>
+              <p>What this tab and opened pages pretend to be, and how games open.</p>
               <div class="setting">
                 <div><h3>Subject</h3><p>Changes the tab name and icon.</p></div>
                 <div class="choice" id="disguise-choice"></div>
@@ -904,11 +901,6 @@
                 <div><h3>Cloak this page</h3><p>Open ChalkBored in a blank tab wearing the cloak right now.</p></div>
                 <button class="btn" id="cloak-now" type="button">Cloak this page</button>
               </div>
-            </div>
-
-            <div class="group">
-              <h2>Opening activities</h2>
-              <p>What happens when you pick a card.</p>
               <div class="setting">
                 <div><h3>Open in</h3><p id="open-way-note"></p></div>
                 <div class="choice" id="open-way"></div>
@@ -934,14 +926,6 @@
               <div class="setting">
                 <div><h3>Connection check</h3><p>See which ChalkBored addresses work on the network you are on, and get a code to send us.</p></div>
                 <a class="btn" href="connection.html" target="_blank" rel="noopener">Open the check</a>
-              </div>
-            </div>
-
-            <div class="group">
-              <h2>Speed</h2>
-              <div class="setting">
-                <div><h3>Fast mode</h3><p>For slower computers: no animations, blur or wallpaper picture, and less loaded ahead.</p></div>
-                <button class="switch" id="fast-mode" type="button" role="switch" aria-checked="false" aria-label="Fast mode"></button>
               </div>
             </div>
 
@@ -1047,9 +1031,12 @@
     const THEMES = ['basic'];
     const BASIC_COLORS = [['mono', 'Mono']];
 
+    // Settings > UI: [key, name, color, opacity %]
+    const UI_PARTS = [['rail', 'Sidebar', '#0a0c10', 82], ['card', 'Panels and cards', '#191919', 100], ['top', 'Top bar', '#080808', 100], ['ink', 'Text', '#f2f2f2', 100], ['accent', 'Accent', '#f2f2f2', 100]];
+
     const DEFAULT_SETTINGS = {
       setupDone: false, setupVersion: '', theme: 'basic', basic: 'mono',
-      light: false, swapCorner: false, anim: 'standard',   // Settings > Sidebar and look
+      ui: {},                  // Settings > UI colors: { part: [hex, opacity 0-100] }, only parts that were changed
       blockPopups: true,
       shell: 'os',             // layout: 'os' (sidebar desktop over a picture, the default) or 'classic'
       railMini: false,         // OS look: sidebar folded down to icons
@@ -1096,7 +1083,12 @@
     if (!BASIC_COLORS.some(([k]) => k === settings.basic)) settings.basic = 'mono';
     // Chalkboard and Notebook are gone; anything unknown becomes Basic
     if (!THEMES.includes(settings.theme)) settings.theme = 'basic';
-    if (!['standard', 'calm'].includes(settings.anim)) settings.anim = 'standard';
+    delete settings.light; delete settings.swapCorner; delete settings.anim;   // gone in 1.5.5
+    if (!settings.ui || typeof settings.ui !== 'object' || Array.isArray(settings.ui)) settings.ui = {};
+    for (const k of Object.keys(settings.ui)) {
+      const v = settings.ui[k];
+      if (!UI_PARTS.some(([p]) => p === k) || !Array.isArray(v) || !/^#[0-9a-f]{6}$/i.test(v[0]) || !(v[1] >= 0 && v[1] <= 100)) delete settings.ui[k];
+    }
     // Glass is called Space now, and has no background choices
     delete settings.glassBg;
     // the old Home preference is gone
@@ -1865,7 +1857,6 @@
     function calm() { return document.documentElement.classList.contains('fast') || matchMedia('(prefers-reduced-motion: reduce)').matches; }
     function playMove(el, from, ms, easing) {
       if (!el || !el.animate || calm()) return;
-      if (document.body.classList.contains('anim-calm')) { from = { opacity: Math.min(from.opacity, 0.2), transform: 'none' }; ms = Math.round(ms * 1.3); easing = 'ease-in-out'; }
       el.animate([from, { opacity: 1, transform: 'none' }], { duration: ms, easing });
     }
 
@@ -1981,15 +1972,53 @@
       applyDisguise();
       document.body.classList.toggle('os', settings.shell === 'os');
       document.body.classList.toggle('rail-mini', settings.shell === 'os' && !!settings.railMini);
-      document.body.classList.toggle('light', !!settings.light);
-      document.body.classList.toggle('swap-corner', !!settings.swapCorner);
-      document.body.classList.toggle('anim-calm', settings.anim === 'calm');
-      $('ui-light').setAttribute('aria-checked', String(!!settings.light));
-      $('ui-swap').setAttribute('aria-checked', String(!!settings.swapCorner));
-      document.querySelectorAll('#anim-choice button').forEach((b) => b.classList.toggle('on', b.dataset.anim === settings.anim));
+      applyUiColors();
       placeSearch();
       if (bgShownFor !== settings.shell + settings.wallpaper + settings.fast) { bgShownFor = settings.shell + settings.wallpaper + settings.fast; showBackground(); }
       $('wall-pick').replaceChildren(makeWallpapers());
+    }
+
+    // ---- Settings > UI colors ----
+    function rgba(hex, pct) {
+      const n = parseInt(hex.slice(1), 16);
+      return 'rgba(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ', ' + (pct / 100) + ')';
+    }
+    function applyUiColors() {
+      const st = document.body.style;
+      for (const [k] of UI_PARTS) {
+        const v = settings.ui[k];
+        const prop = k === 'rail' || k === 'top' ? '--ui-' + k : '--' + k;
+        if (v) st.setProperty(prop, rgba(v[0], v[1])); else st.removeProperty(prop);
+        if (k === 'rail' || k === 'top') document.body.classList.toggle('ui-' + k, !!v);
+      }
+      // the primary button's words keep readable on a custom accent
+      if (settings.ui.accent) st.setProperty('--highlight-ink', settings.ui.ink ? rgba(settings.ui.ink[0], 100) : '#f2f2f2'); else st.removeProperty('--highlight-ink');
+    }
+    function drawUiColors() {
+      $('ui-colors').replaceChildren(...UI_PARTS.map(([k, name, hex, pct]) => {
+        const v = settings.ui[k] || [hex, pct];
+        const row = document.createElement('div');
+        row.className = 'ui-color';
+        const label = document.createElement('span');
+        label.textContent = name;
+        const color = document.createElement('input');
+        color.type = 'color';
+        color.value = v[0];
+        color.setAttribute('aria-label', name + ' color');
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.min = '0'; range.max = '100'; range.step = '5';
+        range.value = String(100 - v[1]);
+        range.setAttribute('aria-label', name + ' see-through');
+        const out = document.createElement('output');
+        const say = () => { out.textContent = range.value + '%'; out.title = range.value + '% see-through'; };
+        say();
+        const save = () => { settings.ui[k] = [color.value, 100 - Number(range.value)]; say(); saveSettings(); applyUiColors(); };
+        color.addEventListener('input', save);
+        range.addEventListener('input', save);
+        row.append(label, color, range, out);
+        return row;
+      }));
     }
 
     function change(key, value) {
@@ -1999,9 +2028,8 @@
     }
 
     $('fast-mode').addEventListener('click', () => change('fast', !settings.fast));
-    $('ui-light').addEventListener('click', () => change('light', !settings.light));
-    $('ui-swap').addEventListener('click', () => change('swapCorner', !settings.swapCorner));
-    document.querySelectorAll('#anim-choice button').forEach((b) => b.addEventListener('click', () => change('anim', b.dataset.anim)));
+    $('ui-reset').addEventListener('click', () => { settings.ui = {}; saveSettings(); applyUiColors(); drawUiColors(); });
+    drawUiColors();
     // Chalk Chat's own settings pages (notify.js opens them once Chat has signed in)
     document.querySelectorAll('[data-chat-tab]').forEach((b) => b.addEventListener('click', () => { if (window.openChatSettings) window.openChatSettings(b.dataset.chatTab); }));
     $('cloak-now').addEventListener('click', () => {

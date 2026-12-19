@@ -66,10 +66,11 @@
   }
 
   // ---- settings: new people get the new Home; anyone can switch in Settings or setup ----
-  const SECTIONS = { featured: 'Recently added', recent: 'Activity list', music: 'Chalk Music', vote: 'Vote', announce: 'Announcements', notes: 'Notes and to do' };
+  const SECTIONS = { featured: 'Recently added', recent: 'Activity list', music: 'Chalk Music', vote: 'Vote', announce: 'Announcements', friends: 'Friends', notes: 'Notes and to do' };
   if (settings.homeLook !== 'new' && settings.homeLook !== 'classic') settings.homeLook = 'new';
-  if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'music', 'vote', 'announce'];
+  if (!Array.isArray(settings.homeOrder)) settings.homeOrder = ['featured', 'recent', 'music', 'vote', 'friends', 'announce'];
   // people who set up Home before these existed get them once (they can remove them)
+  if (!settings.homeFriendsBack) { settings.homeFriendsBack = true; if (!settings.homeOrder.includes('friends')) settings.homeOrder.splice(Math.max(0, settings.homeOrder.indexOf('announce')), 0, 'friends'); }
   if (!settings.homeAnnounceAdded) { settings.homeAnnounceAdded = true; if (!settings.homeOrder.includes('announce')) settings.homeOrder.push('announce'); }
   settings.homeOrder = settings.homeOrder.filter((k, i, a) => SECTIONS[k] && a.indexOf(k) === i);
   saveSettings();
@@ -101,7 +102,8 @@
   .hn-sec > .hn-panel { flex: 1; }
   .hn-sec[data-key="featured"] { grid-column: span 4; }
   .hn-sec[data-key="recent"] { grid-column: span 2; }
-  .hn-sec[data-key="music"], .hn-sec[data-key="vote"], .hn-sec[data-key="announce"] { grid-column: span 3; }
+  .hn-sec[data-key="music"], .hn-sec[data-key="vote"], .hn-sec[data-key="announce"], .hn-sec[data-key="friends"] { grid-column: span 3; }
+  .hn-sec.hn-wide[data-key] { grid-column: 1 / -1; }   /* a half-width widget left alone on its row takes the whole row */
   .hn-sec[data-key="music"] { align-self: start; }
   .hn-sec[data-key="notes"] { grid-column: 1 / -1; }
   .hn-panel { min-width: 0; padding: 1.05rem 1.15rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); }
@@ -1179,8 +1181,8 @@
     }
     let timer = null;
     const start = () => { if (timer) return; load(); const due = halved(); timer = setInterval(() => { if (!document.hidden && document.body.classList.contains('on-home') && due()) load(); }, 30000); };
-    // the Friends widget is gone from Home; its profile cards above are still used
-    void start;
+    section('friends', panel);
+    secs.friends.load = start;
   }
 
   // ---- announcements: messages a mod marked with /important (home) and /important-announcement posts ----
@@ -1270,6 +1272,8 @@
   function layout() {
     const order = settings.homeOrder;
     grid.replaceChildren(...order.map((k) => secs[k]));
+    fillRows(order);
+    drawHomeList();
     order.forEach((k, i) => {
       secs[k].querySelector('[data-dir="-1"]').disabled = i === 0;
       secs[k].querySelector('[data-dir="1"]').disabled = i === order.length - 1;
@@ -1283,6 +1287,21 @@
     }) : [el('p', 'hn-muted', 'Everything is already on Home.')]));
     if (order.includes('vote') && homePanel.classList.contains('active') && settings.homeLook === 'new') secs.vote.load();
     if (order.includes('announce') && homePanel.classList.contains('active') && settings.homeLook === 'new') secs.announce.load();
+    if (order.includes('friends') && homePanel.classList.contains('active') && settings.homeLook === 'new') secs.friends.load();
+  }
+  // the grid is 6 wide: featured 4, the list 2, the rest 3. Walk the rows; a widget that would sit alone on its row gets all of it
+  function fillRows(order) {
+    const SPAN = { featured: 4, recent: 2, notes: 6 };
+    let used = 0;
+    order.forEach((k, i) => {
+      secs[k].classList.remove('hn-wide');
+      const w = SPAN[k] || 3;
+      if (used + w > 6) used = 0;
+      const next = order[i + 1];
+      const nextW = next ? (SPAN[next] || 3) : 7;
+      if (used === 0 && w < 6 && w + nextW > 6) { secs[k].classList.add('hn-wide'); used = 0; return; }
+      used = (used + w) % 6;
+    });
   }
   function editing(on) { grid.classList.toggle('editing', on); editBar.hidden = !on; tray.hidden = !on; }
   editDone.addEventListener('click', () => editing(false));
@@ -1301,10 +1320,10 @@
     editRow.hidden = !isNew;
     if (isNew && homePanel.classList.contains('active') && settings.homeOrder.includes('vote')) secs.vote.load();
     if (isNew && homePanel.classList.contains('active') && settings.homeOrder.includes('announce')) secs.announce.load();
+    if (isNew && homePanel.classList.contains('active') && settings.homeOrder.includes('friends')) secs.friends.load();
     if (isNew && homePanel.classList.contains('active')) { startOnline(); }
   }
-  const group = el('div', 'group');
-  group.append(el('h2', '', 'Home'), el('p', '', 'What you see first.'));
+  const group = $('ui-group');
   const lookRow = el('div', 'setting');
   const lookText = el('div');
   lookText.append(el('h3', '', 'Home style'), el('p', '', 'The new Home, or the classic one with just the title and search.'));
@@ -1325,9 +1344,41 @@
   editOpen.id = 'home-edit';
   editOpen.addEventListener('click', () => { showPanel('home'); editing(true); editDone.focus(); });
   editRow.append(editTextRow, editOpen);
-  group.append(lookRow, editRow);
-  const setupGroup = $('rerun-setup').closest('.group');
-  setupGroup.parentNode.insertBefore(group, setupGroup);
+  const listRow = el('div', 'setting');
+  const listText = el('div');
+  listText.append(el('h3', '', 'Home widgets'), el('p', '', 'Tick the ones to show. The arrows change the order.'));
+  listRow.append(listText, el('span'));
+  const homeList = el('div', 'ui-home');
+  group.append(lookRow, listRow, homeList, editRow);
+  function drawHomeList() {
+    const order = settings.homeOrder;
+    const keys = [...order, ...Object.keys(SECTIONS).filter((k) => !order.includes(k))];
+    homeList.replaceChildren(...keys.map((k) => {
+      const on = order.includes(k);
+      const row = el('div', 'ui-home-row');
+      const label = el('label');
+      const box = el('input');
+      box.type = 'checkbox';
+      box.checked = on;
+      box.addEventListener('change', () => {
+        if (box.checked) settings.homeOrder.push(k); else settings.homeOrder.splice(settings.homeOrder.indexOf(k), 1);
+        saveSettings(); layout();
+      });
+      label.append(box, SECTIONS[k]);
+      row.append(label);
+      [[-1, 'earlier'], [1, 'later']].forEach(([dir, word]) => {
+        const b = el('button');
+        b.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir < 0 ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4') + '"/></svg>';
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Move ' + SECTIONS[k] + ' ' + word);
+        const i = order.indexOf(k);
+        b.disabled = !on || (dir < 0 ? i === 0 : i === order.length - 1);
+        b.addEventListener('click', () => { arrange(k, dir); homeList.querySelector('[aria-label="' + b.getAttribute('aria-label') + '"]')?.focus(); });
+        row.append(b);
+      });
+      return row;
+    }));
+  }
 
   // setup: pick old or new, just before the last step
   function lookPicker() {
