@@ -15,9 +15,9 @@
     --accent: #f2f2f2; --accent-dim: #6b6b6b; --danger: #e6e6e6;
     --sel: #1f1f1f; --mine: #202020; --btn: #2a2a2a; --btn-hover: #383838; --flash: #3a3a3a;
     --at-bg: rgba(255, 255, 255, 0.14);
-    --veil: rgba(0, 0, 0, 0.7);
+    --veil: rgba(0, 0, 0, 0.55);
     --rail-bg: #070707; --hover: #1c1c1c; --on-accent: #0b0b0b; --ping-bg: #222222;
-    --card-bg: #131313; --card-2: #1d1d1d;
+    --card-bg: #191919; --card-2: #1e1e1e;   /* the same panel colour as ChalkBored's Home panels and pop-ups */
     --online: #4cc57e;
     --radius: 3px; --radius-sm: 3px; --server-radius: 3px;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
@@ -635,12 +635,13 @@
     width: min(340px, 100%);
     background: var(--card-bg);
     border: 1px solid var(--line);
-    padding: 1.25rem;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    padding: 1.5rem 1.6rem 1.3rem;
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
   }
 
-  .card h3 { margin: 0 0 0.4rem; font-size: 0.9rem; font-weight: 500; }
-  .card p { margin: 0 0 1rem; font-size: 0.74rem; line-height: 1.6; color: var(--muted); }
+  .card h3 { margin: 0.1rem 0 0.4rem; font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+  .card p { margin: 0 0 1rem; font-size: 0.82rem; line-height: 1.6; color: var(--muted); }
   .card input, .card textarea, .card select {
     width: 100%; margin-bottom: 0.6rem;
     background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
@@ -650,6 +651,11 @@
   .card textarea { min-height: 4.6rem; resize: vertical; line-height: 1.5; }
   .card input:focus, .card textarea:focus, .card select:focus { border-color: var(--accent-dim); }
   .card .gate-row { margin-top: 0.8rem; }
+  /* buttons in pop-ups: the site's own button look (panel colour and edge; the main one in solid white) */
+  .card button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
+  .card button.primary:hover { background: var(--accent); filter: brightness(1.08); }
+  .card button.ghost { background: var(--card-bg); border-color: var(--line); color: var(--ink); }
+  .card button.ghost:hover { border-color: var(--accent); }
   #prof-logout { margin-right: auto; }
   .card label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.7rem; cursor: pointer; }
   .field { margin-bottom: 0.9rem; }

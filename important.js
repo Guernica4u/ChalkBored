@@ -12,7 +12,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .imp-veil { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .72); }
+  .imp-veil { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
   .imp-veil .modal-box { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
   .imp-veil .imp-body { margin: .5rem 0 0; color: var(--ink); font-size: 1.1rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .imp-veil .modal-row { margin-top: 1.2rem; }
