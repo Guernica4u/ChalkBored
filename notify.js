@@ -18,8 +18,8 @@
   .news-pop .news-who { color: var(--pencil); font-size: 0.85rem; }`;
   document.head.appendChild(style);
 
-  // never on top of setup: hold the newest one until setup closes
-  const busy = () => ['setup', 'acts-setup'].some((id) => { const e = document.getElementById(id); return e && !e.hidden; });
+  // never on top of setup, the version intro or what's new: hold the newest one until they close
+  const busy = () => ['setup', 'acts-setup', 'milestone', 'notes'].some((id) => { const e = document.getElementById(id); return e && !e.hidden; });
   let held = null, holdTimer = null;
   function show(a) {
     if (!a || a.id <= read()) return;
