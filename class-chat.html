@@ -324,7 +324,7 @@
     z-index: 12;
     display: flex; flex-direction: column; gap: 1px;
     padding: 5px;
-    background: var(--card-bg);
+    background: var(--pop-bg, var(--card-bg));
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
@@ -445,7 +445,7 @@
   .msg-tools {
     position: absolute; right: 16px; top: -12px;
     display: flex; gap: 1px; padding: 2px;
-    background: var(--card-bg);
+    background: var(--pop-bg, var(--card-bg));
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow);
@@ -634,7 +634,7 @@
 
   .card {
     width: min(340px, 100%);
-    background: var(--card-bg);
+    background: var(--pop-bg, var(--card-bg));
     border: 1px solid var(--line);
     padding: 1.5rem 1.6rem 1.3rem;
     border-radius: var(--radius);
@@ -655,7 +655,7 @@
   /* buttons in pop-ups: the site's own button look (panel colour and edge; the main one in solid white) */
   .card button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
   .card button.primary:hover { background: var(--accent); filter: brightness(1.08); }
-  .card button.ghost { background: var(--card-bg); border-color: var(--line); color: var(--ink); }
+  .card button.ghost { background: var(--pop-bg, var(--card-bg)); border-color: var(--line); color: var(--ink); }
   .card button.ghost:hover { border-color: var(--accent); }
   #prof-logout { margin-right: auto; }
   .card label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.7rem; cursor: pointer; }
@@ -774,7 +774,7 @@
     max-height: 230px;
     overflow-y: auto;
     padding: 0.25rem;
-    background: var(--card-bg);
+    background: var(--pop-bg, var(--card-bg));
     border: 1px solid var(--accent-dim);
     border-radius: var(--radius-sm);
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
@@ -804,7 +804,7 @@
     gap: 0.8rem;
     max-width: 330px;
     padding: 0.7rem 0.85rem;
-    background: var(--card-bg);
+    background: var(--pop-bg, var(--card-bg));
     border: 1px solid var(--accent-dim);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     font-size: 0.76rem;
@@ -857,7 +857,7 @@
     min-width: 200px; max-width: 264px; max-height: min(72vh, 480px); overflow-y: auto;
     padding: 5px;
     /* solid: right-click menus sit on top of a busy chat */
-    background: var(--card-bg);
+    background: var(--pop-bg, var(--card-bg));
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     box-shadow: 0 22px 55px rgba(0, 0, 0, 0.6);
@@ -1008,7 +1008,7 @@
   .pf-banner { position: relative; height: 96px; flex: none; background: var(--card-2); }
   .banner-art { position: absolute; inset: 0; overflow: hidden; }
   .banner-art svg { display: block; width: 100%; height: 100%; }
-  .pf-banner .avatar { position: absolute; left: 18px; bottom: -28px; border: 4px solid var(--card-bg); width: 74px; height: 74px; }
+  .pf-banner .avatar { position: absolute; left: 18px; bottom: -28px; border: 4px solid var(--pop-bg, var(--card-bg)); width: 74px; height: 74px; }
   .pf-body { padding: 36px 18px 18px; overflow-y: auto; min-height: 0; }
   .pf-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pf-name-row b { font-size: 1.05rem; }
@@ -1053,7 +1053,7 @@
   .pf-sec h4 { margin: 0 0 8px; font-size: 0.54rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
   .pf-stack { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.76rem; color: var(--muted); }
   .pf-stack .avatar { width: 26px; height: 26px; }
-  .pf-stack .avatar + .avatar { margin-left: -12px; box-shadow: 0 0 0 2px var(--card-bg); }
+  .pf-stack .avatar + .avatar { margin-left: -12px; box-shadow: 0 0 0 2px var(--pop-bg, var(--card-bg)); }
   .pf-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 0.7rem; color: var(--ink); }
   .pf-chip b { color: var(--muted); font-weight: 400; }
   .pf-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
@@ -5710,21 +5710,21 @@ try {
   // look field -> the page colours it paints. hover/active are shades of the panel (hover, selected and pressed
   // states); solid is one opaque colour for menus, pop-ups and dialogs so they're never see-through; shade is "r, g, b"
   const LOOK = {
-    rail: ['--rail-bg', '--panel'], cardSoft: ['--card-2', '--panel-2'], ink: ['--ink'], pencil: ['--muted'], accent: ['--accent'],
+    rail: ['--rail-bg', '--panel'], card: ['--card-bg', '--solid-bg'], cardSoft: ['--card-2', '--panel-2'], ink: ['--ink'], pencil: ['--muted'], accent: ['--accent'],
     hover: ['--hover', '--btn-hover'], active: ['--sel', '--mine', '--btn'],
   };
   const clean = (v) => (typeof v === 'string' && /^[#a-z0-9(),.%\s/-]{3,200}$/i.test(v) && !/url\(|expression/i.test(v) ? v : null);
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data || typeof e.data.chalkLook !== 'object' || !e.data.chalkLook) return;
     const look = e.data.chalkLook, root = document.documentElement.style;
-    ['--bg', '--card-bg', '--solid-bg', '--at-bg'].concat(...Object.values(LOOK)).forEach((v) => root.removeProperty(v));
+    ['--bg', '--pop-bg', '--at-bg'].concat(...Object.values(LOOK)).forEach((v) => root.removeProperty(v));
     root.removeProperty('background');
     if (!look.on) { document.documentElement.classList.remove('follow-look'); return; }
     document.documentElement.classList.add('follow-look');
     root.setProperty('--bg', 'transparent');
     Object.entries(LOOK).forEach(([key, vars]) => { const c = clean(look[key]); if (c) vars.forEach((v) => root.setProperty(v, c)); });
-    const solid = clean(look.solid) || clean(look.card);
-    if (solid) { root.setProperty('--card-bg', solid); root.setProperty('--solid-bg', solid); }
+    const solid = clean(look.solid);   // menus, pop-ups, dialogs and the person card only; pages stay see-through
+    if (solid) root.setProperty('--pop-bg', solid);
     const shade = typeof look.shade === 'string' && /^\d{1,3}, ?\d{1,3}, ?\d{1,3}$/.test(look.shade) ? look.shade : null;
     if (shade) root.setProperty('--at-bg', 'rgba(' + shade + ', 0.35)');
   });
