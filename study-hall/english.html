@@ -42,6 +42,15 @@
   .ui-color input[type="color"] { width: 44px; height: 28px; padding: 0; background: none; border: 1px solid var(--edge); border-radius: var(--r); cursor: pointer; }
   .ui-color input[type="range"] { width: 100%; accent-color: var(--accent); }
   .ui-color output { color: var(--pencil); font-size: 0.85rem; text-align: right; }
+  .ui-looks { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0 0 0.6rem; }
+  .ui-look { display: inline-flex; align-items: stretch; border: 1px solid var(--edge); border-radius: var(--r); background: var(--paper-2); font-size: 0.85rem; }
+  .ui-look button { padding: 0.35rem 0.7rem; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+  .ui-look .ui-look-x { padding: 0.35rem 0.5rem; color: var(--pencil); border-left: 1px solid var(--edge); }
+  .ui-look .ui-look-x:hover { color: var(--ink); }
+  .ui-look.on { background: var(--highlight); border-color: var(--highlight); color: var(--highlight-ink); font-weight: 700; }
+  .ui-look.on .ui-look-x { color: inherit; border-color: rgba(0, 0, 0, 0.2); }
+  .ui-look-save { display: flex; gap: 0.4rem; padding: 0 0 0.9rem; }
+  .ui-look-save input { flex: 0 1 14rem; min-width: 0; padding: 0.35rem 0.55rem; background: var(--paper-2); border: 1px solid var(--edge); border-radius: var(--r); color: var(--ink); font: inherit; font-size: 0.88rem; }
   /* Settings > Chalk Chat: the chat's own settings page, in a frame */
   .chat-set { padding: 0.6rem 0 1rem; border-top: 1px solid var(--rule-line); }
   #chat-settings-frame { display: block; width: 100%; height: 480px; min-height: 480px; margin-top: 0.7rem; border: 0; background: transparent; color-scheme: dark; }
@@ -182,7 +191,7 @@
     gap: 0.8rem;
     max-width: 340px;
     padding: 0.75rem 0.9rem;
-    background: var(--card);
+    background: var(--solid, var(--card));
     border: 1px solid var(--edge);
     border-left: 3px solid var(--accent);
     border-radius: var(--r);
@@ -253,7 +262,7 @@
     max-height: 60vh;
     overflow-y: auto;
     padding: 0.4rem;
-    background: var(--card);
+    background: var(--solid, var(--card));
     border: 1px solid var(--edge);
     border-radius: var(--r);
     box-shadow: var(--shadow);
@@ -363,7 +372,7 @@
     display: none;
     flex-direction: column;
     padding: 0.35rem;
-    background: var(--card);
+    background: var(--solid, var(--card));
     border: 1px solid var(--edge);
     border-radius: var(--r);
     box-shadow: var(--shadow);
@@ -596,7 +605,7 @@
     max-height: 90vh;
     overflow-y: auto;
     padding: 1.5rem 1.6rem 1.3rem;
-    background: var(--card);
+    background: var(--solid, var(--card));
     border: 1px solid var(--edge);
     border-radius: var(--r);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
@@ -783,7 +792,7 @@
           <span>Home</span>
         </button>
         <button class="nav-btn" type="button" data-panel="acts" id="nav-acts" style="--tab:#e0736a">
-          <svg viewBox="0 0 16 16"><path d="M5 4.8h6a3.2 3.2 0 0 1 3.1 2.5l.8 3.7a1.7 1.7 0 0 1-2.9 1.5L10.4 10.8H5.6L4 12.5a1.7 1.7 0 0 1-2.9-1.5l.8-3.7A3.2 3.2 0 0 1 5 4.8z"/><path d="M4.6 7v2.2M3.5 8.1h2.2"/><circle cx="10.4" cy="7.3" r=".8" class="solid"/><circle cx="12" cy="8.9" r=".8" class="solid"/></svg>
+          <svg viewBox="0 0 16 16"><rect x="1" y="4.5" width="14" height="7.5" rx="3.75"/><path d="M4.8 6.7v3.1M3.25 8.25h3.1"/><circle cx="10.5" cy="7.4" r=".85" class="solid"/><circle cx="12.2" cy="9.1" r=".85" class="solid"/></svg>
           <span>Games</span>
           <span class="tally" id="tally-acts"></span>
         </button>
@@ -796,7 +805,7 @@
           <span>Chalk Music</span>
         </button>
         <button class="nav-btn" type="button" data-panel="tv" id="nav-tv" style="--tab:#c9a45f">
-          <svg viewBox="0 0 16 16" style="stroke-linejoin:miter"><rect x="2" y="7" width="12" height="7" rx="0.3"/><path d="M2 7 1.5 4.6l11.3-2.4.5 2.4"/><path class="solid" d="M4 4.1l1.9-.4 1.2 2.1-1.9.4zM8.1 3.2l1.9-.4 1.2 2.1-1.9.4z"/></svg>
+          <svg viewBox="0 0 16 16" style="stroke-linejoin:miter"><rect x="2" y="6.5" width="12" height="7.5" rx="0.5"/><path d="M2 9.2h12"/><path d="M2 6.5 1.7 4.3 13.6 2.6l.3 2.2"/><path d="M5.2 6.5l.9-2.6M8.6 6.5l.9-3.1M12 6.5l.9-3.6"/></svg>
           <span>Chalk TV</span>
         </button>
         <button class="nav-btn" type="button" data-panel="browser" id="nav-browser" style="--tab:#b18cd9">
@@ -881,9 +890,14 @@
               <h2>UI</h2>
               <p>Colors, see-through levels, speed and Home.</p>
               <div class="setting">
-                <div><h3>Colors</h3><p>A color for each part, and how see-through it is. Your wallpaper shows through.</p></div>
+                <div><h3>Colors</h3><p>A color for each part, and how see-through it is. Your wallpaper shows through. Save a look to switch back to it later.</p></div>
                 <button class="btn" id="ui-reset" type="button">Reset colors</button>
               </div>
+              <div class="ui-looks" id="ui-looks" aria-label="Saved looks"></div>
+              <form class="ui-look-save" id="ui-look-save">
+                <input id="ui-look-name" type="text" maxlength="24" placeholder="Name this look" aria-label="Name for the current look" autocomplete="off">
+                <button class="btn" type="submit">Save look</button>
+              </form>
               <div class="ui-colors" id="ui-colors"></div>
               <div class="setting">
                 <div><h3>Fast mode</h3><p>For slower computers: no animations, blur or wallpaper picture, and less loaded ahead.</p></div>
@@ -1031,7 +1045,7 @@
     const BASIC_COLORS = [['mono', 'Mono']];
 
     // Settings > UI: [key, name, color, opacity %]
-    const UI_PARTS = [['rail', 'Sidebar', '#0a0c10', 82], ['card', 'Panels and cards', '#191919', 100], ['top', 'Top bar', '#080808', 100], ['ink', 'Text', '#f2f2f2', 100], ['accent', 'Accent', '#f2f2f2', 100]];
+    const UI_PARTS = [['rail', 'Sidebar', '#0a0c10', 50], ['card', 'Panels and cards', '#0a0c10', 50], ['top', 'Top bar', '#080808', 100], ['ink', 'Text', '#f2f2f2', 100], ['accent', 'Accent', '#f2f2f2', 100]];
 
     const DEFAULT_SETTINGS = {
       setupDone: false, setupVersion: '', theme: 'basic', basic: 'mono',
@@ -1088,6 +1102,15 @@
       const v = settings.ui[k];
       if (!UI_PARTS.some(([p]) => p === k) || !Array.isArray(v) || !/^#[0-9a-f]{6}$/i.test(v[0]) || !(v[1] >= 0 && v[1] <= 100)) delete settings.ui[k];
     }
+    // saved looks: name -> the same shape as settings.ui. A few to start with.
+    if (!settings.uiLooks || typeof settings.uiLooks !== 'object' || Array.isArray(settings.uiLooks)) settings.uiLooks = null;
+    if (!settings.uiLooks) settings.uiLooks = {
+      'Default': {},
+      'Solid': { rail: ['#0a0c10', 100], card: ['#191919', 100] },
+      'Glass': { rail: ['#000000', 30], card: ['#000000', 35], top: ['#000000', 45] },
+      'Chalkboard': { rail: ['#1e2a24', 88], card: ['#24332b', 80], top: ['#1a241f', 95], ink: ['#eeebe2', 100], accent: ['#e6e1d3', 100] },
+      'Slate': { rail: ['#1b2028', 85], card: ['#222833', 78], top: ['#171b22', 95], accent: ['#a9bccf', 100] },
+    };
     // Glass is called Space now, and has no background choices
     delete settings.glassBg;
     // the old Home preference is gone
@@ -1982,18 +2005,26 @@
       const n = parseInt(hex.slice(1), 16);
       return 'rgba(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ', ' + (pct / 100) + ')';
     }
+    // a see-through color over the dark page, as one solid color (for pop-ups)
+    function mix(hex) {
+      const n = parseInt(hex.slice(1), 16), a = 0.85, b = 0x12;
+      const c = (x) => Math.round(x * a + b * (1 - a));
+      return 'rgb(' + c(n >> 16) + ', ' + c((n >> 8) & 255) + ', ' + c(n & 255) + ')';
+    }
     function applyUiColors() {
       const st = document.body.style;
-      for (const [k] of UI_PARTS) {
-        const v = settings.ui[k];
+      for (const [k, , hex, pct] of UI_PARTS) {
+        const v = settings.ui[k] || ((k === 'rail' || k === 'card') && [hex, pct]);
         const prop = k === 'rail' || k === 'top' ? '--ui-' + k : '--' + k;
         if (v) st.setProperty(prop, rgba(v[0], v[1])); else st.removeProperty(prop);
         if (k === 'rail' || k === 'top') document.body.classList.toggle('ui-' + k, !!v);
       }
+      const card = settings.ui.card || UI_PARTS[1].slice(2);
+      st.setProperty('--solid', mix(card[0]));
       // the primary button's words keep readable on a custom accent
       if (settings.ui.accent) st.setProperty('--highlight-ink', settings.ui.ink ? rgba(settings.ui.ink[0], 100) : '#f2f2f2'); else st.removeProperty('--highlight-ink');
     }
-    function drawUiColors() {
+    let drawUiColors = function () {
       $('ui-colors').replaceChildren(...UI_PARTS.map(([k, name, hex, pct]) => {
         const v = settings.ui[k] || [hex, pct];
         const row = document.createElement('div');
@@ -2012,7 +2043,7 @@
         const out = document.createElement('output');
         const say = () => { out.textContent = range.value + '%'; out.title = range.value + '% see-through'; };
         say();
-        const save = () => { settings.ui[k] = [color.value, 100 - Number(range.value)]; say(); saveSettings(); applyUiColors(); };
+        const save = () => { settings.ui[k] = [color.value, 100 - Number(range.value)]; say(); saveSettings(); applyUiColors(); if (typeof drawLooks === 'function') drawLooks(); };
         color.addEventListener('input', save);
         range.addEventListener('input', save);
         row.append(label, color, range, out);
@@ -2028,6 +2059,43 @@
 
     $('fast-mode').addEventListener('click', () => change('fast', !settings.fast));
     $('ui-reset').addEventListener('click', () => { settings.ui = {}; saveSettings(); applyUiColors(); drawUiColors(); });
+    const sameLook = (a, b) => JSON.stringify(UI_PARTS.map(([k]) => a[k] || null)) === JSON.stringify(UI_PARTS.map(([k]) => b[k] || null));
+    function drawLooks() {
+      $('ui-looks').replaceChildren(...Object.keys(settings.uiLooks).map((name) => {
+        const look = settings.uiLooks[name];
+        const box = document.createElement('span');
+        box.className = 'ui-look';
+        box.classList.toggle('on', sameLook(look, settings.ui));
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.textContent = name;
+        use.title = 'Use ' + name;
+        use.addEventListener('click', () => { settings.ui = JSON.parse(JSON.stringify(look)); saveSettings(); applyUiColors(); drawUiColors(); });
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'ui-look-x';
+        x.textContent = '\u00d7';
+        x.setAttribute('aria-label', 'Delete ' + name);
+        x.title = 'Delete ' + name;
+        x.addEventListener('click', () => { delete settings.uiLooks[name]; saveSettings(); drawLooks(); });
+        box.append(use, x);
+        return box;
+      }));
+    }
+    $('ui-look-save').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = $('ui-look-name');
+      const name = input.value.trim().slice(0, 24);
+      if (!name) { input.focus(); return; }
+      if (Object.keys(settings.uiLooks).length >= 20 && !settings.uiLooks[name]) { input.value = ''; input.placeholder = 'Delete one first (20 at most)'; return; }
+      settings.uiLooks[name] = JSON.parse(JSON.stringify(settings.ui));
+      input.value = '';
+      saveSettings();
+      drawLooks();
+    });
+    // drawUiColors runs after every change, so the picked look follows it
+    const drawColorsOnly = drawUiColors;
+    drawUiColors = () => { drawColorsOnly(); drawLooks(); };
     drawUiColors();
     // Chalk Chat's own settings pages (notify.js opens them once Chat has signed in)
     // Settings > Chalk Chat: class-chat.html?settings=1 in a frame, loaded the first time the section comes into view
