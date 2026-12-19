@@ -1,9 +1,11 @@
 // Cloudflare runs this in front of the static files. Files are served as-is;
 // the one extra is /lessons-sync, a websocket passed straight through to the
 // shared-world relay, so it can be reached from ChalkBored's own address.
-// The Study Hall copies live in study-hall/ but keep their old addresses
-// (bookmarks, the page picker), so those are served from there.
-const HALLS = new Set(['algebra', 'archive', 'biology', 'calendar', 'chemistry', 'english', 'handbook', 'history', 'notes', 'planner', 'practice', 'reading', 'resources', 'review']);
+// The two Study Hall pages (Open and Backup) live in study-hall/ but keep their old addresses
+// (bookmarks, the page picker), so those are served from there. The old copies' addresses
+// send people to the Open page.
+const HALLS = new Set(['algebra', 'notes']);
+const OLD_HALLS = new Set(['archive', 'biology', 'calendar', 'chemistry', 'english', 'handbook', 'history', 'planner', 'practice', 'reading', 'resources', 'review']);
 async function hall(name, request, env) {
   let at = new URL('/study-hall/' + name + '.html', request.url);
   for (let i = 0; i < 3; i++) {
@@ -54,6 +56,7 @@ export default {
     if (url.pathname === '/voice-ice') return voiceIce(request, env);
     const name = url.pathname.slice(1).replace(/\.html$/, '');
     if (HALLS.has(name)) return hall(name, request, env);
+    if (OLD_HALLS.has(name.replace(/^study-hall\//, ''))) return Response.redirect(new URL('/algebra.html' + url.search, url).href, 302);
     if (url.pathname !== '/lessons-sync') return env.ASSETS.fetch(request);
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     const up = (await fetch('https://relay.eaglercraft.net/', { headers: { Upgrade: 'websocket', Origin: url.origin, 'User-Agent': request.headers.get('User-Agent') || 'Mozilla/5.0' } })).webSocket;

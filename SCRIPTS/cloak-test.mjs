@@ -3,7 +3,7 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { chromium } from 'playwright';
 const [target] = process.argv.slice(2); const liveGame = process.argv.includes('--live-activity');
 const T = { '.svg': 'image/svg+xml', '.js': 'text/javascript', '.html': 'text/html', '.webp': 'image/webp', '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
-const HALL = /^\/(algebra|archive|biology|calendar|chemistry|english|handbook|history|notes|planner|practice|reading|resources|review)\.html$/;
+const HALL = /^\/(algebra|notes)\.html$/;
 let root = target, server = null;
 if (!/^https?:/.test(target)) {
   server = http.createServer((q, r) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); fs.readFile(path.join(target, HALL.test(p) ? '/study-hall' + p : p), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream' }); r.end(d); }); });
@@ -14,7 +14,7 @@ const b = await chromium.launch(); let failed = 0;
 const check = (n, ok, x) => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
 const LOOK = { classroom: ['Home - Classroom', 'classroom'], docs: ['Untitled document - Google Docs', '/look/tabs/docs.ico'], drive: ['Home - Google Drive', 'drive'], google: ['Google', 'googleg'], schoology: ['Home | Schoology', '/look/tabs/schoology.ico'], canvas: ['Dashboard', 'canvas.instructure.com'], clever: ['Clever | Portal', 'clever.com'], classlink: ['ClassLink LaunchPad', 'classlink.com'] };
 const base = { setupDone: true, setupVersion: '1.5.5', cloakAsked: true, cloakDefaults: true, gamesSetup: true, shell: 'os', basic: 'mono', wallpaper: 'none', openTwoWays: true, noNewTabs: false, askCloak: false, disguise: 'classroom', cloakMode: 'classroom' };
-async function visit(over, { page = '/history.html', stop = false, real = false } = {}) {
+async function visit(over, { page = '/algebra.html', stop = false, real = false } = {}) {
   const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
   if (!real) await ctx.route(/(workers\.dev|chalkbored\.win)\/LESSONS/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>activity</title><h1 id="activity">activity</h1>' }));
   await ctx.route(/fonts\.(googleapis|gstatic)|supabase\.co/, (r) => r.abort());
@@ -189,7 +189,7 @@ for (const [n, name, over] of [[1, 'Open in a new tab', { noNewTabs: true, askAg
   await ctx.close();
 }
 // other pages, the main page included
-for (const page of ['/studyhall.html', '/algebra.html', '/review.html']) {
+for (const page of ['/studyhall.html', '/algebra.html', '/notes.html']) {
   const { ctx, p } = await visit({}, { page });
   await cloaked(ctx, p, pick(p), 'classroom', page);
   await ctx.close();
