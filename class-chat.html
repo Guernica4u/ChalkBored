@@ -4061,16 +4061,17 @@ async function markChannelSeen(channelId) {
 // ------------------------------------------------------------------ setup for new people
 // 1 a picture, 2 which filter app they have, 3 go suggest or report something. Shown once.
 const FILTER_APPS = [['lightspeed', 'Lightspeed'], ['linewize', 'Linewize'], ['goguardian', 'GoGuardian'], ['securly', 'Securly'], ['other', 'Another one, or none']];
+const SETUP_ROUND = 2;   // raise this to ask everyone to go through the setup once more
 async function maybeSetup() {
-  const { data, error } = await db.from('chat_setup').select('user_id').eq('user_id', state.me.id).maybeSingle();
-  if (error || data) return;   // already done, or the table can't be read: don't nag
+  const { data, error } = await db.from('chat_setup').select('user_id, round').eq('user_id', state.me.id).maybeSingle();
+  if (error || (data && (data.round == null || data.round >= SETUP_ROUND))) return;   // done this round, or the table can't be read: don't nag
   runSetup();
 }
 function runSetup() {
   const veil = $('setup-veil'), body = $('setup-body');
   const pick = { sym: state.me.avatar && splitAvatar(state.me.avatar) ? splitAvatar(state.me.avatar).sym : 0, color: 0, filter: null };
   const finish = async (go) => {
-    await db.rpc('save_setup', { p_filter: pick.filter });
+    await db.rpc('save_setup', { p_filter: pick.filter, p_round: SETUP_ROUND });
     veil.classList.add('hide');
     if (!go) return;
     const { data } = await db.from('channels').select('id, room_id').eq('purpose', go).limit(1).maybeSingle();

@@ -2380,13 +2380,20 @@ create policy chat_setup_read on public.chat_setup for select to authenticated u
 revoke all on public.chat_setup from anon, authenticated;
 grant select on public.chat_setup to authenticated;
 
-create or replace function public.save_setup(p_filter text default null)
+-- `round` is which run of the setup they have finished: the page shows it again to anyone below its own
+-- number (class-chat.html SETUP_ROUND), so asking everyone once more is a page change, not a database one.
+alter table public.chat_setup add column if not exists round int not null default 1;
+
+drop function if exists public.save_setup(text);
+create or replace function public.save_setup(p_filter text default null, p_round int default 1)
 returns text language plpgsql security definer set search_path = public, extensions as $$
 begin
   if auth.uid() is null then return 'Sign in first.'; end if;
   if p_filter is not null and p_filter not in ('lightspeed', 'linewize', 'goguardian', 'securly', 'other') then return 'Pick one from the list.'; end if;
-  insert into chat_setup (user_id, filter_app) values (auth.uid(), p_filter)
-  on conflict (user_id) do update set filter_app = coalesce(excluded.filter_app, chat_setup.filter_app);
+  if p_round is null or p_round not between 1 and 100 then return 'Not a setup round.'; end if;
+  insert into chat_setup (user_id, filter_app, round) values (auth.uid(), p_filter, p_round)
+  on conflict (user_id) do update set filter_app = coalesce(excluded.filter_app, chat_setup.filter_app),
+                                      round = greatest(chat_setup.round, excluded.round), done_at = now();
   return null;
 end; $$;
 
@@ -2535,9 +2542,9 @@ begin
   return null;
 end; $$;
 
-revoke execute on function public.save_setup(text), public.save_chat_role(uuid, uuid, text, int), public.delete_chat_role(uuid),
+revoke execute on function public.save_setup(text, int), public.save_chat_role(uuid, uuid, text, int), public.delete_chat_role(uuid),
   public.give_chat_role(uuid, uuid, boolean), public.rename_me(text), public.delete_me() from public, anon;
-grant execute on function public.save_setup(text), public.save_chat_role(uuid, uuid, text, int), public.delete_chat_role(uuid),
+grant execute on function public.save_setup(text, int), public.save_chat_role(uuid, uuid, text, int), public.delete_chat_role(uuid),
   public.give_chat_role(uuid, uuid, boolean), public.rename_me(text), public.delete_me() to authenticated;
 
 -- ---- Profile colours: a picture colour, a banner and a ring (kept in `accent`) may be a plain 6-digit hex
