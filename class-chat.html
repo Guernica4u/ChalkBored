@@ -3978,8 +3978,7 @@ function candidates(q) {
 // the work, so a new one needs a line here and a branch in run_command (SCRIPTS/public-setup.sql).
 const COMMANDS = [
   { name: 'announcement', about: 'pops up for everyone' },
-  { name: 'important-announcement', about: 'center of the screen in Study Hall, stays 5 seconds' },
-  { name: 'important', about: 'reply to a message, then type this: it shows in Announcements on Home' },
+  { name: 'important', about: 'the one announcement everyone sees: center of the screen, and on Home. A new one replaces the old one' },
 ];
 function commandQuery() {
   const m = state.me && state.me.is_mod && $('text').value.match(/^\/([a-z-]*)$/i);

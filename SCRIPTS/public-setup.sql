@@ -2281,9 +2281,12 @@ grant execute on function public.here_now(uuid, text, text, text), public.online
 
 -- Returns null when it worked, or a short reason. p_reply_to is the message the mod was replying to.
 drop function if exists public.run_command(text);
+-- /announcement: a pop-up for everyone. /important: the one announcement everyone sees (centre of the screen,
+-- and on Home). Only one /important is live at a time: posting a new one removes the old one from `announcements`
+-- (the old message stays in the channel). Returns null when it worked, or a short reason.
 create or replace function public.run_command(p_text text, p_reply_to bigint default null)
 returns text language plpgsql security definer set search_path = public, extensions as $$
-declare me profiles; parts text[]; v_name text; v_rest text; v_channel uuid; why text; m messages;
+declare me profiles; parts text[]; v_name text; v_rest text; v_channel uuid; why text; v_id bigint;
 begin
   select * into me from profiles where id = auth.uid();
   if me.id is null or me.banned or not me.is_mod then return 'Only site mods can use commands.'; end if;
@@ -2291,7 +2294,9 @@ begin
   v_name := lower(parts[1]);
   v_rest := btrim(coalesce(parts[2], ''));
 
-  if v_name in ('announcement', 'important-announcement') then
+  if v_name = 'important-announcement' then return 'That command is now just /important.'; end if;
+
+  if v_name in ('announcement', 'important') then
     if v_rest = '' then return 'Write the announcement after /' || v_name || '.'; end if;
     if char_length(v_rest) > 500 then return 'Messages max out at 500 characters.'; end if;
     select c.id into v_channel from channels c join rooms r on r.id = c.room_id
@@ -2299,20 +2304,15 @@ begin
     if v_channel is null then return 'Global has no announcements channel.'; end if;
     why := check_post(me, v_rest, channel_room(v_channel), true, 'room');
     if why is not null then return why; end if;
-    perform set_config('chalk.important', case when v_name = 'important-announcement' then '1' else '' end, true);
-    insert into messages (channel_id, user_id, body) values (v_channel, me.id, v_rest);
+    perform set_config('chalk.important', case when v_name = 'important' then '1' else '' end, true);
+    insert into messages (channel_id, user_id, body) values (v_channel, me.id, v_rest) returning id into v_id;
     perform set_config('chalk.important', '', true);
-    return null;
-  end if;
-
-  -- /important, replying to a message: its text goes to the Announcements widget on Home
-  if v_name = 'important' then
-    if p_reply_to is null then return 'Reply to the message you mean, then type /important.'; end if;
-    select * into m from messages where id = p_reply_to;
-    if m.id is null or not can_read_room(channel_room(m.channel_id)) then return 'That message is gone.'; end if;
-    insert into announcements (message_id, body, author, home)
-    values (m.id, m.body, (select username::text from profiles where id = m.user_id), true)
-    on conflict (message_id) do nothing;
+    if v_name = 'important' then
+      -- one at a time: the earlier one (and its bell entries) goes
+      delete from notifications where kind = 'announce'
+        and message_id in (select message_id from announcements where (important or home) and message_id <> v_id);
+      delete from announcements where (important or home) and message_id <> v_id;
+    end if;
     return null;
   end if;
 
