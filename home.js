@@ -102,6 +102,10 @@
     body.home-new .home-hero { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(250px, 400px); }
     body.home-new #hero-search-slot { max-width: none; margin-left: 0; }
   }
+  /* the name, online line and search sit on one bar; the top row of widgets hangs from it, with no line between */
+  body.home-new .home-hero { padding: 1rem 1.15rem; background: var(--card); border: 1px solid var(--edge); border-bottom: 0; border-radius: var(--r) var(--r) 0 0; }
+  body.home-new .home-hero :is(.home-title, .hello-meta, .hn-online) { text-shadow: none; }
+  body.home-new .hn-sec.hn-first > .hn-panel { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
   .hn { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: dense; gap: .9rem; font-size: 1.04rem; }
   .hn-sec { display: flex; flex-direction: column; min-width: 0; }
   .hn-sec > .hn-panel { flex: 1; }
@@ -378,6 +382,7 @@
   .home-look-pick { display: flex; flex-direction: column; gap: .5rem; }
   @media (max-width: 1100px) {
     .hn-sec[data-key] { grid-column: 1 / -1; }
+    body.home-new .hn-sec.hn-first:not(:first-child) > .hn-panel { border-top: 1px solid var(--edge); border-radius: var(--r); }   /* one widget a row here */
   }
   @media (max-width: 760px) {
     body.home-new .ver-corner { padding: .15rem .45rem; background: var(--card); border-radius: var(--r); }
@@ -1587,15 +1592,17 @@
   // the grid is 6 wide: featured 4, the list 2, the rest 3. Walk the rows; a widget that would sit alone on its row gets all of it
   function fillRows(order) {
     const SPAN = { featured: 4, recent: 2, notes: 6 };
-    let used = 0;
+    let used = 0, row = 0;   // row 0 joins the bar above it
     order.forEach((k, i) => {
       secs[k].classList.remove('hn-wide');
       const w = SPAN[k] || 3;
-      if (used + w > 6) used = 0;
+      if (used + w > 6) { used = 0; row++; }
+      secs[k].classList.toggle('hn-first', row === 0);
       const next = order[i + 1];
       const nextW = next ? (SPAN[next] || 3) : 7;
-      if (used === 0 && w < 6 && w + nextW > 6) { secs[k].classList.add('hn-wide'); used = 0; return; }
+      if (used === 0 && w < 6 && w + nextW > 6) { secs[k].classList.add('hn-wide'); used = 0; row++; return; }
       used = (used + w) % 6;
+      if (used === 0) row++;
     });
   }
   function editing(on) { grid.classList.toggle('editing', on); editBar.hidden = !on; tray.hidden = !on; }
