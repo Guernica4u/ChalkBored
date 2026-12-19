@@ -756,6 +756,11 @@
   .milestone.out { opacity: 0; pointer-events: none; }
   .milestone:focus { outline: none; }
   #notes.over-intro { z-index: 50; background: transparent; }
+  .milestone canvas { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  @media (min-width: 900px) {
+    .milestone.aside canvas { transform: translateX(-24%); }
+    #notes.over-intro { justify-items: end; padding-right: 6vw; }
+  }
   .milestone[hidden] { display: none; }
   .milestone canvas { display: block; width: 100%; height: 100%; }
   .ms-hint { position: absolute; left: 0; right: 0; bottom: 6vh; margin: 0; text-align: center; color: #6d6d6d; font: 12px ui-monospace, Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; pointer-events: none; }
@@ -806,7 +811,7 @@
           <span>Chalk Music</span>
         </button>
         <button class="nav-btn" type="button" data-panel="tv" id="nav-tv" style="--tab:#c9a45f">
-          <svg viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="9" rx="1.2"/><path d="M5.5 1.5 8 4.3l2.5-2.8"/><rect x="3.5" y="6.5" width="6.5" height="5" rx=".5"/><path d="M12.2 7.2v.01M12.2 9.4v.01"/></svg>
+          <svg viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="9" rx="1.2"/><path d="M5.5 1.5 8 4.3l2.5-2.8"/></svg>
           <span>Chalk TV</span>
         </button>
         <button class="nav-btn" type="button" data-panel="browser" id="nav-browser" style="--tab:#b18cd9">
@@ -914,8 +919,8 @@
                 <div class="choice" id="disguise-choice"></div>
               </div>
               <div class="setting">
-                <div><h3>Cloak this page</h3><p>Open ChalkBored in a blank tab wearing the cloak right now.</p></div>
-                <button class="btn" id="cloak-now" type="button">Cloak this page</button>
+                <div><h3>Cloak this page</h3><p>Open ChalkBored in a new tab wearing the cloak right now. A file tab is the same page handed over as a file.</p></div>
+                <div class="choice" id="cloak-now"><button type="button" data-via="blank">Blank tab</button><button type="button" data-via="file">File tab</button></div>
               </div>
               <div class="setting">
                 <div><h3>Open in</h3><p id="open-way-note"></p></div>
@@ -1256,7 +1261,7 @@
       } catch (e) {}
     }
 
-    function openCloakedTab(fullUrl, mode, title, allowTabs) {
+    function openCloakedTab(fullUrl, mode, title, allowTabs, via) {
       // ChalkBored itself must keep its own new tabs, or every lesson it opens gets stopped
       const blockTabs = !!settings.blockPopups && !allowTabs;
       const win = window.open('about:blank', '_blank');
@@ -1279,7 +1284,7 @@
         frame.src = url;
         // 'file': the same cloaked page, handed to the tab as a file (a blob address) instead of a blank one.
         // Built on a detached copy, so the activity only loads once. It lasts while this tab stays open.
-        if (settings.openVia === 'file' && !allowTabs) {
+        if (via ? via === 'file' : settings.openVia === 'file' && !allowTabs) {
           const page = doc.documentElement.cloneNode(true);
           page.querySelector('body').appendChild(frame);
           win.location.replace(URL.createObjectURL(new Blob(['<!DOCTYPE html><meta charset="utf-8">' + page.innerHTML], { type: 'text/html' })));
@@ -2027,6 +2032,7 @@
         if (v) st.setProperty(prop, rgba(v[0], v[1])); else st.removeProperty(prop);
         if (k === 'rail' || k === 'top') document.body.classList.toggle('ui-' + k, !!v);
       }
+      if (settings.ui.ink) st.setProperty('--pencil', rgba(settings.ui.ink[0], 62)); else st.removeProperty('--pencil');
       const card = settings.ui.card || UI_PARTS[1].slice(2);
       st.setProperty('--solid', mix(card[0], card[1]));
       // the primary button's words keep readable on a custom accent
@@ -2133,12 +2139,12 @@
         $('chat-group').scrollIntoView({ block: 'start' });
       };
     }
-    $('cloak-now').addEventListener('click', () => {
+    $('cloak-now').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       const url = new URL(location.href);
       url.searchParams.set('blank', '1');
       const mode = settings.disguise === 'off' ? 'classroom' : settings.disguise;
-      if (openCloakedTab(url.href, mode, 'ChalkBored', true)) location.replace('about:blank');
-    });
+      if (openCloakedTab(url.href, mode, 'ChalkBored', true, b.dataset.via)) location.replace('about:blank');
+    }));
 
     $('rail-collapse').addEventListener('click', () => change('railMini', !settings.railMini));
 
@@ -2244,6 +2250,7 @@
       },
     ];
 
+    let setupDrawn = -1;   // the step last faded in
     function renderSetup() {
       const st = SETUP_STEPS[setupStep];
       const steps = SETUP_STEPS.length - 2;   // Welcome and All set aren't numbered
@@ -2257,12 +2264,14 @@
       $('setup-back').textContent = setupStep === 0 ? 'Skip' : 'Back';
       setupEl.querySelector('.modal-box').scrollTop = 0;
       $('setup-next').textContent = st.next || 'Next';
-      if (calm()) return;
+      if (calm() || setupDrawn === setupStep) { setupDrawn = setupStep; return; }
+      setupDrawn = setupStep;
       ['setup-title', 'setup-text', 'setup-body'].forEach((id) => { const el = $(id); if (el.animate) el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' }); });
     }
 
     function openSetup() {
       setupStep = 0;
+      setupDrawn = -1;
       renderSetup();
       setupEl.hidden = false;
       $('setup-next').focus();
@@ -2429,6 +2438,7 @@
           try { localStorage.setItem(SEEN_STORE, VERSION); } catch (e) {}
           seenVersion = VERSION;
           notesEl.classList.add('over-intro');
+          box.classList.add('aside');
           notesEl.hidden = false;
           $('notes-close').focus();
           return;
@@ -2447,7 +2457,7 @@
         notesEl.classList.remove('over-intro');
         if (ac) ac.close().catch(() => {});
         box.classList.add('out');
-        setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, still ? 0 : 600);
+        setTimeout(() => { box.hidden = true; box.classList.remove('out', 'aside'); }, still ? 0 : 600);
         if (after) after();
       }
       const onNotes = (e) => { if (e.target === notesEl) next(); };
