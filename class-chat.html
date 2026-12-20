@@ -38,7 +38,7 @@
   /* with the look on: lines, quotes and greys are shades of the look. On a light wallpaper (wall-light) the chat area
      also sits on a frosted panel colour so text reads; on a dark one it is just the normal look. Text stays solid */
   html.follow-look { --line: color-mix(in srgb, var(--ink) 18%, transparent); --accent-dim: color-mix(in srgb, var(--ink) 55%, transparent); }
-  html.follow-look.wall-light .main { background: color-mix(in srgb, var(--pop-bg, var(--card-bg)) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  html.follow-look.wall-light .main { background: var(--card-bg); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   html.follow-look .quote { background: var(--card-2); padding: 2px 8px; border-left-color: var(--accent-dim); }
   html.follow-look .quote:hover { background: var(--hover); border-left-color: var(--ink); }
   html.follow-look #messages, html.follow-look .msg { opacity: 1; }
@@ -215,6 +215,7 @@
   .drop-line { height: 2px; margin: 1px 9px; background: var(--accent); border-radius: 1px; pointer-events: none; }
   .channel:hover, .channel:focus-visible { background: var(--hover); color: var(--ink); outline: none; }
   .channel.on { background: var(--sel); color: var(--ink); }
+  .channel, .channel:focus, .channel:focus-visible, .channel.on { outline: none; box-shadow: none; border: 0; }   /* the selected one is just a filled row */
   .channel.on .hash { color: var(--accent); }
   .channel .chan-x { margin-left: auto; padding: 0 2px; color: var(--muted); font-size: 0.9rem; opacity: 0; }
   .channel:hover .chan-x, .channel:focus-within .chan-x { opacity: 1; }
