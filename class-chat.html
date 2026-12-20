@@ -37,6 +37,9 @@
   html.follow-look, html.follow-look body { background: transparent; }
   /* with the look on: lines, quotes and greys are shades of the look. No frosted backing behind the chat area. Text stays solid */
   html.follow-look { --line: color-mix(in srgb, var(--ink) 18%, transparent); --accent-dim: color-mix(in srgb, var(--ink) 55%, transparent); }
+  /* one backdrop for the whole page in the sidebar's rail colour, so it reads as one surface with ChalkBored's sidebar */
+  html.follow-look body { background: var(--rail-bg, transparent); }
+  html.follow-look .servers, html.follow-look .channels, html.follow-look .main, html.follow-look .people-inner, html.follow-look .user-wrap { background: transparent; border-color: transparent; }
   html.follow-look .quote { background: var(--card-2); padding: 2px 8px; border-left-color: var(--accent-dim); }
   html.follow-look .quote:hover { background: var(--hover); border-left-color: var(--ink); }
   html.follow-look #messages, html.follow-look .msg { opacity: 1; }
