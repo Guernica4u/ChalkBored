@@ -36,7 +36,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text || ''; return e; };
   const busy = () => ['setup', 'acts-setup', 'milestone', 'notes'].some((id) => { const e = document.getElementById(id); return e && !e.hidden; });   // first-time setup goes first
   async function next() {
-    if (open || !queue.length) return;
+    if (open || !queue.length || window.chalkFirstVisit) return;   // not on someone's first visit: they see it next time
     open = true;
     const a = queue.shift();
     if (await seen(a).catch(() => false)) { open = false; return next(); }

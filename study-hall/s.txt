@@ -780,12 +780,19 @@
   .milestone.out { opacity: 0; pointer-events: none; }
   .milestone:focus { outline: none; }
   #notes.over-intro { z-index: 50; background: transparent; }
-  .milestone canvas { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .milestone canvas { transition: transform 1.4s cubic-bezier(0.25, 0.1, 0.25, 1); }
   @media (min-width: 900px) {
-    .milestone.aside canvas { transform: translateX(-24%) scale(0.72); }
+    .milestone.aside canvas { transform: translateX(-23%) scale(0.72); }
     #notes.over-intro { justify-items: end; padding-right: 6vw; }
   }
   .milestone[hidden] { display: none; }
+  /* the notes come up over the number gently: a slow fade, a small move */
+  #notes.over-intro:not([hidden]) { animation: veil-in 0.9s ease; }
+  #notes.over-intro .modal-box { animation: calm-in 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) both; }
+  @keyframes calm-in { from { opacity: 0; transform: translateY(6px); } }
+  /* first setup: just the wallpaper behind it, then Home fades in */
+  body.setting-up :is(.rail, .main, .ver-corner, .ver-row) { visibility: hidden; opacity: 0; }
+  body:not(.setting-up) :is(.rail, .main, .ver-row) { transition: opacity 0.5s ease; }
   .milestone canvas { display: block; width: 100%; height: 100%; }
   .ms-hint { position: absolute; left: 0; right: 0; bottom: 6vh; margin: 0; text-align: center; color: #6d6d6d; font: 12px ui-monospace, Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; pointer-events: none; }
   .ms-sound { position: absolute; right: 1.2rem; top: 1.2rem; padding: 0.35rem 0.75rem; border: 1px solid #333; background: #000; color: #9a9a9a; font: 12px ui-monospace, Consolas, monospace; cursor: pointer; }
@@ -1119,6 +1126,7 @@
       if (savedSettings) settings = Object.assign(settings, savedSettings);
       returningVisitor = !!savedSettings;
     } catch (e) {}
+    window.chalkFirstVisit = !returningVisitor;   // notify.js and important.js hold their pop-ups until the next visit
     if (returningVisitor && !(savedSettings && 'setupDone' in savedSettings)) settings.setupDone = true;
     // people who were already here know how Activities works
     if (returningVisitor && settings.setupDone && !('gamesSetup' in savedSettings)) settings.gamesSetup = true;
@@ -2146,7 +2154,7 @@
           + ' #q, .btn:not(.main), #toast, #sug { ' + glass + ' }'
           + ' #sug { background: ' + v.solid + ' !important; }'
           + ' .crest, .face .ring.logo img { background: ' + v.cardSoft + ' !important; }'
-          + ' .arrow { background: ' + v.solid + ' !important; }'
+          + ' .arrow { background: ' + v.card + ' !important; color: var(--ink);' + (v.wallLight ? ' -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);' : '') + ' } .arrow:hover { background: ' + v.hover + ' !important; }'
           + ' #player .bar { background: ' + v.solid + ' !important; }';
         const w = frame.contentWindow;
         if (w && !w.chalkLift) {   // the top bar gets its panel once the page scrolls under it
@@ -2421,12 +2429,14 @@
       setupStep = 0;
       setupDrawn = -1;
       renderSetup();
+      document.body.classList.add('setting-up');   // only the wallpaper behind setup; Home comes in after
       setupEl.hidden = false;
       $('setup-next').focus();
     }
 
     function closeSetup() {
       setupEl.hidden = true;
+      document.body.classList.remove('setting-up');
       if (notesPending) { notesPending = false; setTimeout(showNewNotes, 300); }
       settings.cloakAsked = true;   // setup already covered the cloak
       settings.setupVersion = SETUP_VERSION;
