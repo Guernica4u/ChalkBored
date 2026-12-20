@@ -185,6 +185,8 @@ html.look #navbar { background: var(--bg1); }
 /* the loading screen in the look's card colour, partly see-through so the wallpaper shows */
 html.look #loader { background: color-mix(in srgb, var(--l-card, #000) 60%, transparent); }
 @supports (color: rgb(from red r g b)) { html.look #loader { background: rgb(from var(--l-card, #000) r g b / .6); } }
+/* the site's frame is white until the site paints; keep it out of sight behind the loader so the wallpaper shows */
+html.look #loader:not([hidden]) ~ iframe { visibility: hidden; }
 html.look .nav-btn:hover, html.look .item:hover, html.look .tab .close:hover, html.look #home-search button:hover,
 html.look #marks button:hover, html.look #marks button:focus-visible { background: var(--bg3); }
 html.look .tab:active, html.look .nav-btn:active, html.look .item:active, html.look #menu button:active, html.look .server:active, html.look .btn:active { background: var(--l-active, var(--bg3)); }
