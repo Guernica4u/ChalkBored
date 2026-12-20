@@ -797,6 +797,7 @@
   .ms-hint { position: absolute; left: 0; right: 0; bottom: 6vh; margin: 0; text-align: center; color: #6d6d6d; font: 12px ui-monospace, Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; pointer-events: none; }
   .milestone::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(transparent 0 3px, rgba(0, 0, 0, 0.18) 3px 4px); }   /* scan lines, drawn once by the browser */
   .milestone.still canvas { animation: veil-in 0.8s ease; }
+  .milestone #ms-rest { position: absolute; inset: 0; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -2479,101 +2480,117 @@
     $('notes-close').addEventListener('click', () => { notesEl.hidden = true; });
 
     // once per version: ones and zeros fly in and form the name (from version-1.6.html). Skip with a click or a key.
-    // Kept light for slow computers: one canvas pixel per screen pixel, big cells (few digits), the two digits drawn
-    // once and stamped, nothing made per frame. Fast mode, less motion or a small computer: the name just fades in.
+    // Every digit is still there; the drawing is made cheap for slow computers: one canvas pixel per screen pixel,
+    // each digit drawn once per brightness and stamped, numbers in typed arrays (nothing made per frame), digits that
+    // have landed drawn once onto their own layer, and about 30 frames a second on small computers. Fast mode or less motion: a fade.
     function showMilestone(after) {
-      const box = $('milestone'), canvas = $('ms-canvas'), ctx = canvas.getContext('2d'), hint = $('ms-hint');
-      const slow = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
-      const still = calm() || slow;
-      const NUM = NAME, LANDED = 4.6, REST = LANDED + 0.4;
-      const ALPHA = [0.4, 0.52, 0.64, 0.76, 0.88, 1];   // a few steps of brightness, not a new color every frame
-      let glyph = {};
+      const box = $('milestone'), canvas = $('ms-canvas'), ctx = canvas.getContext('2d', { alpha: false }), hint = $('ms-hint');
+      const still = calm();
+      const small = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+      const STEP = small ? 25 : 0;   // the shortest time between drawn frames
+      const NUM = NAME, LANDED = 4.6, REST = LANDED + 0.4, LEVELS = 8;
       const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
       const PLAIN = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-      const clamp = (t) => Math.max(0, Math.min(1, t));
       const rand = (a, b) => a + Math.random() * (b - a);
-      let W, H, cell, cols, rows, bits = [], start = null, done = false, step = 0, raf = 0;
+      let W, H, cell, cols, rows, n = 0, start = null, last = 0, done = false, step = 0, raf = 0;
+      let SX, SY, GX, GY, DELAY, FLY, EASE, CURVE, WOB, WF, PH, V, flying, nFlying = 0, sprite = [], rest = null, rc = null;
       const plainFont = (k = 1) => '600 ' + Math.floor(Math.min(H * 0.62, W / 2.6) * k) + 'px ' + PLAIN;
 
-      // picture: ones and zeros fly in from every side and land in the shape of the number
-      function offScreen() {
-        const side = Math.floor(Math.random() * 4), m = 3;
-        if (side === 0) return [rand(-m, cols + m), -rand(m, rows * 0.35)];
-        if (side === 1) return [cols + rand(m, cols * 0.25), rand(-m, rows + m)];
-        if (side === 2) return [rand(-m, cols + m), rows + rand(m, rows * 0.35)];
-        return [-rand(m, cols * 0.25), rand(-m, rows + m)];
-      }
+      // where the digits land: the cells covered by the name, written once in plain type (one pixel per cell)
       function targets() {
         const off = document.createElement('canvas');
-        off.width = W; off.height = H;
+        off.width = cols; off.height = rows;
         const o = off.getContext('2d', { willReadFrequently: true });
+        o.scale(1 / cell, 1 / cell);
         o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
         o.font = plainFont();
         const room = W * 0.62 / Math.max(1, o.measureText(NUM).width);
         if (room < 1) o.font = plainFont(room);
         o.fillText(NUM, W / 2, H / 2);
-        const px = o.getImageData(0, 0, W, H).data, out = [];
-        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-          const sx = Math.min(W - 1, Math.floor((x + 0.5) * cell)), sy = Math.min(H - 1, Math.floor((y + 0.5) * cell));
-          if (px[(sy * W + sx) * 4 + 3] > 128) out.push([x, y]);
-        }
+        const px = o.getImageData(0, 0, cols, rows).data, out = [];
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (px[(y * cols + x) * 4 + 3] > 128) out.push(x, y);
         return out;
       }
       function setup() {
         W = canvas.width = Math.max(1, innerWidth);   // device pixel ratio 1: a quarter of the pixels on a sharp screen
         H = canvas.height = Math.max(1, innerHeight);
-        cell = Math.max(12, Math.round(Math.min(W, H) / 52));
-        glyph = {};
-        for (const v of ['0', '1']) {   // each digit drawn once; frames stamp the picture
+        cell = Math.max(8, Math.round(Math.min(W, H) / 80));
+        cols = Math.ceil(W / cell);
+        rows = Math.ceil(H / cell);
+        // 0 and 1 at each brightness, drawn once
+        sprite = [];
+        for (let d = 0; d < 2; d++) for (let l = 0; l < LEVELS; l++) {
           const g = document.createElement('canvas');
           g.width = g.height = cell;
           const gc = g.getContext('2d');
+          gc.globalAlpha = 0.4 + 0.6 * l / (LEVELS - 1);
           gc.fillStyle = '#fff'; gc.textAlign = 'center'; gc.textBaseline = 'middle';
           gc.font = 'bold ' + Math.floor(cell * 0.95) + 'px ' + MONO;
-          gc.fillText(v, cell / 2, cell / 2);
-          glyph[v] = g;
+          gc.fillText(String(d), cell / 2, cell / 2);
+          sprite.push(g);
         }
-        cols = Math.ceil(W / cell);
-        rows = Math.ceil(H / cell);
-        bits = targets().map(([gx, gy]) => {
-          const [sx, sy] = offScreen();
-          const fly = rand(1.8, 3.0);
-          return { sx, sy, gx, gy, delay: rand(0, LANDED - fly - 0.1), fly, ease: rand(1.4, 2.6), curve: rand(-0.4, 0.4),
-            wob: rand(0.5, 2), wf: rand(3, 9), ph: Math.random() * 6.3, landed: false, v: Math.random() < 0.5 ? '0' : '1' };
-        });
+        rest = $('ms-rest');   // digits that have landed, drawn once on their own layer over the moving ones
+        if (!rest) { rest = document.createElement('canvas'); rest.id = 'ms-rest'; rest.setAttribute('aria-hidden', 'true'); canvas.after(rest); }
+        rest.width = W; rest.height = H;
+        rc = rest.getContext('2d');
+        const t = targets();
+        n = t.length / 2;
+        const f = () => new Float32Array(n);
+        SX = f(); SY = f(); GX = f(); GY = f(); DELAY = f(); FLY = f(); EASE = f(); CURVE = f(); WOB = f(); WF = f(); PH = f();
+        V = new Uint8Array(n);
+        flying = new Uint32Array(n);
+        nFlying = n;
+        for (let i = 0; i < n; i++) {
+          const side = Math.floor(Math.random() * 4), m = 3;   // start off the screen, on any side
+          if (side === 0) { SX[i] = rand(-m, cols + m); SY[i] = -rand(m, rows * 0.35); }
+          else if (side === 1) { SX[i] = cols + rand(m, cols * 0.25); SY[i] = rand(-m, rows + m); }
+          else if (side === 2) { SX[i] = rand(-m, cols + m); SY[i] = rows + rand(m, rows * 0.35); }
+          else { SX[i] = -rand(m, cols * 0.25); SY[i] = rand(-m, rows + m); }
+          GX[i] = t[i * 2]; GY[i] = t[i * 2 + 1];
+          FLY[i] = rand(1.8, 3.0); DELAY[i] = rand(0, LANDED - FLY[i] - 0.1);
+          EASE[i] = rand(1.4, 2.6); CURVE[i] = rand(-0.4, 0.4); WOB[i] = rand(0.5, 2); WF[i] = rand(3, 9); PH[i] = Math.random() * 6.3;
+          V[i] = Math.random() < 0.5 ? 0 : 1;
+          flying[i] = i;
+        }
       }
+      function land(i) { rc.drawImage(sprite[V[i] * LEVELS + LEVELS - 1], GX[i] * cell, GY[i] * cell); }
       function draw(t, trail) {
-        ctx.globalAlpha = 1;
         ctx.fillStyle = trail ? 'rgba(0,0,0,0.4)' : '#000';
         ctx.fillRect(0, 0, W, H);
-        for (let i = 0; i < bits.length; i++) {
-          const b = bits[i];
-          const raw = clamp((t - b.delay) / b.fly);
-          if (raw < 1 && Math.random() < 0.05) b.v = b.v === '0' ? '1' : '0';
-          const p = 1 - Math.pow(1 - raw, b.ease);
-          const dx = b.gx - b.sx, dy = b.gy - b.sy, bend = Math.sin(p * Math.PI) * b.curve;
-          const w = Math.sin(t * b.wf + b.ph) * b.wob * (1 - p);
-          const x = b.sx + dx * p - dy * bend + w, y = b.sy + dy * p + dx * bend - w;
-          ctx.globalAlpha = ALPHA[Math.min(5, Math.floor(p * 6))];
-          ctx.drawImage(glyph[b.v], (x * cell) | 0, (y * cell) | 0);
+        let k = 0;
+        for (let j = 0; j < nFlying; j++) {
+          const i = flying[j];
+          const raw = (t - DELAY[i]) / FLY[i];
+          if (raw >= 1) { land(i); continue; }   // landed: onto the layer, and out of the list
+          flying[k++] = i;
+          if (raw <= 0) continue;   // not started: still off the screen
+          if (Math.random() < 0.05) V[i] ^= 1;
+          const p = 1 - Math.pow(1 - raw, EASE[i]);
+          const dx = GX[i] - SX[i], dy = GY[i] - SY[i], bend = Math.sin(p * Math.PI) * CURVE[i];
+          const w = Math.sin(t * WF[i] + PH[i]) * WOB[i] * (1 - p);
+          const x = (SX[i] + dx * p - dy * bend + w) * cell, y = (SY[i] + dy * p + dx * bend - w) * cell;
+          if (x < -cell || y < -cell || x > W || y > H) continue;
+          ctx.drawImage(sprite[V[i] * LEVELS + Math.min(LEVELS - 1, (p * LEVELS) | 0)], x | 0, y | 0);
         }
-        ctx.globalAlpha = 1;
+        nFlying = k;
       }
       function frame(now) {
         if (done) return;
-        if (start === null) start = now;   // the clock starts at the first drawn frame, so a hidden tab misses nothing
-        const t = (now - start) / 1000;
-        if (t >= REST) { draw(REST, false); return; }   // every digit has landed: one clean frame, then nothing moves
-        draw(t, true);
         raf = requestAnimationFrame(frame);
+        if (start === null) start = now;   // the clock starts at the first drawn frame, so a hidden tab misses nothing
+        if (now - last < STEP) return;
+        last = now;
+        const t = (now - start) / 1000;
+        if (t >= REST) { cancelAnimationFrame(raf); draw(REST, false); return; }   // every digit has landed: one clean frame, then nothing moves
+        draw(t, true);
       }
       function play() {
         cancelAnimationFrame(raf);
         setup();
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, W, H);
-        if (still) { draw(REST, false); box.classList.add('still'); return; }   // the digits already in place, faded in
-        start = null;
+        if (still) { draw(REST, false); box.classList.add('still'); return; }   // Fast mode or less motion: the name fades in
+        start = null; last = 0;
         raf = requestAnimationFrame(frame);
       }
       // first click: what's new over the number. Second click: fade to Home.
