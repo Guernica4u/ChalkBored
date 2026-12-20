@@ -22,6 +22,7 @@
   const busy = () => ['setup', 'acts-setup', 'milestone', 'notes'].some((id) => { const e = document.getElementById(id); return e && !e.hidden; });
   let held = null, holdTimer = null;
   function show(a) {
+    if (window.chalkFirstVisit) return;   // no pop-ups on someone's first visit; the Home widget still has it
     if (!a || a.id <= read()) return;
     if (busy()) {
       if (!held || a.id > held.id) held = a;
