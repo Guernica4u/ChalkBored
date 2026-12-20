@@ -682,6 +682,9 @@
   body.app-open .main { height: 100vh; }
   body.app-open .content { height: 100vh; overflow: hidden; padding: 0; }
   body.app-open .frame.blend { min-height: 0; height: 100%; border-radius: 0; }
+  /* Chalk Chat paints one backdrop in the sidebar color: no line or background of the shell's own between them */
+  body.on-chat .rail { border-right-color: transparent; }
+  #panel-chat, #panel-chat .frame { border: 0; outline: 0; box-shadow: none; background: transparent; }
 
 
   /* ---------------- OS look: a sidebar desktop over your own picture ----------------
@@ -1850,6 +1853,7 @@
       document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + name));
       $('gear').classList.toggle('active', name === 'settings');
       document.body.classList.toggle('on-home', name === 'home');
+      document.body.classList.toggle('on-chat', name === 'chat');
       window.dispatchEvent(new CustomEvent('chalk-home', { detail: name === 'home' }));
       document.body.classList.toggle('app-open', ['music', 'tv', 'browser', 'chat'].includes(name));
       document.body.classList.toggle('full-panel', ['music', 'tv', 'browser', 'chat'].includes(name));
