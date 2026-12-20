@@ -795,8 +795,8 @@
   body:not(.setting-up) :is(.rail, .main, .ver-row) { transition: opacity 0.5s ease; }
   .milestone canvas { display: block; width: 100%; height: 100%; }
   .ms-hint { position: absolute; left: 0; right: 0; bottom: 6vh; margin: 0; text-align: center; color: #6d6d6d; font: 12px ui-monospace, Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; pointer-events: none; }
-  .ms-sound { position: absolute; right: 1.2rem; top: 1.2rem; padding: 0.35rem 0.75rem; border: 1px solid #333; background: #000; color: #9a9a9a; font: 12px ui-monospace, Consolas, monospace; cursor: pointer; }
-  .ms-sound:hover, .ms-sound:focus-visible { color: #fff; border-color: #777; }
+  .milestone::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(transparent 0 3px, rgba(0, 0, 0, 0.18) 3px 4px); }   /* scan lines, drawn once by the browser */
+  .milestone.still canvas { animation: veil-in 0.8s ease; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -959,9 +959,17 @@
               </div>
             </div>
 
+            <div class="group">
+              <h2>Connection</h2>
+              <div class="setting">
+                <div><h3>Connection check</h3><p>See which ChalkBored addresses work on the network you are on, and get a code to send us.</p></div>
+                <a class="btn" href="connection.html" target="_blank" rel="noopener">Open the check</a>
+              </div>
+            </div>
+
             <div class="group" id="chat-group">
-              <h2>Chalk Chat</h2>
-              <p>Your chat profile, friends and friend requests, people you bl0cked, and your account.</p>
+              <h2>Profile and Chalk Chat</h2>
+              <p>What others can see, your chat profile, friends and friend requests, people you bl0cked, and your account.</p>
               <div class="chat-set">
                 <div class="choice" id="chat-settings">
                   <button type="button" data-chat-tab="profile">Profile</button>
@@ -970,14 +978,6 @@
                   <button type="button" data-chat-tab="account">Account</button>
                 </div>
                 <iframe id="chat-settings-frame" title="Chalk Chat settings"></iframe>
-              </div>
-            </div>
-
-            <div class="group">
-              <h2>Connection</h2>
-              <div class="setting">
-                <div><h3>Connection check</h3><p>See which ChalkBored addresses work on the network you are on, and get a code to send us.</p></div>
-                <a class="btn" href="connection.html" target="_blank" rel="noopener">Open the check</a>
               </div>
             </div>
 
@@ -1027,40 +1027,31 @@
   </div>
 
   <!-- version intro, shown once per version before what's new -->
-  <div class="milestone" id="milestone" hidden role="dialog" aria-modal="true" aria-label="ChalkBored 1.6">
+  <div class="milestone" id="milestone" hidden role="dialog" aria-modal="true" aria-label="ChalkBored 1.6 Beta">
     <canvas id="ms-canvas" aria-hidden="true"></canvas>
-    <button class="ms-sound" id="ms-sound" type="button">Play with sound</button>
     <p class="ms-hint" id="ms-hint">Click to see what's new</p>
   </div>
 
   <!-- patch notes -->
-  <!-- release notes: newest first. A new patch is a new <section data-ver> at the top plus VERSION below -->
+  <!-- release notes: newest first. A new release is a new <section data-ver> at the top plus VERSION and NAME below -->
   <div class="modal" id="notes" hidden role="dialog" aria-modal="true" aria-labelledby="notes-title">
     <div class="modal-box">
       <p class="modal-step">What's new</p>
       <h2 id="notes-title">ChalkBored</h2>
       <div id="notes-list">
-        <section data-ver="1.6.1">
-          <ul>
-            <li><b>Profile:</b> Edit profile is redone, with a live preview of how others see you and a View my profile button. The pictures are redrawn, and there are new banners: Hills, Lines and Night.</li>
-            <li><b>Settings:</b> one Share activity switch in Profile. Save your own looks in UI; the ready-made ones are Default and Glass. Your Text color also colors quieter text, like sidebar names.</li>
-            <li><b>Apps:</b> Chalk Music, Chalk TV, Chalk Browser and Chalk Chat now use your colors and wallpaper from Settings &gt; UI.</li>
-            <li><b>Cloak:</b> Cloak this page opens in a blank tab or a file tab. The page picker opens a blank tab by default.</li>
-            <li><b>Chalk Chat:</b> roles per class, shown on profiles. A new full-screen setup, and pop-ups that match ChalkBored.</li>
-            <li><b>Other:</b> new Games and Chalk TV icons, the search list sits on top, setups no longer bounce, and the music widget moved to the end of Home.</li>
-          </ul>
-        </section>
-        <section data-ver="1.6">
+        <section data-ver="1.6.2">
           <ul>
             <li><b>Home:</b> pick your widgets and their order in Settings. New ones for music and announcements, and friends are back.</li>
-            <li><b>Settings:</b> a UI section for the colors and see-through levels of the sidebar, panels, top bar, text and accent. Fast mode for slower computers.</li>
-            <li><b>Profile:</b> any color for your picture and banner, rings around your picture, and your friends list beside your profile.</li>
-            <li><b>Chalk Chat:</b> a short setup for new people, class roles, important announcements, change your name or delete your account. Its settings are in ChalkBored Settings.</li>
-            <li><b>Page picker:</b> fills the screen, with one Open button and a Backup. It opens a blank tab or a file tab with your cloak.</li>
+            <li><b>Settings:</b> a UI section for the colors and see-through levels of the sidebar, panels, game bar, text and accent. Save your own looks; the ready-made ones are Default and Glass. Fast mode for slower computers. Profile and Chalk Chat share one section, with one Share activity switch.</li>
+            <li><b>Profile:</b> Edit profile is redone, with a live preview of how others see you and a View my profile button. Any color for your picture and banner, rings around your picture, new banners (Hills, Lines and Night), and your friends list beside your profile.</li>
+            <li><b>Apps:</b> Chalk Music, Chalk TV, Chalk Browser and Chalk Chat use your colors and wallpaper from Settings &gt; UI.</li>
+            <li><b>Chalk Chat:</b> a full-screen setup for new people, class roles shown on profiles, important announcements, and pop-ups that match ChalkBored. Change your name or delete your account in ChalkBored Settings.</li>
+            <li><b>Page picker:</b> fills the screen, with one Open button and a Backup. It opens a blank tab or a file tab with your cloak, and games then open the same way.</li>
+            <li><b>Cloak:</b> Cloak this page opens in a blank tab or a file tab. New cloaks.</li>
             <li><b>Wallpapers:</b> Planets, Liquid, Figure and Lake are new.</li>
             <li><b>Sidebar:</b> new icons, and Games has its own button.</li>
             <li><b>Chalk TV:</b> a new layout with Home, Anime, Live and Social media.</li>
-            <li><b>Activities:</b> a menu with three ways to open each one, new cloaks, and new activities.</li>
+            <li><b>Activities:</b> a menu with three ways to open each one, and new activities.</li>
             <li><b>Chalk Music:</b> add your own sound files.</li>
           </ul>
         </section>
@@ -1091,7 +1082,10 @@
     const SETTINGS_STORE = 'vault-settings';
     const SEEN_STORE = 'vault-seen-notes';
     const FAVS_STORE = 'vault-favorites';
-    const VERSION = '1.6.1';   // a patch is x.y.z: bump this and add its notes at the top of #notes-list
+    // VERSION is the number the "seen it" checks compare; people only see NAME. 1.6.2 is one past the pulled 1.6.1,
+    // so everyone sees the 1.6 Beta intro once. A new release: bump VERSION, set NAME, add its notes at the top of #notes-list
+    const VERSION = '1.6.2';
+    const NAME = '1.6 Beta';
     const SETUP_VERSION = '1.6';   // bump this when everyone should see setup again
     const THEMES = ['basic'];
     const BASIC_COLORS = [['mono', 'Mono']];
@@ -1128,6 +1122,8 @@
     } catch (e) {}
     window.chalkFirstVisit = !returningVisitor;   // notify.js and important.js hold their pop-ups until the next visit
     if (returningVisitor && !(savedSettings && 'setupDone' in savedSettings)) settings.setupDone = true;
+    // opened from the page picker: games open the same way. A file tab stays a file tab; a blank tab or this tab: a blank tab
+    try { if (new URL(location.href).searchParams.has('open')) settings.openVia = localStorage.getItem('chalk-studyhall-way') === 'file' ? 'file' : 'blank'; } catch (e) {}
     // people who were already here know how Activities works
     if (returningVisitor && settings.setupDone && !('gamesSetup' in savedSettings)) settings.gamesSetup = true;
     // OS look and Mono are the defaults for new people only: older saves keep Classic and Night
@@ -2118,7 +2114,7 @@
       const inkHex = ink ? ink[0] : '#f2f2f2', n = parseInt(card[0].slice(1), 16);
       const shadeOf = (k) => 'color-mix(in srgb, ' + rgba(card[0], Math.max(card[1], 40)) + ' ' + (100 - k) + '%, ' + inkHex + ')';
       return {
-        on: true,   // apps always follow the look (Settings > Experimental until 1.6.1)
+        on: true,   // apps always follow the look (there was a switch in Settings > Experimental)
         wallLight,  // the wallpaper is light: put a frosted backing behind text
         card: rgba(card[0], card[1]), cardSoft: rgba(card[0], Math.round(card[1] * 0.7)),
         hover: shadeOf(8), active: shadeOf(15), solid: mix(card[0], card[1]),
@@ -2464,7 +2460,7 @@
     $('ver').textContent = 'v' + LABEL;
     // someone who saw a later number (say 1.6.1, before it was pulled) has seen this one too
     const seenUpTo = (v) => { if (!v) return false; const a = String(v).split('.').map(Number), b = VERSION.split('.').map(Number); for (let k = 0; k < 3; k++) { if ((a[k] || 0) !== (b[k] || 0)) return (a[k] || 0) > (b[k] || 0); } return true; };
-    const releaseName = (v) => (v.split('.').length > 2 ? 'Patch ' : 'ChalkBored ') + v;
+    const releaseName = (v) => 'ChalkBored ' + (v === VERSION ? NAME : v);
     (function paintNotes() {
       const list = $('notes-list');
       const parts = [...list.querySelectorAll(':scope > section')];
@@ -2482,57 +2478,22 @@
     $('ver').addEventListener('click', () => { notesEl.hidden = false; });
     $('notes-close').addEventListener('click', () => { notesEl.hidden = true; });
 
-    // once per version: ones and zeros fly in and form the number (from version-1.6.html).
-    // Skip with a click or a key. Sound only after "Play with sound", since browsers stop sound until a click.
+    // once per version: ones and zeros fly in and form the name (from version-1.6.html). Skip with a click or a key.
+    // Kept light for slow computers: one canvas pixel per screen pixel, big cells (few digits), the two digits drawn
+    // once and stamped, nothing made per frame. Fast mode, less motion or a small computer: the name just fades in.
     function showMilestone(after) {
-      const box = $('milestone'), canvas = $('ms-canvas'), ctx = canvas.getContext('2d'), soundBtn = $('ms-sound'), hint = $('ms-hint');
-      const still = calm();
-      const NUM = VERSION, LANDED = 4.6, REST = LANDED + 0.4;
+      const box = $('milestone'), canvas = $('ms-canvas'), ctx = canvas.getContext('2d'), hint = $('ms-hint');
+      const slow = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+      const still = calm() || slow;
+      const NUM = NAME, LANDED = 4.6, REST = LANDED + 0.4;
+      const ALPHA = [0.4, 0.52, 0.64, 0.76, 0.88, 1];   // a few steps of brightness, not a new color every frame
+      let glyph = {};
       const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
       const PLAIN = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
       const clamp = (t) => Math.max(0, Math.min(1, t));
       const rand = (a, b) => a + Math.random() * (b - a);
       let W, H, cell, cols, rows, bits = [], start = null, done = false, step = 0, raf = 0;
       const plainFont = (k = 1) => '600 ' + Math.floor(Math.min(H * 0.62, W / 2.6) * k) + 'px ' + PLAIN;
-
-      // sound, made in the browser: a soft hiss while the digits fly in and a blip as each lands
-      let ac = null, noise = null, lastTick = 0;
-      const live = () => ac && ac.state === 'running';
-      function audio() {
-        if (!ac) {
-          ac = new (window.AudioContext || window.webkitAudioContext)();
-          noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-          const d = noise.getChannelData(0);
-          for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
-        }
-        return ac;
-      }
-      function tick() {
-        if (!live()) return;
-        const now = ac.currentTime;
-        if (now - lastTick < 0.025) return;
-        lastTick = now;
-        const o = ac.createOscillator(), g = ac.createGain();
-        o.type = 'square';
-        o.frequency.value = [880, 1320, 1760, 2640][Math.floor(Math.random() * 4)];
-        g.gain.setValueAtTime(0.025, now);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
-        o.connect(g).connect(ac.destination);
-        o.start(now); o.stop(now + 0.035);
-      }
-      function startBed() {
-        if (!live()) return;
-        const now = ac.currentTime, n = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
-        n.buffer = noise; n.loop = true;
-        fl.type = 'bandpass'; fl.Q.value = 0.8;
-        fl.frequency.setValueAtTime(300, now);
-        fl.frequency.exponentialRampToValueAtTime(1800, now + LANDED);
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.exponentialRampToValueAtTime(0.05, now + LANDED - 0.6);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + REST);
-        n.connect(fl).connect(g).connect(ac.destination);
-        n.start(now); n.stop(now + REST + 0.05);
-      }
 
       // picture: ones and zeros fly in from every side and land in the shape of the number
       function offScreen() {
@@ -2545,7 +2506,7 @@
       function targets() {
         const off = document.createElement('canvas');
         off.width = W; off.height = H;
-        const o = off.getContext('2d');
+        const o = off.getContext('2d', { willReadFrequently: true });
         o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
         o.font = plainFont();
         const room = W * 0.62 / Math.max(1, o.measureText(NUM).width);
@@ -2559,10 +2520,19 @@
         return out;
       }
       function setup() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = canvas.width = Math.max(1, Math.floor(innerWidth * dpr));
-        H = canvas.height = Math.max(1, Math.floor(innerHeight * dpr));
-        cell = Math.max(8, Math.round(Math.min(W, H) / 80));
+        W = canvas.width = Math.max(1, innerWidth);   // device pixel ratio 1: a quarter of the pixels on a sharp screen
+        H = canvas.height = Math.max(1, innerHeight);
+        cell = Math.max(12, Math.round(Math.min(W, H) / 52));
+        glyph = {};
+        for (const v of ['0', '1']) {   // each digit drawn once; frames stamp the picture
+          const g = document.createElement('canvas');
+          g.width = g.height = cell;
+          const gc = g.getContext('2d');
+          gc.fillStyle = '#fff'; gc.textAlign = 'center'; gc.textBaseline = 'middle';
+          gc.font = 'bold ' + Math.floor(cell * 0.95) + 'px ' + MONO;
+          gc.fillText(v, cell / 2, cell / 2);
+          glyph[v] = g;
+        }
         cols = Math.ceil(W / cell);
         rows = Math.ceil(H / cell);
         bits = targets().map(([gx, gy]) => {
@@ -2573,23 +2543,21 @@
         });
       }
       function draw(t, trail) {
+        ctx.globalAlpha = 1;
         ctx.fillStyle = trail ? 'rgba(0,0,0,0.4)' : '#000';
         ctx.fillRect(0, 0, W, H);
-        ctx.font = 'bold ' + Math.floor(cell * 0.95) + 'px ' + MONO;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        for (const b of bits) {
+        for (let i = 0; i < bits.length; i++) {
+          const b = bits[i];
           const raw = clamp((t - b.delay) / b.fly);
           if (raw < 1 && Math.random() < 0.05) b.v = b.v === '0' ? '1' : '0';
           const p = 1 - Math.pow(1 - raw, b.ease);
           const dx = b.gx - b.sx, dy = b.gy - b.sy, bend = Math.sin(p * Math.PI) * b.curve;
           const w = Math.sin(t * b.wf + b.ph) * b.wob * (1 - p);
           const x = b.sx + dx * p - dy * bend + w, y = b.sy + dy * p + dx * bend - w;
-          if (raw >= 1 && !b.landed) { b.landed = true; tick(); }
-          ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + 0.6 * p).toFixed(2) + ')';
-          ctx.fillText(b.v, (x + 0.5) * cell, (y + 0.5) * cell);
+          ctx.globalAlpha = ALPHA[Math.min(5, Math.floor(p * 6))];
+          ctx.drawImage(glyph[b.v], (x * cell) | 0, (y * cell) | 0);
         }
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+        ctx.globalAlpha = 1;
       }
       function frame(now) {
         if (done) return;
@@ -2604,7 +2572,7 @@
         setup();
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, W, H);
-        if (still) { draw(REST, false); return; }   // Fast mode or less motion: the digits already in place
+        if (still) { draw(REST, false); box.classList.add('still'); return; }   // the digits already in place, faded in
         start = null;
         raf = requestAnimationFrame(frame);
       }
@@ -2614,7 +2582,6 @@
         if (step === 0) {
           step = 1;
           hint.hidden = true;
-          soundBtn.hidden = true;
           try { localStorage.setItem(SEEN_STORE, VERSION); } catch (e) {}
           seenVersion = VERSION;
           notesEl.classList.add('over-intro');
@@ -2635,26 +2602,19 @@
         notesEl.removeEventListener('click', onNotes);
         notesEl.hidden = true;
         notesEl.classList.remove('over-intro');
-        if (ac) ac.close().catch(() => {});
         box.classList.add('out');
-        setTimeout(() => { box.hidden = true; box.classList.remove('out', 'aside'); }, still ? 0 : 600);
+        setTimeout(() => { box.hidden = true; box.classList.remove('out', 'aside', 'still'); }, still ? 0 : 600);
         if (after) after();
       }
       const onNotes = (e) => { if (e.target === notesEl) next(); };
       function onKey(e) {
-        if (!['Enter', ' ', 'Escape'].includes(e.key) || (e.target === soundBtn && e.key !== 'Escape')) return;
+        if (!['Enter', ' ', 'Escape'].includes(e.key)) return;
         if (step === 1 && e.target === $('notes-close') && e.key !== 'Escape') return;   // the button's own click does it
         e.preventDefault();
         e.stopPropagation();
         next();
       }
       const onResize = () => { if (!done) play(); };
-      soundBtn.hidden = still;
-      soundBtn.onclick = (e) => {
-        e.stopPropagation();
-        soundBtn.hidden = true;
-        audio().resume().then(() => { play(); startBed(); }).catch(play);
-      };
       hint.hidden = false;
       box.onclick = next;
       $('notes-close').addEventListener('click', next);

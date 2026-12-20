@@ -22,8 +22,8 @@ async function visit(over, { page = '/algebra.html', stop = false, real = false 
     try { localStorage; } catch (e) { return; }
     if (top !== self) return;
     if (stop) window.open = () => null;
-    if (s && !localStorage.getItem('vault-settings')) { localStorage.setItem('vault-settings', JSON.stringify(s)); localStorage.setItem('vault-seen-notes', '1.6.1'); }
-    localStorage.setItem('cb-intro-seen', '1.6.1');  // the version intro plays once, for a first visit too
+    if (s && !localStorage.getItem('vault-settings')) { localStorage.setItem('vault-settings', JSON.stringify(s)); localStorage.setItem('vault-seen-notes', '1.6.2'); }
+    localStorage.setItem('cb-intro-seen', '1.6.2');  // the version intro plays once, for a first visit too
   }, [over && Object.assign({}, base, over), stop]);
   const p = await ctx.newPage(); p.errs = []; p.dialogs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
