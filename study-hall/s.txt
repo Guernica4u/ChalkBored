@@ -1103,7 +1103,7 @@
       blockPopups: true,
       shell: 'os',             // layout: 'os' (sidebar desktop over a picture, the default) or 'classic'
       railMini: false,         // OS look: sidebar folded down to icons
-      wallpaper: 'hands',      // OS look background: one of WALLPAPERS, 'own' (your picture) or 'none'
+      wallpaper: 'figure',     // OS look background: one of WALLPAPERS, 'own' (your picture) or 'none'
       noNewTabs: false,        // true: everything opens here, beside the sidebar
       gameArt: true,           // cards with their own art show it
       disguise: 'classroom',   // what this tab pretends to be
@@ -1204,7 +1204,7 @@
     settings.shell = 'os';
     // saves from before wallpapers keep what they had: their own picture, or plain dark without one
     if (savedSettings && !('wallpaper' in savedSettings)) settings.wallpaper = 'own';
-    if (!['hands', 'ribbons', 'planets', 'liquid', 'figure', 'lake', 'own', 'none'].includes(settings.wallpaper)) settings.wallpaper = 'hands';
+    if (!['hands', 'ribbons', 'planets', 'liquid', 'figure', 'lake', 'own', 'none'].includes(settings.wallpaper)) settings.wallpaper = 'figure';
 
     function saveSettings() {
       try { localStorage.setItem(SETTINGS_STORE, JSON.stringify(settings)); } catch (e) {}
@@ -1964,7 +1964,7 @@
         };
       });
     }
-    const WALLPAPERS = [['hands', 'Hands'], ['ribbons', 'Ribbons'], ['planets', 'Planets'], ['liquid', 'Liquid'], ['figure', 'Figure'], ['lake', 'Lake']];
+    const WALLPAPERS = [['figure', 'Figure'], ['hands', 'Hands'], ['ribbons', 'Ribbons'], ['planets', 'Planets'], ['liquid', 'Liquid'], ['lake', 'Lake']];
     let bgShownFor = null;
     let bgUrl = '';
     async function showBackground() {

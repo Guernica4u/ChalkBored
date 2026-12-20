@@ -898,7 +898,7 @@
         try {
           const saved = localStorage.getItem('vault-settings');
           const st = saved ? JSON.parse(saved) : null;
-          const w = st && st.shell !== 'classic' && !st.fast ? st.wallpaper || 'hands' : 'none';
+          const w = st && st.shell !== 'classic' && !st.fast ? st.wallpaper || 'figure' : 'none';
           if (['hands', 'ribbons', 'planets', 'liquid', 'figure', 'lake'].includes(w)) chooser.style.setProperty('--chooser-bg', 'url(look/backdrops/' + w + '.webp)');
           else if (w === 'own') {
             const open = indexedDB.open('chalk-look', 1);
