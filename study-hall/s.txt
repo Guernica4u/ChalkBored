@@ -2156,7 +2156,9 @@
         if (w && w.chalkLift) setTimeout(w.chalkLift);
       }
       // Chalk Music: the song list is a panel like the sidebar, and the words over the picture stay readable
-      if (frame === musicFrame) extra = '\n#side { background: ' + v.rail + '; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } ' + (v.wallLight ? '#main { background: ' + v.card + '; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }' : '#main { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }');
+      if (frame === musicFrame) extra = '\n#side { background: ' + v.rail + '; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } '
+        + '#main { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7)' + (v.wallLight ? ', 0 0 22px rgba(0, 0, 0, 0.55)' : '') + '; }'   // no panel behind the big area; the shadow keeps the words readable
+        + (v.wallLight ? ' html:not(.fast) #main :is(svg, input[type=range]) { filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85)); }' : '');
       if (v.ink) vars.push('--ink: ' + v.ink, '--pencil: ' + v.pencil);
       if (v.accent) vars.push('--accent: ' + v.accent);
       st.textContent = 'html, body { background: transparent !important; } :root { color-scheme: dark !important; }\n'
