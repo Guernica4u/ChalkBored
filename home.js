@@ -874,7 +874,7 @@
   {
     const strip = el('span', 'hn-online');
     const nums = el('span', 'hn-online-nums');
-    strip.append(nums);   // most played has its own widget, not here; sharing is in Settings > Profile
+    strip.append(nums);   // most played has its own widget, not here; sharing is in Settings > Profile and Chalk Chat
     const meta = document.querySelector('#panel-home .hello-meta');
     if (meta) meta.append(strip);
     async function load() {
@@ -1372,7 +1372,7 @@
     bioCount.textContent = bio.value.length + ' / 140';
     paintChosen();
     const side = el('aside', 'hn-ed-side');
-    side.append(el('p', 'hn-prev-label', 'Preview'), prev, el('p', 'hn-prev-hint', 'Who can see you online and what you play is in Settings > Profile.'));
+    side.append(el('p', 'hn-prev-label', 'Preview'), prev, el('p', 'hn-prev-hint', 'Who can see you online and what you play is in Settings > Profile and Chalk Chat.'));
 
     // ---- top bar: title, View my profile, Cancel, Save ----
     const bar = el('div', 'hn-ed-bar');
@@ -1708,10 +1708,7 @@
     { step: 'Account', title: 'Make an account?', text: 'An account lets you chat, vote and add friends. It needs no email, phone number or anything else, just a name and a password.', body: accountPicker });
   if (!$('setup').hidden) renderSetup();
 
-  // ---- Settings > Profile: what everyone can see (on unless turned off) ----
-  const shareGroup = el('div', 'group');
-  shareGroup.id = 'profile-group';
-  shareGroup.append(el('h2', '', 'Profile'), el('p', '', 'What other people can see on your profile and on Home.'));
+  // ---- Settings > Profile and Chalk Chat: what everyone can see (on unless turned off) ----
   const shareRow = el('div', 'setting');
   const shareText = el('div');
   shareText.append(el('h3', '', 'Share activity'), el('p', '', 'Shows when you’re online and what you play, watch and listen to. Off: you look offline and aren’t counted on Home.'));
@@ -1729,12 +1726,11 @@
   shareRow.append(shareText, shareSw);
   const shareNote = el('p', 'hn-muted');
   shareNote.style.cssText = 'margin: 0; padding: 0 0 0.9rem; font-size: 0.85rem;';
-  shareGroup.append(shareRow, shareNote);
+  $('chat-group').querySelector(':scope > p').after(shareRow, shareNote);
   function paintShare() {
     shareSw.setAttribute('aria-checked', String(sharingAll()));
     shareNote.textContent = me.profile ? '' : 'Signed out, this is kept in this browser.';
   }
-  $('ui-group').after(shareGroup);
   paintShare();
   loadMe().then(paintShare);
   window.addEventListener('chalk-share', paintShare);

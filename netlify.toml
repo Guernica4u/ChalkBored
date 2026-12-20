@@ -1,0 +1,202 @@
+# Netlify: the same addresses vercel.json and worker.js give. The two Study Hall pages live in study-hall/;
+# without these, /algebra.html is not found there and the page picker comes back instead.
+
+[[redirects]]
+from = "/algebra.html"
+to = "/study-hall/algebra.html"
+status = 200
+
+[[redirects]]
+from = "/algebra"
+to = "/study-hall/algebra.html"
+status = 200
+
+[[redirects]]
+from = "/notes.html"
+to = "/study-hall/notes.html"
+status = 200
+
+[[redirects]]
+from = "/notes"
+to = "/study-hall/notes.html"
+status = 200
+
+[[redirects]]
+from = "/archive.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/archive"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/archive.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/biology.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/biology"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/biology.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/calendar.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/calendar"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/calendar.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/chemistry.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/chemistry"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/chemistry.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/english.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/english"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/english.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/handbook.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/handbook"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/handbook.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/history.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/history"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/history.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/planner.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/planner"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/planner.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/practice.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/practice"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/practice.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/reading.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/reading"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/reading.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/resources.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/resources"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/resources.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/review.html"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/review"
+to = "/algebra.html"
+status = 302
+
+[[redirects]]
+from = "/study-hall/review.html"
+to = "/algebra.html"
+status = 302
