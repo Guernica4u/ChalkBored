@@ -189,7 +189,7 @@ const LIST = {
     { name: '.PolyTr5ck?',                   path: 'LESSONS/Module-008/index.html' },
     { name: '.Th3y;Ar3;Coming?',             path: 'LESSONS/Module-009/index.html' },
     { name: '.Ships;~3D?',                   path: 'LESSONS/Module-011/index.html' },
-    { name: '.WorldBox?', path: 'LESSONS/Module-012/index.html' },
+    { name: '.WorldBox?', path: 'LESSONS/Module-012/index.html', ours: true },
     { name: '.P3opl3;Pl5yground;V5nill5?', path: 'LESSONS/Module-013/index.html' },
     { name: '.P5p5;Loui3;2?',                 path: 'LESSONS/Unit-263/index.html' },
     { name: '.P5p5;Loui3;~3?',                path: 'LESSONS/Kitchen-Math-Louie-3/index.html' },
