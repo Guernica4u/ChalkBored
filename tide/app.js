@@ -8,6 +8,23 @@ const store = {
   get(k, d = null) { try { const v = localStorage.getItem('tide:' + k); return v == null ? d : v; } catch (e) { return d; } },
   set(k, v) { try { if (v == null) localStorage.removeItem('tide:' + k); else localStorage.setItem('tide:' + k, v); } catch (e) {} }
 };
+/* The engine's files carry this number in their address, so browsers keep them (see _headers)
+   instead of asking about each one on every visit. Raise it here and in index.html whenever a
+   file in engine/ or this one changes. */
+const V = '?v=2';
+const ENGINE = new URL('engine/', location.href).pathname;
+/* everything the engine needs downloads together, right away, not one after another */
+const early = ['core.js', 'ctl.js', 'net.js'].map(f => loadScript(ENGINE + f + V));
+early.forEach(p => p.catch(() => {}));
+for (const f of ['core.wasm', 'net.wasm']) fetch(ENGINE + f + V).then(r => r.arrayBuffer()).catch(() => {});
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = false;   // download together, run in the order added
+    s.onload = ok; s.onerror = () => fail(new Error('could not load ' + src));
+    document.head.appendChild(s);
+  });
+}
 const framed = window.top !== window.self;
 if (framed) html.classList.add('framed');
 
@@ -101,13 +118,28 @@ function reachesSiteOnce(url, site, ms = 6000) {
 }
 const reachesSite = async url => (await reachesSiteOnce(url, '2ip.io')) || reachesSiteOnce(url, 'example.com');   // a second site, so 2ip.io being down doesn't fail every server
 const quicker = (a, b) => (a[0] === LIMITED) - (b[0] === LIMITED) || a[1] - b[1];   // [server, ms] pairs
-/* the fastest server that also reaches a real site; remembered for the next start */
+/* The fastest server that also reaches a real site; remembered for the next start. Three
+   servers are asked first (last time's fastest among them) and the first to bring a real site back
+   wins; another is asked only when one fails or 1.5 s pass, so a slow one never holds up the start
+   and most starts leave the other servers alone. */
 async function findFastest(skip) {
-  const times = await Promise.all(SERVERS.filter(u => u !== skip).map(async u => [u, await ping(u)]));
-  for (const [u] of times.filter(t => t[1] != null).sort(quicker)) {
-    if (await reachesSite(u)) { store.set('fastest', u); return u; }
-  }
-  return null;
+  const race = list => new Promise(done => {
+    let open = 0, won = false;
+    const end = u => { won = true; clearInterval(timer); done(u); };
+    const next = () => {
+      if (won) return;
+      const u = list.shift();
+      if (!u) { if (!open) end(null); return; }
+      open++;
+      ping(u, 9000).then(ms => ms != null && !won && reachesSite(u)).then(ok => { open--; if (won) return; if (ok) end(u); else next(); });
+    };
+    const timer = setInterval(next, 1500);
+    next(); next(); next();
+  });
+  const last = store.get('fastest'), pool = SERVERS.filter(u => u !== skip && u !== LIMITED).sort(() => Math.random() - .5).sort((a, b) => (b === last) - (a === last));
+  const best = (await race(pool)) || (skip !== LIMITED ? await race([LIMITED]) : null);
+  if (best) { store.set('fastest', best); store.set('ranked', Date.now()); }
+  return best;
 }
 /* the server to start with: Chalk TV's pick, the one chosen in Settings, or the fastest.
    Last time's fastest starts Tide at once and is checked behind it. */
@@ -143,8 +175,22 @@ const relay = {
   init() { return start(this.client); },
   connect(...a) { return this.client.connect(...a); },
   async request(...a) {
+    if (!KEEP.usable(a)) return this.send(a);
+    const url = a[0].href;
+    return (await KEEP.get(url)) || KEEP.put(url, await this.send(a));
+  },
+  async send(a) {
     const c = this.client;
-    try { return await (await start(c)).request(...a); }
+    // a server that takes requests and never answers gives no error, so look at it after 6 s of silence
+    if (checkBehind && !c.silent) c.silent = new Promise((_, fail) => setTimeout(async () => {
+      if (c.answered || c !== this.client || await reachesSite(wisp)) return;
+      const best = await findFastest(wisp);
+      if (best && c === this.client && !c.answered) { useServer(best); fail(new Error('error code 28: the server is silent')); }
+    }, 6000));
+    try {
+      const asked = start(c).then(k => k.request(...a)).then(r => { c.answered = true; return r; });
+      return await (c.silent && !c.answered ? Promise.race([asked, c.silent]) : asked);
+    }
     catch (e) {
       // a body that was a stream is used up, and a stopped request should stay stopped
       if (!CANT_CONNECT.test(e && e.message) || a[2] instanceof ReadableStream || (a[4] && a[4].aborted)) throw e;
@@ -168,6 +214,95 @@ const relay = {
     })();
   }
 };
+/* Sites' stylesheets, scripts, fonts and small pictures, kept in this browser for as long as the
+   site itself allows. The browser can't keep them for Tide (their addresses change every visit), so
+   without this each search fetched the same 80 files again. At most 40 MB, on disk, oldest use
+   out first. Nothing is kept in fresh visits. */
+const KEEP = (() => {
+  const MAX = 40e6, ONE = 1.5e6, list = new Map();   // address -> { size, used, until }
+  let db = null, total = 0, dirty = new Set(), timer = 0;
+  const ready = CFG.fresh ? Promise.resolve() : new Promise(done => {
+    let r; try { r = indexedDB.open('tide-files', 1); } catch (e) { return done(); }
+    r.onupgradeneeded = () => { r.result.createObjectStore('files'); r.result.createObjectStore('list'); };
+    r.onerror = r.onblocked = () => done();
+    r.onsuccess = () => {
+      const d = r.result, st = d.transaction('list').objectStore('list'), keys = st.getAllKeys(), vals = st.getAll();
+      vals.onerror = () => done();
+      vals.onsuccess = () => {
+        keys.result.forEach((k, i) => { list.set(k, vals.result[i]); total += vals.result[i].size; });
+        db = d; db.onversionchange = () => { db.close(); db = null; }; done();
+      };
+    };
+  });
+  const later = () => { if (!timer) timer = setTimeout(flush, 3000); };
+  function flush() {   // note what was used, and let go of what is old or too much
+    timer = 0;
+    if (!db) return;
+    const now = Date.now(), out = [];
+    for (const [k, v] of list) if (v.until < now) out.push(k);
+    if (total > MAX) {
+      let left = total - out.reduce((n, k) => n + list.get(k).size, 0);
+      for (const [k, v] of [...list].filter(e => e[1].until >= now).sort((a, b) => a[1].used - b[1].used)) { if (left < MAX * .75) break; out.push(k); left -= v.size; }
+    }
+    try {
+      const t = db.transaction(['files', 'list'], 'readwrite'), f = t.objectStore('files'), l = t.objectStore('list');
+      for (const k of out) { total -= list.get(k).size; list.delete(k); dirty.delete(k); f.delete(k); l.delete(k); }
+      for (const k of dirty) if (list.has(k)) l.put(list.get(k), k);
+    } catch (e) {}
+    dirty.clear();
+  }
+  /* how long the site lets everyone keep this answer, in seconds; 0 = not at all */
+  function allowed(r) {
+    if (r.status !== 200) return 0;
+    const h = new Headers(r.headers), cc = (h.get('cache-control') || '').toLowerCase();
+    if (/no-store|no-cache|private/.test(cc) || h.has('set-cookie')) return 0;
+    if ((h.get('vary') || '').split(',').some(v => v.trim() && !/^accept-encoding$/i.test(v.trim()))) return 0;
+    const type = h.get('content-type') || '', size = +h.get('content-length') || 0;
+    if (!/css|javascript|font|^image\//i.test(type) || size > ONE || (/^image/i.test(type) && !(size && size < 2e5))) return 0;
+    const m = /(?:^|[ ,])max-age=(\d+)/.exec(cc), age = +h.get('age') || 0;
+    return m && m[1] - age >= 600 ? Math.min(m[1] - age, 30 * 86400) : 0;
+  }
+  return {
+    usable: ([, method, body, headers]) => !CFG.fresh && method === 'GET' && !body && !(headers || []).some(([k, v]) => /^(range|authorization)$/i.test(k) || (/^(cache-control|pragma)$/i.test(k) && /no-cache|no-store/i.test(v))),
+    async get(url) {
+      await ready;
+      const e = list.get(url);
+      if (!db || !e || e.until < Date.now()) return null;
+      const v = await new Promise(done => { try { const r = db.transaction('files').objectStore('files').get(url); r.onsuccess = () => done(r.result); r.onerror = () => done(null); } catch (x) { done(null); } });
+      if (!v) return null;
+      e.used = Date.now(); dirty.add(url); later();
+      return { status: 200, statusText: 'OK', headers: v.headers, body: new Response(v.body).body };
+    },
+    async put(url, r) {
+      const secs = db && allowed(r);
+      if (!secs) return r;
+      const body = r.body ? await new Response(r.body).arrayBuffer() : new ArrayBuffer(0), again = { ...r, body: new Response(body).body };
+      if (body.byteLength > ONE || !db) return again;
+      const e = { size: body.byteLength + 500, used: Date.now(), until: Date.now() + secs * 1000 };
+      try {
+        const t = db.transaction(['files', 'list'], 'readwrite');
+        t.objectStore('files').put({ headers: r.headers, body }, url); t.objectStore('list').put(e, url);
+        t.oncomplete = () => { total += e.size - (list.has(url) ? list.get(url).size : 0); list.set(url, e); if (total > MAX) later(); };
+      } catch (x) {}
+      return again;
+    },
+    clear() { list.clear(); total = 0; if (db) try { const t = db.transaction(['files', 'list'], 'readwrite'); t.objectStore('files').clear(); t.objectStore('list').clear(); } catch (e) {} }
+  };
+})();
+/* Opening a connection to a site takes several trips there and back through the server. While
+   someone types a search, open the one to the search engine, so Enter only has to send the search. */
+let primed = 0;
+async function primeSearch() {
+  if (Date.now() - primed < 45000) return;
+  primed = Date.now();
+  try {
+    await engine;
+    const at = new URL((ENGINES[store.get('engine')] || ENGINES.ddg)[1]);
+    const r = await relay.client && await (await start(relay.client)).request(new URL('/robots.txt', at), 'GET', null, [], undefined);
+    if (r && r.body) r.body.cancel();
+  } catch (e) {}
+}
+
 /* A page that couldn't load gets a short note instead of the engine's raw error */
 function failPage(err) {
   const msg = String(err && err.message || err || '');
@@ -186,14 +321,7 @@ function failPage(err) {
 }
 
 /* ---- the engine ---- */
-const ENGINE = new URL('engine/', location.href).pathname;
 let ctl = null;
-const loadScript = src => new Promise((ok, fail) => {
-  const s = document.createElement('script');
-  s.src = src; s.async = false;   // download together, run in the order added
-  s.onload = ok; s.onerror = () => fail(new Error('could not load ' + src));
-  document.head.appendChild(s);
-});
 /* the registration's worker, once it runs (this page sits outside engine/, so serviceWorker.ready never settles) */
 function workerActive(reg) {
   if (reg.active) return Promise.resolve(reg.active);
@@ -209,7 +337,7 @@ function workerActive(reg) {
 const engine = (async () => {
   if (!('serviceWorker' in navigator)) throw new Error('no-sw');
   const reg = await navigator.serviceWorker.register(ENGINE + 'sw.js', { scope: ENGINE, updateViaCache: 'none' });
-  const [sw] = await Promise.all([workerActive(reg), ...['core.js', 'ctl.js', 'net.js'].map(f => loadScript(ENGINE + f))]);
+  const [sw] = await Promise.all([workerActive(reg), ...early]);
   wisp = await startServer;
   relay.use(wisp);
   const c = new $scramjetController.Controller({
@@ -229,9 +357,9 @@ const engine = (async () => {
           catch (e) { return decodeURIComponent(s); }   // an address from before scrambling
         }
       },
-      scramjetPath: ENGINE + 'core.js',
-      injectPath: ENGINE + 'ctl-page.js',
-      wasmPath: ENGINE + 'core.wasm',
+      scramjetPath: ENGINE + 'core.js' + V,
+      injectPath: ENGINE + 'ctl-page.js' + V,
+      wasmPath: ENGINE + 'core.wasm' + V,
       virtualWasmPath: 'core.wasm.js'
     }
   });
@@ -247,11 +375,9 @@ const engine = (async () => {
   ctl = c;
   showBar(false);
   renderServers();
-  if (checkBehind) (async () => {   // last time's fastest: still working? Rank again for next time either way
-    const ok = await reachesSite(wisp);
-    const best = await findFastest();
-    if (!ok && best && best !== wisp) useServer(best);
-  })();
+  // last time's fastest: rank again for next time, at most once an hour and only after the first
+  // page had the connection to itself. A server that is down or silent is noticed by relay.
+  if (checkBehind && Date.now() - store.get('ranked', 0) > 3600000) setTimeout(findFastest, 15000);
   return c;
 })();
 engine.then(() => { if (framed) try { window.parent.postMessage({ tide: 'ready' }, '*'); } catch (e) {} },
@@ -699,7 +825,7 @@ function openList(kind) {
 function closeLists() { $('lists').hidden = true; $('list').replaceChildren(); }
 $('lists-close').onclick = closeLists;
 $('lists').addEventListener('click', e => { if (e.target === $('lists')) closeLists(); });
-$('clear-history').onclick = () => { visits = []; store.set('history', null); openList('history'); };
+$('clear-history').onclick = () => { KEEP.clear(); visits = []; store.set('history', null); openList('history'); };
 renderMarks();
 for (const [k, [name]] of Object.entries(ENGINES)) $('engine').add(new Option(name, k));
 $('engine').value = ENGINES[store.get('engine')] ? store.get('engine') : 'ddg';
@@ -787,6 +913,8 @@ function followLook(l) {
   if (l.wallLight === true) kept.wallLight = true;
   store.set('look', l.on ? JSON.stringify(kept) : null);   // index.html paints with it next time, before this script runs
 }
+
+for (const id of ['url', 'home-input']) $(id).addEventListener('input', () => { const v = $(id).value.trim(); if (v && !/^https?:|^\S+\.\S+$/i.test(v)) primeSearch(); });
 
 /* ---- start ---- */
 if (CFG.open || CFG.tv || CFG.fresh) newTab(CFG.open);
