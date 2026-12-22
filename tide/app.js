@@ -11,7 +11,7 @@ const store = {
 /* The engine's files carry this number in their address, so browsers keep them (see _headers)
    instead of asking about each one on every visit. Raise it here and in index.html whenever a
    file in engine/ or this one changes. */
-const V = '?v=5';
+const V = '?v=6';
 const ENGINE = new URL('engine/', location.href).pathname;
 /* everything the engine needs downloads together, right away, not one after another */
 const early = ['core.js', 'ctl.js', 'net.js'].map(f => loadScript(ENGINE + f + V));
@@ -36,8 +36,8 @@ const SERVERS = [
 ];
 const LIMITED = 'wss://wisp.freewisp.org/';   // 20 new sessions a minute per address, and a school can share one address: only used when no other server works
 const ENGINES = {
-  ddg: ['DuckDuckGo', 'https://duckduckgo.com/?q='], google: ['Google', 'https://www.google.com/search?q='],
-  bing: ['Bing', 'https://www.bing.com/search?q='], brave: ['Brave Search', 'https://search.brave.com/search?q=']
+  ddg: ['DuckDuckG0', 'https://duckduckgo.com/?q='], google: ['G0ogle', 'https://www.google.com/search?q='],
+  bing: ['B1ng', 'https://www.bing.com/search?q='], brave: ['Brav3 Search', 'https://search.brave.com/search?q=']
 };
 
 /* ---- #tide={...}: how the page around Tide wants it.
@@ -169,8 +169,8 @@ function useServer(url) {
    reaches a real site, Tide moves to the fastest one that does and sends the request again.
    Servers that are down stay in SERVERS; they are only skipped. */
 const CANT_CONNECT = /error code (7|28|35|52|55|56)\b/;
-const NO_SERVER = "Tide couldn't reach any of its servers. The network may be stopping them, or they may be down for now. Try again in a minute.";
-const NO_SITE = "Tide's server is working, but it couldn't connect to this site. The site may be down, or the address may be wrong.";
+const NO_SERVER = "Tide couldn't reach any of its routes. The network may be stopping them, or they may be down for now. Try again in a minute.";
+const NO_SITE = "Tide's route is working, but it couldn't connect to this site. The site may be down, or the address may be wrong.";
 const start = async c => { if (!c.session) await (c.tideInit = c.tideInit || c.init()); return c; };
 const relay = {
   client: null, moving: null, fine: 0,
@@ -551,6 +551,8 @@ async function open(t, input) {
   frameFor(t).go(url);
   if (t === active) t.frame.element.classList.add('shown');
 }
+/* routes show as numbers, never by address */
+const routeName = u => 'Route ' + (SERVERS.indexOf(u) + 1);
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
 function frameFor(t) {
   if (t.frame) return t.frame;
@@ -844,12 +846,12 @@ $('engine').value = ENGINES[store.get('engine')] ? store.get('engine') : 'ddg';
 $('engine').onchange = () => store.set('engine', $('engine').value);
 const results = {};
 function renderServers() {
-  const box = $('servers');
+  const box = $('routes');
   if ($('settings').hidden) return;
   const chosen = store.get('server') || '';
   const row = (url, name, note) => {
     const b = document.createElement('button');
-    b.className = 'server' + (url === chosen ? ' on' : '');
+    b.className = 'route' + (url === chosen ? ' on' : '');
     b.innerHTML = '<b></b><span></span>';
     b.querySelector('b').textContent = name;
     const s = b.querySelector('span');
@@ -858,29 +860,29 @@ function renderServers() {
     b.onclick = () => { store.set('server', url || null); useServer(url || store.get('fastest') || wisp); };
     return b;
   };
-  const list = [row('', 'Fastest', CFG.relay ? 'Chalk TV picked a server' : 'now ' + hostOf(wisp || '…'))];
+  const list = [row('', 'Fastest', CFG.relay ? 'Chalk TV picked a route' : 'now ' + (wisp ? routeName(wisp) : '…'))];
   const order = SERVERS.slice().sort((a, b) => (results[a] && results[a].ms || 1e9) - (results[b] && results[b].ms || 1e9));
-  for (const u of order) list.push(row(u, hostOf(u), results[u] ? results[u].note : (u === wisp ? 'in use' : '')));
+  for (const u of order) list.push(row(u, routeName(u), results[u] ? results[u].note : (u === wisp ? 'in use' : '')));
   box.replaceChildren(...list);
 }
-$('test-servers').onclick = async () => {
-  const btn = $('test-servers');
+$('test-routes').onclick = async () => {
+  const btn = $('test-routes');
   btn.disabled = true;
   let done = 0;
-  $('server-status').textContent = 'Testing… 0 of ' + SERVERS.length;
+  $('route-status').textContent = 'Testing… 0 of ' + SERVERS.length;
   await Promise.all(SERVERS.map(async u => {
     const ms = [];
     for (let i = 0; i < 3; i++) { const v = await ping(u); if (v != null) ms.push(v); }
     const avg = ms.length ? Math.round(ms.reduce((a, b) => a + b, 0) / ms.length) : null;
     const works = avg != null && await reachesSite(u);
     results[u] = { ms: works ? avg : null, note: avg == null ? 'no answer' : works ? avg + ' ms' : 'not working' };
-    $('server-status').textContent = 'Testing… ' + (++done) + ' of ' + SERVERS.length;
+    $('route-status').textContent = 'Testing… ' + (++done) + ' of ' + SERVERS.length;
     renderServers();
   }));
   btn.disabled = false;
   const [best] = SERVERS.map(u => [u, results[u].ms]).filter(t => t[1] != null).sort(quicker)[0] || [];
   if (best) store.set('fastest', best);
-  $('server-status').textContent = best ? 'Fastest: ' + hostOf(best) : 'No server reached a site. Check the internet connection.';
+  $('route-status').textContent = best ? 'Fastest: ' + routeName(best) : 'No route reached a site. Check the internet connection.';
   if (best && !store.get('server') && !CFG.relay && best !== wisp) useServer(best);
 };
 
