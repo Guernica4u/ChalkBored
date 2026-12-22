@@ -5974,8 +5974,12 @@ Several C libraries are used, and their licenses are listed below:
         if (error === 0) {
           this.connected = true;
           this.recv_loop = setInterval(() => {
-            let data = this.recv();
-            if (data !== null) this.onmessage(data);
+            // Tide: hand over everything that has arrived, not one message each time
+            for (let n = 0; n < 256 && this.connected; n++) {
+              let data = this.recv();
+              if (data !== null) this.onmessage(data);
+              if (!this.more) break;
+            }
           }, 0);
           this.onopen();
         } else {
@@ -6008,14 +6012,20 @@ Several C libraries are used, and their licenses are listed below:
       let result_code = _get_result_code(result_ptr);
       let result_closed = _get_result_closed(result_ptr);
       let returned_data = null;
-      if (result_code === 0 && !result_closed) {
+      this.more = result_code === 0 && !result_closed;
+      if (this.more) {
         let data_size = _get_result_size(result_ptr);
         let data_heap = Module.HEAPU8.subarray(data_ptr, data_ptr + data_size);
         let data = new Uint8Array(data_heap);
         this.recv_buffer.push(data);
-        if (data_size !== buffer_size && !_get_result_bytes_left(result_ptr)) {
+        // Tide: a server may send one message in several frames. net.wasm reports 1 for text and
+        // 4 for "more frames follow"; the message is only handed over once its last frame is here
+        let flags = _get_result_is_text(result_ptr);
+        if (flags & 1) this.recv_text = true;
+        if (data_size !== buffer_size && !_get_result_bytes_left(result_ptr) && !(flags & 4)) {
           let full_data = merge_arrays(this.recv_buffer);
-          let is_text = _get_result_is_text(result_ptr);
+          let is_text = this.recv_text;
+          this.recv_text = false;
           this.recv_buffer = [];
           if (is_text) {
             returned_data = new TextDecoder().decode(full_data);
