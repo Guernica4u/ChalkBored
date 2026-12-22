@@ -450,7 +450,7 @@
   .home-hero .results { left: 0; right: 0; width: auto; text-align: left; }
   /* everything on Home rises into place and fades in, a little slower than before */
   #panel-home.active .home-title { animation: home-rise 1.15s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  #panel-home.active .home-hero .search-wrap { animation: search-home 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  #panel-home.active .home-hero .search-wrap { animation: search-home 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards; }   /* not "both": a held animation would cut off the results list's blur */
   #panel-home.active .hello-meta > * { animation: home-rise 1.05s cubic-bezier(0.16, 1, 0.3, 1) both; }
   #panel-home.active .hello-meta > *:first-child { animation-delay: 0.18s; }
   #panel-home.active .hello-meta > *:last-child { animation-delay: 0.32s; }
@@ -705,8 +705,21 @@
   body.os.has-bg :is(.lead, .sort-by, .home-title, .hello-meta, .hn-online) { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7); }
   /* over a light wallpaper (wall-light): panels are frosted glass (the panel color over a blurred picture), so their words read on busy
      or bright pictures; the few lines that used to sit straight on the picture get a glass panel of their own */
-  body.os.has-bg.wall-light :is(.hn-panel, .group, .card, .sort-by select, .ui-look, .chooser-card) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  body.os.has-bg.wall-light :is(.lead, .sort-by) { display: inline-flex; padding: 0.35rem 0.75rem; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); text-shadow: none; }
+  body.os.has-bg.wall-light :is(.hn-panel, .group, .card, .chooser-card) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  body.os.has-bg.wall-light :is(.lead, .sort-by) { display: inline-flex; padding: 0.35rem 0.75rem; background: var(--ui-rail); border: 1px solid var(--edge); border-radius: var(--r); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); text-shadow: none; }
+  /* ...and every surface is the sidebar's color: --card is the sidebar's value (see panelPart), things inside a panel add no layer of
+     their own (two see-through layers would be darker), and menus and pop-ups are the same see-through color over a blurred page */
+  body.os.has-bg.wall-light { --paper-2: transparent; --hover: rgba(255, 255, 255, 0.08); }
+  body.os.has-bg.wall-light :is(.rail .search, .sort-by select, .ui-look:not(.on), .hn-prev),
+  body.os.has-bg.wall-light :is(.group, .tool, .hn-panel, .modal-box, .hn-prof, .nb-toast) .btn:not(.primary) { background: transparent; }
+  body.os.has-bg.wall-light :is(.results, .open-menu, .nb-toast, .bell-list, .modal-box, .hn-prof, .hn-chat-pick-row) { background: var(--card); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  /* quiet words keep a soft dark edge, so they read where the picture behind is bright */
+  body.os.has-bg.wall-light :is(.rail, .search, .results, .open-menu, .nb-toast, .bell-list, .modal-box, .hn-prof, .hn-panel, .group, .card) { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+  body.os.has-bg.wall-light :is(input, textarea)::placeholder { color: var(--ink); opacity: 0.75; }
+  body.os.has-bg.wall-light :is(.btn.primary, .hn-btn:not(.ghost), .hn-tiny:not(.ghost), .thumb, .bell-count, .made-by) { text-shadow: none; }
+  body.os.has-bg.wall-light .hn-veil { background: rgba(0, 0, 0, 0.3); }
+  body.os.has-bg.wall-light :is(.res-item, .icon-btn, .hn-row, .hn-friend-main, .hn-prof-act, .hn-prof-person, .hn-queue button, .bell-row, .btn:not(.primary)):is(:hover, :focus-visible) { background: var(--hover); }
+  body.os.has-bg.wall-light :is(.hn-bar, .hn-tv-bar) { background: var(--highlight); }
   html.fast body.os :is(.lead, .sort-by, .home-hero) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   body.os .main, body.os footer { background: transparent; }
   body.os footer, body.os .topbar h1 { display: none; }
@@ -1095,7 +1108,7 @@
     const BASIC_COLORS = [['mono', 'Mono']];
 
     // Settings > UI: [key, name, color, opacity %]
-    const UI_PARTS = [['rail', 'Sidebar', '#0a0c10', 50], ['card', 'Panels and cards', '#0a0c10', 50], ['top', 'Game bar', '#0a0c10', 50, 'The strip above a game opened in this tab. Follows the sidebar unless you change it.'], ['ink', 'Text', '#f2f2f2', 100], ['accent', 'Accent', '#f2f2f2', 100]];
+    const UI_PARTS = [['rail', 'Sidebar', '#0a0c10', 50], ['card', 'Panels and cards', '#0a0c10', 50, 'On a light wallpaper these follow the sidebar unless you change them.'], ['top', 'Game bar', '#0a0c10', 50, 'The strip above a game opened in this tab. Follows the sidebar unless you change it.'], ['ink', 'Text', '#f2f2f2', 100], ['accent', 'Accent', '#f2f2f2', 100]];
 
     const DEFAULT_SETTINGS = {
       setupDone: false, setupVersion: '', theme: 'basic', basic: 'mono',
@@ -1987,7 +2000,8 @@
         if (wallFor !== url) return;
         wallLight = light;
         document.body.classList.toggle('wall-light', light);
-        tintApps();
+        applyUiColors();   // the panel color can follow the sidebar now, or stop doing it
+        if (typeof showPanelPart === 'function') showPanelPart();
       };
       if (!url) return set(false);
       const img = new Image();
@@ -2110,18 +2124,19 @@
       const c = (x) => Math.round(x * a + b * (1 - a));
       return 'rgb(' + c(n >> 16) + ', ' + c((n >> 8) & 255) + ', ' + c(n & 255) + ')';
     }
+    // the panel color: the one picked in Settings; else the sidebar's on a light wallpaper, so every surface matches; else the default
+    function panelPart() { return settings.ui.card || (wallLight && settings.ui.rail) || UI_PARTS[wallLight ? 0 : 1].slice(2); }
     // Experimental: the app pages get the same colors. Their pages are on this address, so a small style
     // is added inside each one; Chat also gets the values as a message, for its own parts.
     function lookValues() {
-      const part = (k) => settings.ui[k] || ((k === 'rail' || k === 'card') && UI_PARTS.find(([p]) => p === k).slice(2)) || null;
-      const card = part('card'), rail = part('rail'), ink = settings.ui.ink, accent = settings.ui.accent, top = settings.ui.top;
+      const card = panelPart(), rail = settings.ui.rail || UI_PARTS[0].slice(2), ink = settings.ui.ink, accent = settings.ui.accent, top = settings.ui.top;
       // hover and selected are shades of the look: the panel color with a little of the text color in it
       const inkHex = ink ? ink[0] : '#f2f2f2', n = parseInt(card[0].slice(1), 16);
       const shadeOf = (k) => 'color-mix(in srgb, ' + rgba(card[0], Math.max(card[1], 40)) + ' ' + (100 - k) + '%, ' + inkHex + ')';
       return {
         on: true,   // apps always follow the look (there was a switch in Settings > Experimental)
         wallLight,  // the wallpaper is light: put a frosted backing behind text
-        card: rgba(card[0], card[1]), cardSoft: rgba(card[0], Math.round(card[1] * 0.7)),
+        card: rgba(card[0], card[1]), cardSoft: rgba(card[0], wallLight ? 0 : Math.round(card[1] * 0.7)),   // parts inside a panel: no second layer on a light wallpaper
         hover: shadeOf(8), active: shadeOf(15), solid: mix(card[0], card[1]),
         shade: (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255),
         rail: rgba(rail[0], rail[1]), top: top ? rgba(top[0], top[1]) : null,
@@ -2131,7 +2146,9 @@
     function tintFrame(frame) {
       if (!frame) return;
       const v = lookValues();
-      try { frame.contentWindow.postMessage({ chalkLook: v }, location.origin); } catch (e) {}
+      // Tide uses the soft color straight on the wallpaper too (its search box), so there it is the panel color
+      const sent = v.wallLight && frame === browserFrame ? { ...v, cardSoft: v.card } : v;
+      try { frame.contentWindow.postMessage({ chalkLook: sent }, location.origin); } catch (e) {}
       let d = null;
       try { d = frame.contentDocument; } catch (e) {}
       if (!d || !d.head) return;
@@ -2157,17 +2174,42 @@
           + ' .crest, .face .ring.logo img { background: ' + v.cardSoft + ' !important; }'
           + ' .arrow { background: ' + v.card + ' !important; color: var(--ink);' + (v.wallLight ? ' -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);' : '') + ' } .arrow:hover { background: ' + v.hover + ' !important; }'
           + ' #player .bar { background: ' + v.solid + ' !important; }';
+        // a light wallpaper: the frame is the one see-through layer, so nothing in the page adds another. What covers posters or a
+        // video (menus, arrows, the player's bar) blurs and darkens them instead of painting a color; the page hides while the player is open
+        const cover = ' { background: none !important; -webkit-backdrop-filter: blur(24px) brightness(0.35); backdrop-filter: blur(24px) brightness(0.35); }';
+        if (v.wallLight) extra += ' body { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); } #q { text-shadow: inherit; } .btn.main, .tag, .pic { text-shadow: none; }'
+          + ' #q, .btn:not(.main), #p-status { background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }'
+          + ' #top.lifted, #player { background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }'
+          + ' body:has(> #player:not([hidden])) > :is(#top, main, footer) { visibility: hidden; }'
+          + ' #sug, #toast, .arrow, #player .bar' + cover + ' body #sug, body #toast { background: ' + v.card + ' !important; }'
+          + ' #player:has(#p-status:not([hidden])) .bar { -webkit-backdrop-filter: none; backdrop-filter: none; }'
+          + ' #q::placeholder { color: var(--ink); opacity: 0.75; }'
+          + ' .btn:not(.main):hover, .arrow:hover, .sc:hover { background: rgba(255, 255, 255, 0.08) !important; }';
         const w = frame.contentWindow;
         if (w && !w.chalkLift) {   // the top bar gets its panel once the page scrolls under it
-          w.chalkLift = () => { const t = w.document.getElementById('top'); if (t) t.classList.toggle('lifted', w.scrollY > 4); };
+          w.chalkLift = () => {
+            const t = w.document.getElementById('top'), m = w.document.getElementById('main');
+            if (!t) return;
+            t.classList.toggle('lifted', w.scrollY > 4);
+            // light wallpaper: the bar has no color of its own, so the page stops at its lower edge instead of running under it
+            if (m) m.style.clipPath = wallLight && w.scrollY > 4 ? 'inset(' + Math.max(0, t.offsetHeight - m.getBoundingClientRect().top) + 'px -100vw -100vh)' : '';
+          };
           w.addEventListener('scroll', w.chalkLift, { passive: true });
+          w.addEventListener('resize', w.chalkLift);
         }
         if (w && w.chalkLift) setTimeout(w.chalkLift);
       }
       // Chalk Music: the song list is a panel like the sidebar, and the words over the picture stay readable
       if (frame === musicFrame) extra = '\n#side { background: ' + v.rail + '; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } '
         + '#main { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.7)' + (v.wallLight ? ', 0 0 22px rgba(0, 0, 0, 0.55)' : '') + '; }'   // no panel behind the big area; the shadow keeps the words readable
-        + (v.wallLight ? ' html:not(.fast) #main :is(svg, input[type=range]) { filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85)); }' : '');
+        + (v.wallLight ? ' html:not(.fast) #main :is(svg, input[type=range]) { filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85)); }'
+          // everything is the song list's color: parts inside a panel add no layer, menus and boxes are see-through over a blur
+          + ' #side :is(label, .ic:not(.art), #watch), .box input { background-color: transparent !important; }'
+          + ' #side :is(.pl.on, .row.on, .pl:hover, .row:hover, .mini:hover, .tool:hover), #menu button:hover, .sets .opt:hover { background-color: rgba(255, 255, 255, 0.08) !important; }'
+          + ' body :is(#side, #queue, #menu, .box), #side input { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); } #side input::placeholder { color: var(--ink); opacity: 0.75; } .btn:not(.plain), .letter { text-shadow: none; }'
+          + ' body :is(#queue, #menu, .box) { background: ' + v.rail + ' !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }' : '');
+      // Chalk Chat's fields have no layer of their own on a light wallpaper: their words keep a soft dark edge
+      if (v.wallLight && (frame === chatFrame || frame === $('chat-settings-frame'))) extra = '\ninput, textarea { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); } :is(input, textarea)::placeholder { color: var(--ink) !important; opacity: 0.75 !important; }';
       if (v.ink) vars.push('--ink: ' + v.ink, '--pencil: ' + v.pencil);
       if (v.accent) vars.push('--accent: ' + v.accent);
       st.textContent = 'html, body { background: transparent !important; } :root { color-scheme: dark !important; }\n'
@@ -2179,7 +2221,7 @@
     function applyUiColors() {
       const st = document.body.style;
       for (const [k, , hex, pct] of UI_PARTS) {
-        const v = settings.ui[k] || ((k === 'rail' || k === 'card') && [hex, pct]);
+        const v = k === 'card' ? panelPart() : settings.ui[k] || (k === 'rail' && [hex, pct]);
         const prop = k === 'rail' || k === 'top' ? '--ui-' + k : '--' + k;
         if (v) st.setProperty(prop, rgba(v[0], v[1])); else st.removeProperty(prop);
         if (k === 'rail' || k === 'top') document.body.classList.toggle('ui-' + k, !!v);
@@ -2187,17 +2229,27 @@
       // quiet text and sidebar names come from the Text color, as solid colors (never see-through)
       if (settings.ui.ink) { st.setProperty('--pencil', blend(settings.ui.ink[0], 0.68)); st.setProperty('--nav-ink', blend(settings.ui.ink[0], 0.82)); }
       else { st.removeProperty('--pencil'); st.removeProperty('--nav-ink'); }
-      const card = settings.ui.card || UI_PARTS[1].slice(2);
+      const card = panelPart();
       st.setProperty('--solid', mix(card[0], card[1]));
       tintApps();
       // the primary button's words keep readable on a custom accent
       if (settings.ui.accent) st.setProperty('--highlight-ink', settings.ui.ink ? rgba(settings.ui.ink[0], 100) : '#f2f2f2'); else st.removeProperty('--highlight-ink');
     }
+    // the Panels row shows the color in use, also while it follows the sidebar
+    function showPanelPart() {
+      const row = document.querySelector('#ui-colors [data-part="card"]');
+      if (!row || settings.ui.card) return;
+      const v = panelPart(), out = row.querySelector('output');
+      row.querySelector('[type="color"]').value = v[0];
+      row.querySelector('[type="range"]').value = String(100 - v[1]);
+      out.textContent = (100 - v[1]) + '%'; out.title = (100 - v[1]) + '% see-through';
+    }
     let drawUiColors = function () {
       $('ui-colors').replaceChildren(...UI_PARTS.map(([k, name, hex, pct]) => {
-        const v = settings.ui[k] || [hex, pct];
+        const v = k === 'card' ? panelPart() : settings.ui[k] || [hex, pct];
         const row = document.createElement('div');
         row.className = 'ui-color';
+        row.dataset.part = k;
         const label = document.createElement('span');
         label.textContent = name;
         const hint = UI_PARTS.find(([p]) => p === k)[4];
@@ -2214,7 +2266,7 @@
         const out = document.createElement('output');
         const say = () => { out.textContent = range.value + '%'; out.title = range.value + '% see-through'; };
         say();
-        const save = () => { settings.ui[k] = [color.value, 100 - Number(range.value)]; say(); saveSettings(); applyUiColors(); if (typeof drawLooks === 'function') drawLooks(); };
+        const save = () => { settings.ui[k] = [color.value, 100 - Number(range.value)]; say(); saveSettings(); applyUiColors(); showPanelPart(); if (typeof drawLooks === 'function') drawLooks(); };
         color.addEventListener('input', save);
         range.addEventListener('input', save);
         row.append(label, color, range, out);
