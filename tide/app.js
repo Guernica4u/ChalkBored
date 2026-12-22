@@ -11,7 +11,7 @@ const store = {
 /* The engine's files carry this number in their address, so browsers keep them (see _headers)
    instead of asking about each one on every visit. Raise it here and in index.html whenever a
    file in engine/ or this one changes. */
-const V = '?v=3';
+const V = '?v=4';
 const ENGINE = new URL('engine/', location.href).pathname;
 /* everything the engine needs downloads together, right away, not one after another */
 const early = ['core.js', 'ctl.js', 'net.js'].map(f => loadScript(ENGINE + f + V));
@@ -144,7 +144,10 @@ async function findFastest(skip) {
 /* the server to start with: Chalk TV's pick, the one chosen in Settings, or the fastest.
    Last time's fastest starts Tide at once and is checked behind it. */
 let wisp = null, checkBehind = false;
-const startServer = (async () => {
+/* Nothing contacts a server until a site is asked for: a school filter can stop the whole screen
+   when a page opens connections to servers nobody browsed to, so opening Tide on its own is silent. */
+let chosenServer = null;
+const startServer = () => chosenServer = chosenServer || (async () => {
   if (CFG.relay) return CFG.relay;
   const chosen = store.get('server');
   if (SERVERS.includes(chosen)) return chosen;
@@ -155,6 +158,7 @@ const startServer = (async () => {
 })();
 function useServer(url) {
   wisp = url;
+  chosenServer = Promise.resolve(url);
   if (ctl) relay.use(url);
   renderServers();
 }
@@ -171,8 +175,21 @@ const start = async c => { if (!c.session) await (c.tideInit = c.tideInit || c.i
 const relay = {
   client: null, moving: null, fine: 0,
   use(url) { this.client = new LibcurlTransport.LibcurlClient({ wisp: url }); },
+  /* the client, choosing the server first if this is the first request */
+  async pick() {
+    if (!this.client) {
+      const url = await startServer();
+      wisp = url;
+      if (!this.client) {
+        this.use(url);
+        // last time's fastest: rank again for next time, at most once an hour, once browsing has started
+        if (checkBehind && Date.now() - store.get('ranked', 0) > 3600000) setTimeout(findFastest, 15000);
+      }
+    }
+    return this.client;
+  },
   get ready() { return !!(this.client && this.client.session); },
-  init() { return start(this.client); },
+  async init() { return start(await this.pick()); },
   connect(...a) { return this.client.connect(...a); },
   async request(...a) {
     if (!KEEP.usable(a)) return this.send(a);
@@ -180,7 +197,7 @@ const relay = {
     return (await KEEP.get(url)) || KEEP.put(url, await this.send(a));
   },
   async send(a) {
-    const c = this.client;
+    const c = await this.pick();
     // a server that takes requests and never answers gives no error, so look at it after 6 s of silence
     if (checkBehind && !c.silent) c.silent = new Promise((_, fail) => setTimeout(async () => {
       if (c.answered || c !== this.client || await reachesSite(wisp)) return;
@@ -298,7 +315,7 @@ async function primeSearch() {
   try {
     await engine;
     const at = new URL((ENGINES[store.get('engine')] || ENGINES.ddg)[1]);
-    const r = await relay.client && await (await start(relay.client)).request(new URL('/robots.txt', at), 'GET', null, [], undefined);
+    const r = await (await start(await relay.pick())).request(new URL('/robots.txt', at), 'GET', null, [], undefined);
     if (r && r.body) r.body.cancel();
   } catch (e) {}
 }
@@ -338,8 +355,6 @@ const engine = (async () => {
   if (!('serviceWorker' in navigator)) throw new Error('no-sw');
   const reg = await navigator.serviceWorker.register(ENGINE + 'sw.js', { scope: ENGINE, updateViaCache: 'none' });
   const [sw] = await Promise.all([workerActive(reg), ...early]);
-  wisp = await startServer;
-  relay.use(wisp);
   const c = new $scramjetController.Controller({
     serviceworker: sw,
     transport: relay,
@@ -375,9 +390,6 @@ const engine = (async () => {
   ctl = c;
   showBar(false);
   renderServers();
-  // last time's fastest: rank again for next time, at most once an hour and only after the first
-  // page had the connection to itself. A server that is down or silent is noticed by relay.
-  if (checkBehind && Date.now() - store.get('ranked', 0) > 3600000) setTimeout(findFastest, 15000);
   return c;
 })();
 engine.then(() => { if (framed) try { window.parent.postMessage({ tide: 'ready' }, '*'); } catch (e) {} },
