@@ -430,12 +430,11 @@ const $ = id => document.getElementById(id);
 const STORE = "listening.v1";
 const SETTINGS_STORE = "vault-settings";          /* Notebook's settings */
 /* Tide's public servers (tide/app.js), tried in this order: fastest first, then freewisp (it limits sessions
-   per address, which a whole school can share), then two that refused every connection on 2026-12-12 */
+   per address, which a whole school can share) */
 const PUBLIC_WISP = [
   "wss://wisp.webmc.xyz/", "wss://gointospace.app/wisp/",
   "wss://definitelyscience.com/wisp/", "wss://lichology.com/wisp/", "wss://anura.pro/",
-  "wss://wisp.mercurywork.shop/", "wss://wisp.terbiumon.top/wisp/", "wss://wisp.freewisp.org/",
-  "wss://fern.best/wisp/", "wss://motor-cycle-part.org/wisp/"
+  "wss://wisp.mercurywork.shop/", "wss://wisp.terbiumon.top/wisp/", "wss://wisp.freewisp.org/"
 ];
 /* the services' names as they show on the page: school filters stop pages that name them */
 const NAME = { yt: "y0utub3", au: "audiu5", sc: "s0undcl0ud", sp: "sp0tify" };

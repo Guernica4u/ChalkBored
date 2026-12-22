@@ -11,7 +11,7 @@ const store = {
 /* The engine's files carry this number in their address, so browsers keep them (see _headers)
    instead of asking about each one on every visit. Raise it here and in index.html whenever a
    file in engine/ or this one changes. */
-const V = '?v=4';
+const V = '?v=5';
 const ENGINE = new URL('engine/', location.href).pathname;
 /* everything the engine needs downloads together, right away, not one after another */
 const early = ['core.js', 'ctl.js', 'net.js'].map(f => loadScript(ENGINE + f + V));
@@ -30,8 +30,8 @@ if (framed) html.classList.add('framed');
 
 /* public servers Tide can send sites through */
 const SERVERS = [
-  'wss://fern.best/wisp/', 'wss://lichology.com/wisp/', 'wss://wisp.mercurywork.shop/', 'wss://wisp.terbiumon.top/wisp/',
-  'wss://gointospace.app/wisp/', 'wss://definitelyscience.com/wisp/', 'wss://anura.pro/', 'wss://motor-cycle-part.org/wisp/',
+  'wss://lichology.com/wisp/', 'wss://wisp.mercurywork.shop/', 'wss://wisp.terbiumon.top/wisp/',
+  'wss://gointospace.app/wisp/', 'wss://definitelyscience.com/wisp/', 'wss://anura.pro/',
   'wss://wisp.freewisp.org/', 'wss://wisp.webmc.xyz/'
 ];
 const LIMITED = 'wss://wisp.freewisp.org/';   // 20 new sessions a minute per address, and a school can share one address: only used when no other server works
