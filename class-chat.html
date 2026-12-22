@@ -35,10 +35,19 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   html.follow-look, html.follow-look body { background: transparent; }
-  /* with the look on: lines, quotes and greys are shades of the look. No frosted backing behind the chat area. Text stays solid */
+  /* with ChalkBored's look on, the chat page has its own solid backdrop: the sidebar's colour as it looks on screen,
+     with nothing showing through (--chat-bg, worked out in the script). Inside Settings (set-only) it stays see-through.
+     !important because ChalkBored adds a "transparent" rule to the frame */
+  html.follow-look:not(.set-only), html.follow-look:not(.set-only) body { background: var(--chat-bg, #0a0c10) !important; }
   html.follow-look { --line: color-mix(in srgb, var(--ink) 18%, transparent); --accent-dim: color-mix(in srgb, var(--ink) 55%, transparent); }
-  /* one backdrop for the whole page in the sidebar's rail colour, so it reads as one surface with ChalkBored's sidebar */
-  html.follow-look body { background: var(--rail-bg, transparent); }
+  /* a light sidebar colour: the few fixed dark-page colours are swapped */
+  html.light-chat { --danger: #9f1d16; }
+  html.light-chat #setup-veil .card { background: var(--pop-bg); border-color: var(--line); }
+  html.light-chat #setup-veil button.ghost, html.light-chat #setup-veil .prof-symbols button { color: var(--ink); border-color: var(--line); }
+  html.light-chat #setup-veil button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  html.light-chat #setup-veil .prof-colors button.on, html.light-chat #setup-veil .prof-symbols button.on, html.light-chat #setup-veil .setup-opts button.on { border-color: var(--ink); }
+  html.light-chat #setup-veil .setup-bar i { background: var(--line); }
+  html.light-chat #setup-veil .setup-bar i.on { background: var(--ink); }
   html.follow-look .servers, html.follow-look .channels, html.follow-look .main, html.follow-look .people-inner, html.follow-look .user-wrap { background: transparent; border-color: transparent; }
   html.follow-look .quote { background: var(--card-2); padding: 2px 8px; border-left-color: var(--accent-dim); }
   html.follow-look .quote:hover { background: var(--hover); border-left-color: var(--ink); }
@@ -5712,31 +5721,115 @@ try {
   }
 } catch (e) {}
 
-// ChalkBored's "Apps follow my look" (Settings > Experimental) sends its colours; while it is on the page uses them
-// and lets the wallpaper show behind. Anything from another origin is ignored.
+// ChalkBored sends its colours. The chat page takes the sidebar's colour as one solid backdrop (the sidebar is often
+// see-through over a wallpaper, so it is blended with the part of the wallpaper behind the sidebar), and the other
+// surfaces are shades of it. Inside Settings it keeps the see-through card colours. Other origins are ignored.
 {
-  // look field -> the page colours it paints. hover/active are shades of the panel (hover, selected and pressed
-  // states); solid is one opaque colour for menus, pop-ups and dialogs so they're never see-through; shade is "r, g, b"
-  const LOOK = {
-    rail: ['--rail-bg', '--panel'], card: ['--card-bg', '--solid-bg'], cardSoft: ['--card-2', '--panel-2'], ink: ['--ink'], pencil: ['--muted'], accent: ['--accent'],
-    hover: ['--hover', '--btn-hover'], active: ['--sel', '--mine', '--btn', '--flash', '--ping-bg'],
-  };
   const clean = (v) => (typeof v === 'string' && /^[#a-z0-9(),.%\s/-]{3,200}$/i.test(v) && !/url\(|expression/i.test(v) ? v : null);
+  const parse = (v) => {   // "rgb(…)" or "rgba(…)" -> [r, g, b, a]
+    const m = typeof v === 'string' && v.match(/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/);
+    return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null;
+  };
+  const rgb = (c) => 'rgb(' + c.slice(0, 3).map(Math.round).join(', ') + ')';
+  const mix = (a, b, k) => [0, 1, 2].map((i) => a[i] * (1 - k) + b[i] * k);   // k of b over a
+  const lum = (c) => [0.2126, 0.7152, 0.0722].reduce((sum, w, i) => {
+    const x = c[i] / 255;
+    return sum + w * (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+  }, 0);
+  const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+
+  const names = new Set();
+  const put = (name, value) => {   // on <html> and <body>, important: ChalkBored's added style sets some of these on both
+    names.add(name);
+    for (const el of [document.documentElement, document.body]) el.style.setProperty(name, value, 'important');
+  };
+  const reset = () => {
+    for (const el of [document.documentElement, document.body]) names.forEach((n) => el.style.removeProperty(n));
+    names.clear();
+    document.documentElement.classList.remove('follow-look', 'light-chat');
+  };
+
+  // the average colour behind the sidebar: the wallpaper's part there (over the page colour, as ChalkBored draws it)
+  const pictures = new Map();
+  async function behindSidebar() {
+    const shell = window.parent !== window ? window.parent : null;
+    if (!shell) return null;
+    const body = shell.document.body;
+    const paper = parse(shell.getComputedStyle(body).backgroundColor) || [14, 16, 20, 1];
+    const url = (body.style.getPropertyValue('--os-bg').match(/url\("?(.+?)"?\)/) || [])[1];
+    if (!url || !body.classList.contains('has-bg')) return paper;
+    const full = new URL(url, shell.document.baseURI).href;
+    if (!pictures.has(full)) pictures.set(full, new Promise((done) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => done(null); img.src = full; }));
+    const img = await pictures.get(full);
+    if (!img || !img.width) return paper;
+    const W = shell.innerWidth, H = shell.innerHeight;
+    const side = shell.document.querySelector('.rail'), r = side && side.getBoundingClientRect();
+    const x = r && r.width ? Math.max(0, r.left) : 0, y = r && r.height ? Math.max(0, r.top) : 0;
+    const w = r && r.width ? Math.min(r.width, W - x) : W, h = r && r.height ? Math.min(r.height, H - y) : H;
+    const scale = Math.max(W / img.width, H / img.height);   // background: center / cover
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d');
+    g.drawImage(img, (x - (W - img.width * scale) / 2) / scale, (y - (H - img.height * scale) / 2) / scale, w / scale, h / scale, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 32).data, sum = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += Math.max(d[i + k], paper[k]);   // blend: lighten
+    return sum.map((v) => v / (d.length / 4));
+  }
+
+  let latest = null, turn = 0;
+  async function paint() {
+    const look = latest, mine = ++turn;
+    if (!look) return;
+    if (!look.on) { reset(); return; }
+    if (SET_ONLY) {
+      reset();
+      document.documentElement.classList.add('follow-look');
+      const same = { rail: ['--rail-bg', '--panel'], card: ['--card-bg', '--solid-bg'], cardSoft: ['--card-2', '--panel-2'], ink: ['--ink'], pencil: ['--muted'], accent: ['--accent'],
+        hover: ['--hover', '--btn-hover'], active: ['--sel', '--mine', '--btn', '--flash', '--ping-bg'], solid: ['--pop-bg'] };
+      put('--bg', 'transparent');
+      Object.entries(same).forEach(([key, vars]) => { const c = clean(look[key]); if (c) vars.forEach((v) => put(v, c)); });
+      return;
+    }
+    let side = null, under = null;
+    try {
+      const el = window.parent !== window && window.parent.document.querySelector('.rail');
+      side = el ? parse(window.parent.getComputedStyle(el).backgroundColor) : null;
+      under = await behindSidebar();
+    } catch (e) {}
+    if (mine !== turn) return;   // a newer look arrived while the picture loaded
+    side = side || parse(look.rail) || [10, 12, 16, 1];
+    const base = mix(under || [14, 16, 20], side, side[3]).map(Math.round);
+
+    const white = [242, 242, 242], black = [18, 18, 18];
+    const chosen = parse(look.ink);
+    const ink = chosen && contrast(chosen, base) >= 4.5 ? chosen : contrast(white, base) >= contrast(black, base) ? white : black;
+    const wanted = parse(look.accent);
+    const accent = wanted && contrast(wanted, base) >= 3 ? wanted : ink;
+    const shade = (k) => rgb(mix(base, ink, k));
+
+    reset();
+    const root = document.documentElement;
+    root.classList.add('follow-look');
+    root.classList.toggle('light-chat', ink === black || lum(ink) < lum(base));
+    const set = (value, vars) => vars.forEach((v) => put(v, value));
+    set(rgb(base), ['--chat-bg', '--bg', '--rail-bg', '--panel', '--solid-bg']);
+    set(shade(0.04), ['--card-bg', '--pop-bg']);
+    set(shade(0.07), ['--card-2', '--panel-2']);
+    set(shade(0.09), ['--hover', '--btn-hover']);
+    set(shade(0.15), ['--sel', '--mine', '--btn', '--flash', '--ping-bg', '--at-bg']);
+    set(rgb(ink), ['--ink']);
+    set(shade(0.72), ['--muted', '--pencil']);
+    set(rgb(accent), ['--accent']);
+    set(rgb(contrast(white, accent) >= contrast(black, accent) ? white : black), ['--on-accent']);
+    put('color-scheme', root.classList.contains('light-chat') ? 'light' : 'dark');
+  }
+
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data || typeof e.data.chalkLook !== 'object' || !e.data.chalkLook) return;
-    const look = e.data.chalkLook, root = document.documentElement.style;
-    ['--bg', '--pop-bg', '--at-bg'].concat(...Object.values(LOOK)).forEach((v) => root.removeProperty(v));
-    root.removeProperty('background');
-    document.documentElement.classList.toggle('wall-light', !!look.on && look.wallLight === true);
-    if (!look.on) { document.documentElement.classList.remove('follow-look'); return; }
-    document.documentElement.classList.add('follow-look');
-    root.setProperty('--bg', 'transparent');
-    Object.entries(LOOK).forEach(([key, vars]) => { const c = clean(look[key]); if (c) vars.forEach((v) => root.setProperty(v, c)); });
-    const solid = clean(look.solid);   // menus, pop-ups, dialogs and the person card only; pages stay see-through
-    if (solid) root.setProperty('--pop-bg', solid);
-    const shade = typeof look.shade === 'string' && /^\d{1,3}, ?\d{1,3}, ?\d{1,3}$/.test(look.shade) ? look.shade : null;
-    if (shade) root.setProperty('--at-bg', 'rgba(' + shade + ', 0.35)');
+    latest = e.data.chalkLook;
+    paint();
   });
+  let settle;
+  window.addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(paint, 200); });   // another part of the picture is behind the sidebar
 }
 
 // ------------------------------------------------------------------ go
