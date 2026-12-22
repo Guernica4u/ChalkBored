@@ -21,3 +21,10 @@
 # ping.txt: the connection check (connection.html) reads it from every site address
 /ping.txt
   Access-Control-Allow-Origin: *
+
+# Tide's engine and app.js have a version number in their address (V in tide/app.js), so
+# browsers may keep them for a week without asking again.
+/tide/engine/*
+  Cache-Control: public, max-age=604800
+/tide/app.js
+  Cache-Control: public, max-age=604800

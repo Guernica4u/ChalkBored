@@ -38,3 +38,10 @@ the request away (a film site's stream lookup answered 403 until it was added). 
 And in `core.js`, `history.pushState`/`replaceState` called without an address (which means
 "keep this address") no longer turns it into the text "undefined": sites that do this landed on
 `/undefined` ("Not found"). Search it for `null==t.args[2]`.
+
+## Changing a file here
+
+Raise the number in `V` (top of `app.js`) and in `index.html`'s `app.js?v=`: browsers keep
+these files for a week. Tide's own edits, to repeat when updating a part: `core.js` compiles its
+wasm once instead of for every rewriter, `ctl-page.js` decodes the wasm without `Uint8Array.from`,
+and `net.js` passes its own `?v=` on to `net.wasm`.

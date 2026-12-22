@@ -6387,7 +6387,7 @@ Several C libraries are used, and their licenses are listed below:
     },
     events: new EventTarget()
   };
-  load_wasm(scriptDirectory + "net.wasm");   // Tide: the wasm sits next to this file
+  load_wasm(scriptDirectory + "net.wasm" + new URL(document.currentScript.src).search);   // Tide: the wasm sits next to this file
   return api;
 }();
 
