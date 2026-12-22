@@ -45,3 +45,10 @@ Raise the number in `V` (top of `app.js`) and in `index.html`'s `app.js?v=`: bro
 these files for a week. Tide's own edits, to repeat when updating a part: `core.js` compiles its
 wasm once instead of for every rewriter, `ctl-page.js` decodes the wasm without `Uint8Array.from`,
 and `net.js` passes its own `?v=` on to `net.wasm`.
+
+Sockets: `net.js` puts a message that a server sent in several frames back together before the
+page gets it (each frame used to arrive as its own broken message), and hands over everything that
+has arrived at once. Search it for `Tide: a server may send`. This needs one byte changed in
+`net.wasm`: at the end of `recv_from_websocket`, the frame's flags are masked with 5 (text, more
+frames follow) instead of 1 (text). `core.js` sends a socket the cookies of the socket's own
+address, not the page's.

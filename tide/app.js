@@ -11,7 +11,7 @@ const store = {
 /* The engine's files carry this number in their address, so browsers keep them (see _headers)
    instead of asking about each one on every visit. Raise it here and in index.html whenever a
    file in engine/ or this one changes. */
-const V = '?v=2';
+const V = '?v=3';
 const ENGINE = new URL('engine/', location.href).pathname;
 /* everything the engine needs downloads together, right away, not one after another */
 const early = ['core.js', 'ctl.js', 'net.js'].map(f => loadScript(ENGINE + f + V));
